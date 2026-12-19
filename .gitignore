@@ -1,0 +1,16 @@
+# Build output
+/build/
+/.cache/
+
+# Nothing of the game is ever committed: libraries, packages, symbol indexes, data tables, recordings.
+*.so
+*.so.*
+*.dll
+*.apk
+*.apks
+*.xapk
+*.obb
+names.tsv
+*.csv
+*.bytes
+*.rec
