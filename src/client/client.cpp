@@ -9,6 +9,7 @@
 #include <array>
 #include <cstdlib>
 #include <fstream>
+#include <iostream>
 #include <filesystem>
 #include <mutex>
 #include <random>
@@ -463,6 +464,11 @@ int ExportAccount(const std::string &state, const std::string &file) {
     if (!account::Parse(account::Format(login))) {
         log::Line(state + "/login.info holds an account this library cannot write as text");
         return 1;
+    }
+    // To standard output only, never the log, which may be kept or sent on.
+    if (file.empty()) {
+        std::cout << account::Format(login) << std::endl;
+        return std::cout ? 0 : 1;
     }
     // Made readable by its owner before the login goes in.
     {

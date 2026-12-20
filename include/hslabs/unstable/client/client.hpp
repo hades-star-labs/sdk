@@ -82,8 +82,9 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
 /// The server makes a new player, with a name from the game's list of default names. Refuses when <state>/login.info
 /// holds an account already. Gives up when `stop` is set. Returns 0 once made.
 int CreateAccount(const std::string &state, Callbacks &callbacks, const std::atomic<bool> &stop);
-/// Writes the account in <state>/login.info to `file` as `<account id>:<password>` (account::Format), readable by its
-/// owner only, for a program to be given it in HSLABS_ACCOUNT_FILE. Returns 0 once written.
+/// Writes the account in <state>/login.info as `<account id>:<password>` (account::Format), for a program to be given
+/// it in HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE: to `file`, readable by its owner only, or, when `file` is empty, to
+/// standard output, never the log. Returns 0 once written.
 int ExportAccount(const std::string &state, const std::string &file);
 
 /// The client's account store, its platform setting and the game's value for Android, which the client runs as.
