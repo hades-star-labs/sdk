@@ -27,6 +27,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build
         run: make build
+      - name: Tests
+        run: make test
       - name: Reference
         run: make docs
       - name: C header

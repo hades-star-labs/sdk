@@ -72,8 +72,9 @@ void hslabs_close_client(hslabs_client *client);
 /** Whether the client's state folder holds an account it can log in with. */
 int hslabs_has_account(hslabs_client *client);
 
-/** Connects and logs in as the game's standalone build does once connected. The login goes on in hslabs_step;
- * hslabs_connection_state says how it went. HSLABS_NOT_FOUND when the folder holds no account. */
+/** Connects and logs in as the game's standalone build does once connected. HSLABS_SENT once connecting: the login
+ * goes on in hslabs_step, and hslabs_connection_state says how it went. HSLABS_NOT_FOUND when the folder holds no
+ * account, HSLABS_REFUSED when connected already. */
 hslabs_result hslabs_connect(hslabs_client *client, hslabs_outcome *outcome);
 
 /** One frame of the game's front end (ClientApplication.Update): at most one message from the server handled, the star

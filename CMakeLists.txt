@@ -15,6 +15,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 option(HSLABS_TOOLS "Build hslabs-selfcheck" ${PROJECT_IS_TOP_LEVEL})
 option(HSLABS_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
+option(HSLABS_TESTS "Build the tests that need no game (ctest)" ${PROJECT_IS_TOP_LEVEL})
 
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 
@@ -60,6 +61,19 @@ if(HSLABS_EXAMPLES)
     add_executable(star_summary examples/star_summary.cpp)
     target_link_libraries(star_summary PRIVATE hslabs::sdk)
     target_compile_options(star_summary PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+if(HSLABS_TESTS)
+    enable_testing()
+    file(WRITE ${PROJECT_BINARY_DIR}/hslabs_tests_main.cpp
+        "#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN\n#include <doctest.h>\n")
+    file(GLOB HSLABS_TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
+    add_executable(hslabs-tests ${HSLABS_TEST_SOURCES} ${PROJECT_BINARY_DIR}/hslabs_tests_main.cpp)
+    target_include_directories(hslabs-tests SYSTEM PRIVATE third_party/doctest)
+    target_compile_definitions(hslabs-tests PRIVATE DOCTEST_CONFIG_NO_POSIX_SIGNALS)
+    target_link_libraries(hslabs-tests PRIVATE hslabs::sdk)
+    target_compile_options(hslabs-tests PRIVATE -Wall -Wextra)
+    add_test(NAME hslabs-tests COMMAND hslabs-tests)
 endif()
 
 include(GNUInstallDirs)

@@ -12,7 +12,7 @@ GAME        ?=
 RUN         := docker run --rm --platform linux/arm64 --network none -v $(CURDIR):/src -w /src
 GAME_RUN    := $(RUN) --tmpfs /tmp -v $(abspath $(GAME)):/game
 
-.PHONY: image build index selfcheck docs check clean output
+.PHONY: image build test index selfcheck docs check clean output
 
 image:
 	docker build -q --platform linux/arm64 -t $(IMAGE) docker/build
@@ -24,6 +24,10 @@ output:
 
 build: image output
 	$(RUN) $(IMAGE) sh -c 'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo >/dev/null && cmake --build build'
+
+# The tests that need no game.
+test: build
+	$(RUN) $(IMAGE) ctest --test-dir build --output-on-failure
 
 index:
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so>"; exit 2; }
