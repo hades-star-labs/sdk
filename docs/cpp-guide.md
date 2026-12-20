@@ -41,6 +41,16 @@ This writes `state/login.info`; the first link also makes a spare account on the
 is not linked. Pass a function as the third argument to stop it early: it is asked now and then, and stops the link by
 returning true. Link with no client open.
 
+To make a new account instead, a new player on the server:
+
+```cpp
+hslabs::Client::CreateAccount("state");
+```
+
+It writes `state/login.info` in the same way, refuses a folder that holds an account already, and takes a stop function
+too. A login can also be given in `HSLABS_ACCOUNT` or `HSLABS_ACCOUNT_FILE` in place of `login.info`
+([a login given in the environment](concepts.md)).
+
 ## Open and connect
 
 ```cpp
@@ -156,7 +166,7 @@ The SDK and the game's client write log lines to standard output. To take them y
 
 | Call | On failure |
 |---|---|
-| `Start`, `Open`, `LinkDevice` | throw `std::runtime_error` with the reason |
+| `Start`, `Open`, `LinkDevice`, `CreateAccount` | throw `std::runtime_error` with the reason |
 | `ReadStar`, `ReadPlayer` | return none when not in a star; throw on an error inside the library |
 | actions, `Connect`, `VisitStar` | never throw; the outcome says what happened |
 

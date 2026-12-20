@@ -48,6 +48,14 @@ game::Object *NewApp(const std::string &state);
 /// The account store of a folder (its login.info), and whether it holds an account.
 game::Object *NewAccounts(const std::string &folder);
 bool HasAccount(game::Object *accounts);
+/// The folder whose login.info the client logs in with: `state`, or, when the environment gives a login
+/// (account::Given: HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE), a folder of the process's own under $TMPDIR (or /tmp),
+/// where the login is saved as the game saves one. Throws std::runtime_error when the given login is not one.
+std::string AccountFolder(const std::string &state);
+/// The account store a client logs in with (NewAccounts(AccountFolder(state))).
+game::Object *OpenAccount(const std::string &state);
+/// Whether there is an account to log in with: given in the environment, or in <state>/login.info.
+bool AccountGiven(const std::string &state);
 /// The account's password as login.info holds it, for a program to keep out of what it records.
 std::string Password(game::Object *accounts);
 game::Object *NewMessage(const messages::MessageClass &type);
@@ -70,6 +78,13 @@ void Leave(game::Object *app);
 /// Writes <state>/login.info from a Link Device code the game shows on the account, linking from a spare account kept
 /// in <state>/spare. Gives up when `stop` is set. Returns 0 once linked.
 int Link(const std::string &state, const std::string &code, Callbacks &callbacks, const std::atomic<bool> &stop);
+/// Makes a new account, as the game's standalone build starts a new game, and writes its login to <state>/login.info.
+/// The server makes a new player, with a name from the game's list of default names. Refuses when <state>/login.info
+/// holds an account already. Gives up when `stop` is set. Returns 0 once made.
+int CreateAccount(const std::string &state, Callbacks &callbacks, const std::atomic<bool> &stop);
+/// Writes the account in <state>/login.info to `file` as `<account id>:<password>` (account::Format), readable by its
+/// owner only, for a program to be given it in HSLABS_ACCOUNT_FILE. Returns 0 once written.
+int ExportAccount(const std::string &state, const std::string &file);
 
 /// The client's account store, its platform setting and the game's value for Android, which the client runs as.
 extern const game::FieldName CurrentAccountProvider;

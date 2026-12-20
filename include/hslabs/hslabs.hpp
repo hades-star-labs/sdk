@@ -89,9 +89,11 @@ public:
     static void Start(const std::string &library, const std::string &index);
 
     /// Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info`
-    /// (written by LinkDevice). `reportAndroid`: the client tells the server it runs on Android, as the game's Android
-    /// build does; otherwise as the game's standalone build. Throws std::runtime_error when the runtime has not
-    /// started, a client is open already, or the client cannot be made.
+    /// (written by LinkDevice or CreateAccount), or the login the environment gives in its place: HSLABS_ACCOUNT, or
+    /// the file HSLABS_ACCOUNT_FILE names (such as a Docker secret), holding `<account id>:<password>`.
+    /// `reportAndroid`: the client tells the server it runs on Android, as the game's Android build does; otherwise as
+    /// the game's standalone build. Throws std::runtime_error when the runtime has not started, a client is open
+    /// already, or the client cannot be made.
     static std::unique_ptr<Client> Open(const std::string &state, bool reportAndroid = false);
 
     /// Links an account from the Link Device code the game shows on it, writing `<state>/login.info`: a spare account
@@ -99,6 +101,12 @@ public:
     /// refused or stopped; `stop`, when set, is asked now and then on a thread of the library's own, and stops it by
     /// returning true. Not while a client is open. Throws std::runtime_error with why when it does not link.
     static void LinkDevice(const std::string &state, const std::string &code, std::function<bool()> stop = {});
+
+    /// Makes a new account, as the game starts a new game, and writes its login to `<state>/login.info`. The server
+    /// makes a new player, named from the game's list of default names. Refuses when `<state>/login.info` holds an
+    /// account already. Blocks until made, failed or stopped; `stop` as for LinkDevice. Not while a client is open.
+    /// Throws std::runtime_error with why when it makes none.
+    static void CreateAccount(const std::string &state, std::function<bool()> stop = {});
 
     /// Leaves, when connected, and hands the game's front end back as it was before Open.
     ~Client();

@@ -2,13 +2,18 @@
 #include <hslabs/unstable/events.hpp>
 
 #include <hslabs/unstable/callbacks_glue.hpp>
+#include <hslabs/common/account.hpp>
 #include <hslabs/common/dotnet_format.hpp>
 #include <hslabs/unstable/game_names.hpp>
 
 #include <array>
+#include <cstdlib>
+#include <fstream>
 #include <filesystem>
 #include <mutex>
 #include <random>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <stdexcept>
 
 namespace hslabs::unstable::client {
@@ -112,6 +117,34 @@ game::Object *NewAccounts(const std::string &folder) {
 
 bool HasAccount(game::Object *accounts) {
     return game::Call([&] { return HasAccountInfo.As<bool>()[accounts](0); });
+}
+
+std::string AccountFolder(const std::string &state) {
+    static std::mutex lock;
+    static std::optional<std::string> folder;
+    std::lock_guard guard(lock);
+    std::optional<account::Login> login = account::Given();
+    if (!login) return state;
+    if (folder) return *folder;
+    const char *temporary = std::getenv("TMPDIR");
+    fs::path made =
+        fs::path(temporary && *temporary ? temporary : "/tmp") / ("hslabs-account-" + std::to_string(getpid()));
+    fs::create_directories(made);
+    fs::permissions(made, fs::perms::owner_all, fs::perm_options::replace);
+    game::Handle accounts(NewAccounts(made.string()));
+    // hasAccountInfo also reads login.info, which saveAccountInfo needs to have done before it can write it.
+    if (!HasAccount(accounts.Get())) {
+        GuidValue password = ToGuid(login->Password);
+        game::Invoke([&] { SaveAccountInfo.As<void>()[accounts.Get()](0, login->Id, password); });
+    }
+    folder = made.string();
+    return *folder;
+}
+
+game::Object *OpenAccount(const std::string &state) { return NewAccounts(AccountFolder(state)); }
+
+bool AccountGiven(const std::string &state) {
+    return account::Given().has_value() || fs::exists(fs::path(state) / "login.info");
 }
 
 std::string Password(game::Object *accounts) {
@@ -257,6 +290,16 @@ std::string DefaultName() {
     return game::Text(name);
 }
 
+// Asks the server for a new account, as the standalone build starts a new game (LoginFlow_NonSteamStandalone.
+// StartNewGame); the client saves its login with its account store once logged in (ClientApplication.OnLoggedIn).
+void AskForNewAccount(game::Object *app) {
+    game::Object *request = NewMessage(messages::RequestNewAccount);
+    NewAccountLocale.Write(request, AppLocale.Read<game::String *>(nullptr));
+    NewAccountPlatform.Write(request, AppPlatform.Read<uint8_t>(nullptr));
+    NewAccountName.Write(request, game::NewString(DefaultName()));
+    Send(app, request);
+}
+
 int Link(const std::string &state, const std::string &code, Callbacks &callbacks, const std::atomic<bool> &stop) {
     std::string loginFile = state + "/login.info";
     // As the game's link dialog reads a code (LinkDeviceDialog.OnSubmitCodeClicked).
@@ -292,11 +335,7 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
                 Send(appObject, LoginRequest(spareObject, serverIndex));
                 return;
             }
-            game::Object *request = NewMessage(messages::RequestNewAccount);
-            NewAccountLocale.Write(request, AppLocale.Read<game::String *>(nullptr));
-            NewAccountPlatform.Write(request, AppPlatform.Read<uint8_t>(nullptr));
-            NewAccountName.Write(request, game::NewString(DefaultName()));
-            Send(appObject, request);
+            AskForNewAccount(appObject);
         });
         Ticker ticker(app.Get());
         std::optional<std::string> failure;
@@ -350,6 +389,98 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
         if (callbacks.ReloadRequested()) log::Line("trying again with the server's data tables");
     }
     return 1;
+}
+
+int CreateAccount(const std::string &state, Callbacks &callbacks, const std::atomic<bool> &stop) {
+    std::string loginFile = state + "/login.info";
+    // A first attempt can end with the server sending newer data tables, after which the client starts again; by
+    // then the login may be saved, and the next attempt logs in with it.
+    for (int attempt = 1; attempt <= 3 && !stop; attempt++) {
+        callbacks.Reset();
+        game::Handle app(NewApp(state));
+        game::Handle accounts(NewAccounts(state));
+        bool exists = HasAccount(accounts.Get());
+        if (exists && attempt == 1) {
+            log::Line(loginFile + " already holds an account; remove it to make another");
+            return 1;
+        }
+        // ClientApplication.OnLoggedIn saves the account it logs in to with this provider.
+        CurrentAccountProvider.Write(nullptr, accounts.Get());
+        log::Line(exists ? "logging in to the new account" : "making a new account");
+        game::Object *appObject = app.Get(), *accountsObject = accounts.Get();
+        Connect(app.Get(), callbacks, [appObject, accountsObject, exists](int serverIndex) {
+            if (exists) {
+                Send(appObject, LoginRequest(accountsObject, serverIndex));
+            } else {
+                AskForNewAccount(appObject);
+            }
+        });
+        Ticker ticker(app.Get());
+        std::optional<std::string> failure;
+        bool made = false;
+        std::optional<Seconds> loggedInAt;
+        while (!made && !failure && !callbacks.ReloadRequested() && !stop) {
+            ticker.Step();
+            if (callbacks.LoggedIn() && !loggedInAt) loggedInAt = ticker.Elapsed();
+            // As a new game does, the client stays until the new star has loaded.
+            if (loggedInAt && (callbacks.StarsLoaded() > 0 || ticker.Elapsed() - *loggedInAt > LinkStarWait)) {
+                made = true;
+            } else if (auto reason = callbacks.LostReason()) {
+                failure = "the connection ended: " + Describe(reason);
+            } else if (ticker.Elapsed() > LinkWait) {
+                failure = "no answer from the server within " + std::to_string((int)LinkWait.count()) + " s";
+            }
+            ::hslabs::unstable::game::Sleep(5ms);
+        }
+        if (!callbacks.LostReason()) {
+            Leave(app.Get());
+        } else {
+            ShutDown(app.Get());
+        }
+        if (made && HasAccount(accounts.Get())) {
+            log::Line("made a new account: " + loginFile + " holds it");
+            return 0;
+        }
+        if (made) failure = "logged in, but the client saved no login";
+        if (failure) {
+            log::Line(*failure);
+            return 1;
+        }
+        if (callbacks.ReloadRequested()) log::Line("trying again with the server's data tables");
+    }
+    return 1;
+}
+
+int ExportAccount(const std::string &state, const std::string &file) {
+    game::Handle accounts(NewAccounts(state));
+    if (!HasAccount(accounts.Get())) {
+        log::Line(state + "/login.info holds no account the client can read");
+        return 1;
+    }
+    account::Login login;
+    login.Id = game::Call([&] { return GetAccountId.As<int64_t>()[accounts.Get()](0); });
+    login.Password = Password(accounts.Get());
+    if (!account::Parse(account::Format(login))) {
+        log::Line(state + "/login.info holds an account this library cannot write as text");
+        return 1;
+    }
+    // Made readable by its owner before the login goes in.
+    {
+        std::ofstream create(file, std::ios::trunc);
+        if (!create) {
+            log::Line("cannot write " + file);
+            return 1;
+        }
+    }
+    ::chmod(file.c_str(), S_IRUSR | S_IWUSR);
+    std::ofstream out(file, std::ios::trunc);
+    out << account::Format(login) << "\n";
+    if (!out.flush()) {
+        log::Line("cannot write " + file);
+        return 1;
+    }
+    log::Line("wrote the account in " + state + "/login.info to " + file);
+    return 0;
 }
 
 }  // namespace hslabs::unstable::client

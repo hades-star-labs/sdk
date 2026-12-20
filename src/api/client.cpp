@@ -214,7 +214,7 @@ std::unique_ptr<Client> Client::Open(const std::string &state, bool reportAndroi
         }
         impl->Handle = game::Handle(client::NewApp(state));
         impl->App = game::Ref(impl->Handle.Get());
-        impl->Accounts = game::Handle(client::NewAccounts(state));
+        impl->Accounts = game::Handle(client::OpenAccount(state));
         client::CurrentAccountProvider.Write(nullptr, impl->Accounts.Get());
         impl->Ticker = std::make_unique<client::Ticker>(impl->Handle.Get());
     } catch (...) {
@@ -242,7 +242,12 @@ Client::~Client() {
     if (opened == impl_.get()) opened = nullptr;
 }
 
-void Client::LinkDevice(const std::string &state, const std::string &code, std::function<bool()> stop) {
+namespace {
+
+// Runs `work` (client::Link or client::CreateAccount) with callbacks of its own, the caller's stop asked on a thread
+// of the library's own, as the work polls a flag. Throws with why when it does not succeed.
+void RunAccountWork(const std::string &state, const std::function<bool()> &stop, const char *failed,
+                    const std::function<int(Callbacks &, const std::atomic<bool> &)> &work) {
     if (!started) throw std::runtime_error("the runtime has not started (Start)");
     if (opened) throw std::runtime_error("a client is open: close it first");
     game::Handle previous(names::CallbacksInstance.Read<Object *>(nullptr));
@@ -250,7 +255,6 @@ void Client::LinkDevice(const std::string &state, const std::string &code, std::
     Callbacks callbacks(state + "/csv");
     callbacks.Use();
     std::atomic<bool> stopping{false}, done{false};
-    // The caller's stop is asked on a thread of its own, as client::Link polls a flag.
     std::thread asker([&] {
         while (!done) {
             if (stop && stop()) stopping = true;
@@ -259,7 +263,7 @@ void Client::LinkDevice(const std::string &state, const std::string &code, std::
     });
     int result = 1;
     try {
-        result = client::Link(state, code, callbacks, stopping);
+        result = work(callbacks, stopping);
     } catch (...) {
         done = true;
         asker.join();
@@ -271,9 +275,23 @@ void Client::LinkDevice(const std::string &state, const std::string &code, std::
     asker.join();
     if (previousInUse) previousInUse->Use();
     names::CallbacksInstance.Write(nullptr, previous.Get());
-    if (result != 0) {
-        throw std::runtime_error(stopping ? "stopped" : callbacks.LinkRefusal().value_or("the link did not complete"));
-    }
+    if (result != 0) throw std::runtime_error(stopping ? "stopped" : callbacks.LinkRefusal().value_or(failed));
+}
+
+}  // namespace
+
+void Client::LinkDevice(const std::string &state, const std::string &code, std::function<bool()> stop) {
+    RunAccountWork(state, stop, "the link did not complete",
+                   [&](Callbacks &callbacks, const std::atomic<bool> &stopping) {
+                       return client::Link(state, code, callbacks, stopping);
+                   });
+}
+
+void Client::CreateAccount(const std::string &state, std::function<bool()> stop) {
+    RunAccountWork(state, stop, "no account was made (the library's log says why)",
+                   [&](Callbacks &callbacks, const std::atomic<bool> &stopping) {
+                       return client::CreateAccount(state, callbacks, stopping);
+                   });
 }
 
 bool Client::HasAccount() const {

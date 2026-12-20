@@ -142,4 +142,17 @@ int hslabs_link_device(const char *state, const char *code, int (*stop)(void *co
     }
 }
 
+int hslabs_create_account(const char *state, int (*stop)(void *context), void *context, char *error, int error_size) {
+    try {
+        if (!state) throw std::runtime_error("the state folder is needed");
+        std::function<bool()> asked;
+        if (stop) asked = [stop, context] { return stop(context) != 0; };
+        hslabs::Client::CreateAccount(state, asked);
+        return 0;
+    } catch (const std::exception &failure) {
+        CopyText(error, error_size, failure.what());
+        return -1;
+    }
+}
+
 }  // extern "C"

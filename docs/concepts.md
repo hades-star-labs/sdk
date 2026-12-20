@@ -29,7 +29,7 @@ A client keeps everything it needs between runs in one folder you choose:
 | In the folder | What it is |
 |---|---|
 | `csv/` | the game's data tables, from your copy of the game; the server sends newer ones at login |
-| `login.info` | the account the client logs in with, written when you link a device |
+| `login.info` | the account the client logs in with, written when you link a device or make a new account |
 | `spare/` | the login of a spare account: a new player account the SDK makes on the game's server at the first link, to submit the Link Device code from (see below) |
 
 `login.info` and `spare/login.info` are the keys to their accounts. Keep them private, as you would a password.
@@ -49,6 +49,42 @@ The game links a device only for a player who is already logged in, so the SDK l
 From then on the client logs in to your account from `login.info`. The spare stays as a player of its own on the
 server; it plays no further part except in a later link. Linking also saves any newer data tables the server sends into
 `csv/`. A folder that already holds an account refuses to link another: remove its `login.info` first.
+
+### A new account
+
+`CreateAccount` (`hslabs_create_account` in C) makes a new player account in place of linking one, as the game does
+when you start a new game: the server makes the player, with one of the game's default names, and its login goes in
+`login.info`. It is a real player on the server. A folder that already holds an account refuses to make another.
+
+### A login given in the environment
+
+A program can be given its account's login in place of `login.info`, as one line, `<account id>:<password>`:
+
+| Variable | What it holds |
+|---|---|
+| `HSLABS_ACCOUNT` | the login itself |
+| `HSLABS_ACCOUNT_FILE` | the path of a file holding it, such as a Docker secret (`/run/secrets/<name>`) |
+
+`HSLABS_ACCOUNT` wins when both are set. An empty value or file gives no login, so `login.info` is used. The SDK saves a
+given login in a folder of the process's own, under `$TMPDIR` (or `/tmp`), and logs in from there; the state folder is
+left as it is. A value that is not a login stops the client opening, with a message that leaves the value out.
+
+For example, a login could look like this (the values here are made up):
+
+    5629499534213120:3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3
+
+With Docker Compose, a secret keeps the login out of the container's environment and out of `docker inspect`:
+
+```yaml
+services:
+  bot:
+    environment:
+      HSLABS_ACCOUNT_FILE: /run/secrets/account
+    secrets: [account]
+secrets:
+  account:
+    file: ./account    # readable by its owner only
+```
 
 ## One thread, one frame at a time
 

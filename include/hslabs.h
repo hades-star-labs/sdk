@@ -62,7 +62,8 @@ typedef enum hslabs_shipment_sort {
 int hslabs_start(const char *library, const char *index, char *error, int error_size);
 
 /** Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info` (written by
- * hslabs_link_device). report_android: the client tells the server it runs on Android, as the game's Android build
+ * hslabs_link_device or hslabs_create_account), or the login the environment gives in its place: HSLABS_ACCOUNT, or the
+ * file HSLABS_ACCOUNT_FILE names (such as a Docker secret), holding `<account id>:<password>`. report_android: the client tells the server it runs on Android, as the game's Android build
  * does; otherwise as the game's standalone build. One client at a time. *client is null unless the result is
  * HSLABS_OK. */
 hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_client **client,
@@ -111,6 +112,12 @@ hslabs_result hslabs_visit_star(hslabs_client *client, int64_t star, int send, h
  * by returning non-zero. Not while a client is open. Returns 0 once linked, or non-zero with why in `error`. */
 int hslabs_link_device(const char *state, const char *code, int (*stop)(void *context), void *context, char *error,
                        int error_size);
+
+/** Makes a new account, as the game starts a new game, and writes its login to `<state>/login.info`. The server makes a
+ * new player, named from the game's list of default names. Refuses when `<state>/login.info` holds an account already.
+ * Blocks until made, failed or stopped; `stop` as for hslabs_link_device. Not while a client is open. Returns 0 once
+ * made, or non-zero with why in `error`. */
+int hslabs_create_account(const char *state, int (*stop)(void *context), void *context, char *error, int error_size);
 
 /** Sends the library's log to `sink` in place of standard output: each line (UTF-8, its time in UTC first), whether it
  * came from the game's client library, and `context`. Lines come on whichever thread logged them, so `sink` must not

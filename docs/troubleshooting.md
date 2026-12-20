@@ -20,8 +20,12 @@ and open and close clients after it as you need.
 
 **"a client is open already".** Only one client can be open at a time. Close the first before opening another.
 
-**`Connect` returns NotFound.** The state folder holds no account. Link one first (`LinkDevice`, or
-`examples/link_device`).
+**`Connect` returns NotFound.** The state folder holds no account and none is given in the environment. Link one
+first (`LinkDevice`, or `examples/link_device`), make one (`CreateAccount`), or give one in `HSLABS_ACCOUNT` or
+`HSLABS_ACCOUNT_FILE`.
+
+**"does not hold `<account id>:<password>`".** `HSLABS_ACCOUNT`, or the file `HSLABS_ACCOUNT_FILE` names, holds
+something other than a login. Write it as one line: the account id, a colon, then the password as a GUID.
 
 **Every action returns NoStar.** The client is not logged in or not in a star yet. Keep stepping until the connection
 shows `LoggedIn`, a `Star` and no `InTransition`; logging in takes a few seconds and can take up to two minutes.

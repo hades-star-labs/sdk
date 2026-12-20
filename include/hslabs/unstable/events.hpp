@@ -83,6 +83,13 @@ struct OrderRun {
 /// Sets the listener for orders run or skipped, hooking the game's method the first time; an empty one stops the calls.
 void OnOrderRun(std::function<void(const OrderRun &)> listener);
 
+/// Listeners beside the one each On... call sets, for a part of a program that comes and goes: each call adds one and
+/// returns its id, and StopListening removes it. They are called after the On... listener, in the order added.
+int ListenShipLeft(std::function<void(const ShipLeft &)> listener);
+int ListenShipArrived(std::function<void(const ShipArrived &)> listener);
+int ListenOrderRun(std::function<void(const OrderRun &)> listener);
+void StopListening(int id);
+
 /// Whether this thread is inside an event's listener, where actions are refused.
 bool Dispatching();
 

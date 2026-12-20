@@ -62,6 +62,10 @@ This writes `game/login.info`, your account's login. Keep it private: it is the 
 also makes a spare player account on the server, kept in `game/spare/`, to submit the code from
 ([how linking works](concepts.md)).
 
+To use a new account rather than your own, make one with `Client::CreateAccount` (`hslabs_create_account` in C) in
+place of linking: the server makes a new player, its login in `login.info`. A login can also be given in the
+environment instead of `login.info` ([a login given in the environment](concepts.md)).
+
 One login per account: when the SDK logs in, the game on your phone is logged out, and the other way round.
 
 ## 6. Run a first program

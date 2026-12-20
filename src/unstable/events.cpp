@@ -6,8 +6,10 @@
 #include <hslabs/unstable/game_objects.hpp>
 
 #include <exception>
+#include <map>
 #include <mutex>
 #include <utility>
+#include <vector>
 
 namespace hslabs::unstable::events {
 
@@ -43,6 +45,29 @@ std::function<void(const ShipLeft &)> shipLeft;
 std::function<void(const ShipArrived &)> shipArrived;
 std::function<void(const OrderRun &)> orderRun;
 bool hooked = false, hookedArrivals = false, hookedOrders = false;
+std::map<int, std::function<void(const ShipLeft &)>> extraLeft;
+std::map<int, std::function<void(const ShipArrived &)>> extraArrived;
+std::map<int, std::function<void(const OrderRun &)>> extraOrders;
+int nextId = 1;
+
+// The On... listener and those added beside it, as one (empty when there are none); called under `lock`.
+template <typename Event>
+std::function<void(const Event &)> Combined(const std::function<void(const Event &)> &first,
+                                            const std::map<int, std::function<void(const Event &)>> &extra) {
+    if (extra.empty()) return first;
+    std::vector<std::function<void(const Event &)>> all;
+    if (first) all.push_back(first);
+    for (const auto &[id, listener] : extra) all.push_back(listener);
+    return [all](const Event &event) {
+        for (const auto &listener : all) {
+            try {
+                listener(event);
+            } catch (const std::exception &error) {
+                log::Line(std::string("LOCAL: an event's listener failed: ") + error.what());
+            }
+        }
+    };
+}
 
 thread_local int dispatching = 0;
 // The ship this thread's DestroyFromCombat or DestroyFleet was last called for: its removal, if it comes, is that.
@@ -87,7 +112,7 @@ void RemoveFleetHook(Object *system, Object *ship, bool decreasePlayerFleetSize,
         std::function<void(const ShipLeft &)> listener;
         {
             std::lock_guard guard(lock);
-            listener = shipLeft;
+            listener = Combined(shipLeft, extraLeft);
         }
         int64_t creditedHere = ship == creditedShip ? credited : 0;
         if (ship == creditedShip) creditedShip = nullptr;
@@ -135,7 +160,7 @@ void AddShipHook(Object *system, Object *ship, bool duringLoad, Object *dockWith
         std::function<void(const ShipArrived &)> listener;
         {
             std::lock_guard guard(lock);
-            listener = shipArrived;
+            listener = Combined(shipArrived, extraArrived);
         }
         // Added now, not already there, and not as the star loads.
         if (!listener || !system || !ship || known || duringLoad || Loading.Read<bool>(system)) return;
@@ -159,7 +184,7 @@ bool ExecuteCommandHook(Object *manager, Object *command, int subtick) {
     std::function<void(const OrderRun &)> listener;
     {
         std::lock_guard guard(lock);
-        listener = orderRun;
+        listener = Combined(orderRun, extraOrders);
     }
     OrderRun order;
     try {
@@ -201,33 +226,73 @@ void DestroyFleetHook(Object *ship, bool fromDisband) {
 
 }  // namespace
 
+namespace {
+
+// The hooks each kind of event needs, once; called under `lock`.
+void HookLeaving() {
+    if (hooked) return;
+    game::HookAddress(DestroyFromCombat, (void *)DestroyFromCombatHook, &originalDestroyFromCombat);
+    game::HookAddress(DestroyFleet, (void *)DestroyFleetHook, &originalDestroyFleet);
+    game::HookAddress(RemoveFleet, (void *)RemoveFleetHook, &originalRemoveFleet);
+    hooked = true;
+}
+void HookArrivals() {
+    if (hookedArrivals) return;
+    game::HookAddress(AddShip, (void *)AddShipHook, &originalAddShip);
+    hookedArrivals = true;
+}
+void HookOrders() {
+    if (hookedOrders) return;
+    game::HookAddress(ExecuteCommand, (void *)ExecuteCommandHook, &originalExecuteCommand);
+    hookedOrders = true;
+}
+
+}  // namespace
+
 void OnShipLeft(std::function<void(const ShipLeft &)> listener) {
     std::lock_guard guard(lock);
-    if (!hooked && listener) {
-        game::HookAddress(DestroyFromCombat, (void *)DestroyFromCombatHook, &originalDestroyFromCombat);
-        game::HookAddress(DestroyFleet, (void *)DestroyFleetHook, &originalDestroyFleet);
-        game::HookAddress(RemoveFleet, (void *)RemoveFleetHook, &originalRemoveFleet);
-        hooked = true;
-    }
+    if (listener) HookLeaving();
     shipLeft = std::move(listener);
 }
 
 void OnShipArrived(std::function<void(const ShipArrived &)> listener) {
     std::lock_guard guard(lock);
-    if (!hookedArrivals && listener) {
-        game::HookAddress(AddShip, (void *)AddShipHook, &originalAddShip);
-        hookedArrivals = true;
-    }
+    if (listener) HookArrivals();
     shipArrived = std::move(listener);
 }
 
 void OnOrderRun(std::function<void(const OrderRun &)> listener) {
     std::lock_guard guard(lock);
-    if (!hookedOrders && listener) {
-        game::HookAddress(ExecuteCommand, (void *)ExecuteCommandHook, &originalExecuteCommand);
-        hookedOrders = true;
-    }
+    if (listener) HookOrders();
     orderRun = std::move(listener);
+}
+
+int ListenShipLeft(std::function<void(const ShipLeft &)> listener) {
+    std::lock_guard guard(lock);
+    HookLeaving();
+    extraLeft[nextId] = std::move(listener);
+    return nextId++;
+}
+
+int ListenShipArrived(std::function<void(const ShipArrived &)> listener) {
+    std::lock_guard guard(lock);
+    HookArrivals();
+    extraArrived[nextId] = std::move(listener);
+    return nextId++;
+}
+
+int ListenOrderRun(std::function<void(const OrderRun &)> listener) {
+    std::lock_guard guard(lock);
+    HookOrders();
+    extraOrders[nextId] = std::move(listener);
+    return nextId++;
+}
+
+void StopListening(int id) {
+    std::lock_guard guard(lock);
+    extraLeft.erase(id);
+    extraArrived.erase(id);
+    extraOrders.erase(id);
 }
 
 bool Dispatching() { return dispatching > 0; }
