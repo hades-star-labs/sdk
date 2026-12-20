@@ -9,9 +9,12 @@
 
 namespace hslabs::account {
 
+/// An account's login.
 struct Login {
+    /// The account's id.
     int64_t Id = 0;
-    std::string Password;  // a GUID's text, as the game shows one: 8-4-4-4-12 hex digits
+    /// The account's password: a GUID's text, as the game keeps one, 8-4-4-4-12 hex digits.
+    std::string Password;
 };
 
 /// The login in `text`, or nothing when it is not `<account id>:<password>`. Spaces and line ends around it are

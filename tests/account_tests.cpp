@@ -14,7 +14,7 @@ TEST_CASE("an account's login reads from its text and back") {
     auto login = account::Parse(" 5629499534213120:3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3\n");
     REQUIRE(login);
     CHECK(login->Id == 5629499534213120);
-    CHECK(login->Password == "3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3");
+    CHECK(login->Password == "3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3");  // a made-up login  gitleaks:allow
     CHECK(account::Format(*login) == "5629499534213120:3f2b8c1e-9d4a-4e6b-a1c7-58e0d2f4b9a3");
 }
 
