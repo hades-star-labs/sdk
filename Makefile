@@ -12,12 +12,17 @@ GAME        ?=
 RUN         := docker run --rm --platform linux/arm64 --network none -v $(CURDIR):/src -w /src
 GAME_RUN    := $(RUN) --tmpfs /tmp -v $(abspath $(GAME)):/game
 
-.PHONY: image build index selfcheck docs check clean
+.PHONY: image build index selfcheck docs check clean output
 
 image:
 	docker build -q --platform linux/arm64 -t $(IMAGE) docker/build
 
-build: image
+# The image works as its own user (Termux's, uid 1000): build/ is made here and left writable to it, so a checkout
+# owned by any user builds.
+output:
+	mkdir -p build && chmod a+rwx build
+
+build: image output
 	$(RUN) $(IMAGE) sh -c 'cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo >/dev/null && cmake --build build'
 
 index:
@@ -30,8 +35,8 @@ selfcheck: build
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so, names.tsv and csv/>"; exit 2; }
 	$(GAME_RUN) $(IMAGE) build/hslabs-selfcheck --library /game/libHs.App.Android.so --index /game/names.tsv --state /game
 
-docs: image
-	$(RUN) $(IMAGE) sh -c 'mkdir -p build && doxygen docs/Doxyfile'
+docs: image output
+	$(RUN) $(IMAGE) doxygen docs/Doxyfile
 
 check: image
 	sh tools/check-repo.sh
