@@ -75,8 +75,9 @@ struct OrderRun {
     int Subtick = 0;                 ///< the star's clock
     int64_t Player = 0;              ///< the player who sent it
     std::string Command;             ///< its type, as held_orders names it, such as "SetStaticObjectWaypoint"
-    int Target = -1;                 ///< the object it acts on (client_GetFutureCommandTargetObjectId), or -1
-    bool Ran = false;                ///< run; false for skipped
+    int Target = -1;   ///< the object the game names for it (client_GetFutureCommandTargetObjectId), such as a moved
+                       ///< ship's fleet; -1 when it names none
+    bool Ran = false;  ///< run; false for skipped
 };
 
 /// Sets the listener for orders run or skipped, hooking the game's method the first time; an empty one stops the calls.

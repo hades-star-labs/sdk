@@ -22,6 +22,7 @@
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/common/log.hpp>
 
+#include <mutex>
 #include <string>
 
 namespace hslabs::unstable::callbacks_glue {
@@ -220,10 +221,23 @@ void InfoHook(Object *handler, Object *message) {
 const game::ClassName TcpConnection{"Logic", "Logic", "TcpConnection"};
 const game::MethodName GetSendStream{TcpConnection, "GetSendStream", 1};
 void *originalGetSendStream;
-std::function<bool(Object *)> sendGate;
+std::mutex gateLock;
+std::function<bool(Object *)> programGate, apiGate;
+bool sendHooked = false;
+
+// Whether every gate set lets the message through: the stable API's first, then the program's own.
+bool MaySend(Object *message) {
+    std::function<bool(Object *)> api, program;
+    {
+        std::lock_guard guard(gateLock);
+        api = apiGate;
+        program = programGate;
+    }
+    return (!api || api(message)) && (!program || program(message));
+}
 
 game::ByteArray *SendStreamHook(Object *connection, Object *message) {
-    if (sendGate && !sendGate(message)) return nullptr;
+    if (!MaySend(message)) return nullptr;
     [[clang::musttail]] return reinterpret_cast<game::ByteArray *(*)(Object *, Object *)>(originalGetSendStream)(
         connection, message);
 }
@@ -263,10 +277,13 @@ game::Object *NewConsoleLog() {
     return BridgeProvider.Get().CreateNewInstance();
 }
 
-void GateSending(std::function<bool(game::Object *message)> gate) {
-    bool hooked = static_cast<bool>(sendGate);
-    sendGate = std::move(gate);
-    if (!hooked) game::HookAddress(GetSendStream, (void *)SendStreamHook, &originalGetSendStream);
+void GateSending(std::function<bool(game::Object *message)> gate, GateSlot slot) {
+    std::lock_guard guard(gateLock);
+    (slot == GateSlot::Api ? apiGate : programGate) = std::move(gate);
+    if (!sendHooked) {
+        game::HookAddress(GetSendStream, (void *)SendStreamHook, &originalGetSendStream);
+        sendHooked = true;
+    }
 }
 
 ConnectionDelegates NewConnectionDelegates() {

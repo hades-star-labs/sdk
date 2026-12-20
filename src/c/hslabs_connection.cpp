@@ -46,6 +46,17 @@ void hslabs_set_log(void (*sink)(const char *line, int from_client, void *contex
     hslabs::log::SetSink(sink ? ToLogSink : nullptr);
 }
 
+void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *context), void *context) {
+    if (!gate) {
+        hslabs::SetSendGate(nullptr);
+        return;
+    }
+    hslabs::SetSendGate([gate, context](const hslabs::OutgoingMessage &message) {
+        hslabs_message plain{message.Type, message.Name.c_str(), message.Command.c_str(), message.Target};
+        return gate(&plain, context) != 0;
+    });
+}
+
 int hslabs_start(const char *library, const char *index, char *error, int error_size) {
     try {
         if (!library || !index) throw std::runtime_error("the library and its index are both needed");

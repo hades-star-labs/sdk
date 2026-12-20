@@ -114,7 +114,17 @@ game::ByteArray *EncryptHook(game::Object *self, game::ByteArray *data) {
     }
     return Transform(true, self, data);
 }
-game::ByteArray *DecryptHook(game::Object *self, game::ByteArray *data) { return Transform(false, self, data); }
+std::function<void(const std::vector<uint8_t> &, int)> onReceived;
+
+game::ByteArray *DecryptHook(game::Object *self, game::ByteArray *data) {
+    game::ByteArray *plain = Transform(false, self, data);
+    try {
+        if (onReceived && plain) onReceived(game::Bytes(plain), data ? (int)data->capacity : 0);
+    } catch (const std::exception &error) {
+        log::Line(std::string("LOCAL: a received message was not passed on: ") + error.what());
+    }
+    return plain;
+}
 
 // ClientApplication.RequestConnectionCallback: the version, a new key's public half and the tables' checksum.
 void RequestHook(game::Object *app, int) {
@@ -221,6 +231,9 @@ std::vector<uint8_t> EncryptToKey(const std::vector<uint8_t> &data) { return Wit
 std::vector<uint8_t> DecryptWithKey(const std::vector<uint8_t> &data) { return WithKey(false, data); }
 
 void OnSent(std::function<void(const std::vector<uint8_t> &plain)> sent) { onSent = std::move(sent); }
+void OnReceived(std::function<void(const std::vector<uint8_t> &plain, int wireBytes)> received) {
+    onReceived = std::move(received);
+}
 
 void Install() {
     game::HookAddress(GetMd5Hash, (void *)Md5Hook, &originalMd5);

@@ -65,6 +65,21 @@ struct Connection {
     std::string LostText;          ///< the reason in words
 };
 
+/// A message the client is about to send, as the send gate sees it.
+struct OutgoingMessage {
+    int Type = 0;         ///< its type (LogicMessage's ushort), such as the one that carries an order
+    std::string Name;     ///< its class, such as "LogicMessageAddCommand"
+    std::string Command;  ///< for an order, its type, such as "SetStaticObjectWaypoint"; empty for other messages
+    int Target = -1;      ///< for an order, the object the game names for it, such as a moved ship's fleet; -1 when it
+                          ///< names none (Depart Now) and for other messages
+};
+
+/// Sets the send gate, for every client in the process: each message goes out only when `gate` returns true, after the
+/// client's own checks. A program uses it to narrow what may be sent, never to widen it, as nothing reaches the server
+/// but what the client itself sends. `gate` runs on the connection's thread and must not block; a message is refused
+/// when it throws. An empty gate lets everything through again.
+void SetSendGate(std::function<bool(const OutgoingMessage &)> gate);
+
 /// The game's client: a connection and its login. One at a time, made by Open and left when destroyed.
 class Client {
 public:

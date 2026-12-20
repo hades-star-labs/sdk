@@ -116,6 +116,20 @@ int hslabs_link_device(const char *state, const char *code, int (*stop)(void *co
  * block. A null `sink` sends them to standard output again. */
 void hslabs_set_log(void (*sink)(const char *line, int from_client, void *context), void *context);
 
+/** A message the client is about to send, as the send gate sees it. Its strings last only for the call. */
+typedef struct hslabs_message {
+    int type;            /**< its type (LogicMessage's ushort) */
+    const char *name;    /**< its class, such as "LogicMessageAddCommand" */
+    const char *command; /**< for an order, its type, such as "SetStaticObjectWaypoint"; "" for other messages */
+    int target;          /**< for an order, the object the game names for it, such as a moved ship's fleet; -1 when it
+                            names none (Depart Now) and for other messages */
+} hslabs_message;
+
+/** Sets the send gate, for every client in the process: each message goes out only when `gate` returns nonzero, after
+ * the client's own checks. It narrows what may be sent, never widens it. `gate` runs on the connection's thread and
+ * must not block. A null `gate` lets everything through again. */
+void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *context), void *context);
+
 /* ---- Actions ---- */
 
 /** Moves a ship to an object of the star; depart_later: in a Red Star, the "depart later" answer. */

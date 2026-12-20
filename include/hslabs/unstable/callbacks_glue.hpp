@@ -33,9 +33,11 @@ void DebugError(game::String *message);
 void ClientLog(game::String *message);
 
 // The send gate: hooks the one method every outgoing message passes through in this build, which then sends a message
-// only when `gate` says yes (a program's own rules for what may go out). The first call hooks; a later one replaces
-// the gate.
-void GateSending(std::function<bool(game::Object *message)> gate);
+// only when every gate set says yes. A program's own rules go in the Program slot; the stable API's gate
+// (hslabs::SetSendGate) in the Api slot. The first call hooks; a later one replaces its slot's gate, and an empty one
+// clears it.
+enum class GateSlot { Program, Api };
+void GateSending(std::function<bool(game::Object *message)> gate, GateSlot slot = GateSlot::Program);
 
 // ClientApplication.ConnectToGameServer's two delegates, made by the build's own code: a System.Action calling
 // SocialLoginFailed and a System.Action`1<System.Int32> calling Connected, both of program.cpp.

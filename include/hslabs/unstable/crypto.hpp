@@ -22,6 +22,8 @@ void Install();
 // Called with each message's plain bytes as it is encrypted to be sent: after the send gate (callbacks_glue::
 // GateSending) let it through. None by default.
 void OnSent(std::function<void(const std::vector<uint8_t> &plain)> sent);
+// Called with each received message's plain bytes as it is decrypted, and its size on the wire. None by default.
+void OnReceived(std::function<void(const std::vector<uint8_t> &plain, int wireBytes)> received);
 
 // The same operations, for the self-test.
 std::vector<uint8_t> Md5(const std::vector<uint8_t> &bytes);
