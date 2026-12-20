@@ -1,5 +1,5 @@
 {
   "builds": [
-    {"game_build": 66253, "game_version": "6.625", "sdk": "main", "selfcheck": "passed"}
+    {"game_build": 66253, "game_version": "6.625", "sdk": "0.1.0", "selfcheck": "passed"}
   ]
 }

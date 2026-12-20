@@ -1,0 +1,22 @@
+# Changelog
+
+The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioned by its API
+([semver](https://semver.org/)): the stable tier (`hslabs::`, `hslabs.h`) is covered, the unstable tier is not.
+
+## [0.1.0] - 2026-12-21
+
+The first release, checked against game build 66253 (6.625).
+
+### Added
+- The stable C++ API (`hslabs::Client`) and the C API (`hslabs.h`): starting the runtime, linking an account or
+  making a new one, a login given in the environment, connecting, the frame loop, visiting a star.
+- Actions that make the orders the game's UI makes, each planned and checked by the game's own code before it is
+  sent: moving ships, activating modules, shipments and artifacts, jumps, the Artifact Storage Station.
+- Views of a star, its ships, players and objects, by the game's ids.
+- The send gate, which sees each message before it is sent, and the log sink.
+- The unstable tier (`HSLABS_UNSTABLE`): the runtime, the game's bindings, the message taps and the events (a ship
+  arriving in or leaving a star, an order run or skipped).
+- `hslabs-selfcheck` and the name index, for checking a game build.
+- Guides and the API reference.
+
+[0.1.0]: https://github.com/hades-star-labs/sdk/releases/tag/v0.1.0
