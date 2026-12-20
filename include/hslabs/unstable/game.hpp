@@ -20,6 +20,8 @@
 //     reported with the stack named from the index (Invoke still catches the program's own std::exceptions);
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <array>
 #include <cerrno>
 #include <chrono>
@@ -38,7 +40,7 @@
 #include <utility>
 #include <vector>
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 // A MethodTable. Opaque: the layer reads it.
 struct ClassInfo;
@@ -722,4 +724,4 @@ R RunOnValue(const MethodName &method, const void *value) {
     return Call([&] { return Method<R>(ValueMethodCode(method))[value](); });
 }
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

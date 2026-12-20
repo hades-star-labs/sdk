@@ -1,6 +1,6 @@
-#include <hslabs/client/messages.hpp>
+#include <hslabs/unstable/client/messages.hpp>
 
-namespace hslabs::messages {
+namespace hslabs::unstable::messages {
 
 const MessageClass RequestConnection{"LogicMessageRequestConnection"};
 const MessageClass RequestConnectionResponse{"LogicMessageRequestConnectionResponse"};
@@ -56,4 +56,4 @@ std::string NameOf(int type) {
     }
 }
 
-}  // namespace hslabs::messages
+}  // namespace hslabs::unstable::messages

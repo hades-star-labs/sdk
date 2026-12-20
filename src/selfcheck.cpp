@@ -1,8 +1,8 @@
 #include <hslabs/selfcheck.hpp>
 
-#include <hslabs/client/callbacks.hpp>
+#include <hslabs/unstable/client/callbacks.hpp>
 #include <hslabs/unstable/callbacks_glue.hpp>
-#include <hslabs/client/client.hpp>
+#include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/game.hpp>
 #include <hslabs/unstable/game_names.hpp>
@@ -12,6 +12,8 @@
 #include <filesystem>
 
 namespace hslabs::selfcheck {
+
+using namespace hslabs::unstable;
 
 namespace {
 

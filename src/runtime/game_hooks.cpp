@@ -1,7 +1,7 @@
 // The runtime layer's hooks and virtual calls (game.hpp).
 #include "game_internal.hpp"
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 // ---- Hooks and virtual calls ----------------------------------------------------------------------------------------
 
@@ -161,4 +161,4 @@ VirtualMethod Virtual(Object *object, const MethodName &method) {
     throw LayerError("no implementation of " + method.Describe() + " found for " + ClassOf(object));
 }
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

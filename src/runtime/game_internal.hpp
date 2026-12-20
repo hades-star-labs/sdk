@@ -23,7 +23,7 @@
 #include <sstream>
 #include <unordered_map>
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 namespace detail {
 
@@ -285,4 +285,4 @@ struct Names {
     }
 };
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

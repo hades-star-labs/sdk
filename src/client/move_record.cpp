@@ -1,11 +1,11 @@
-#include <hslabs/client/move_record.hpp>
+#include <hslabs/unstable/client/move_record.hpp>
 
 #include <hslabs/unstable/game_names.hpp>
 
 #include <map>
 #include <mutex>
 
-namespace hslabs::move_record {
+namespace hslabs::unstable::move_record {
 
 namespace {
 
@@ -136,4 +136,4 @@ void AreaTransition() {
     pending.clear();
 }
 
-}  // namespace hslabs::move_record
+}  // namespace hslabs::unstable::move_record

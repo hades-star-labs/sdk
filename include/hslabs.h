@@ -61,7 +61,7 @@ typedef enum hslabs_shipment_sort {
  * process, before anything else. Returns 0, or -1 with why in `error` (cut to `error_size`). */
 int hslabs_start(const char *library, const char *index, char *error, int error_size);
 
-/** Opens a client on a state folder: its data tables in <state>/csv and its account in <state>/login.info (written by
+/** Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info` (written by
  * hslabs_link_device). report_android: the client tells the server it runs on Android, as the game's Android build
  * does; otherwise as the game's standalone build. One client at a time. *client is null unless the result is
  * HSLABS_OK. */
@@ -104,12 +104,17 @@ int hslabs_connection_state(hslabs_client *client, hslabs_connection *connection
  * that one, and the server may refuse. */
 hslabs_result hslabs_visit_star(hslabs_client *client, int64_t star, int send, hslabs_outcome *outcome);
 
-/** Links an account from the Link Device code the game shows on it, writing <state>/login.info: a spare account of the
- * library's own, made on the first link and kept in <state>/spare, takes the code. Blocks until linked, refused or
+/** Links an account from the Link Device code the game shows on it, writing `<state>/login.info`: a spare account of the
+ * library's own, made on the first link and kept in `<state>/spare`, takes the code. Blocks until linked, refused or
  * stopped; `stop`, when not null, is asked now and then, on a thread of the library's own, with `context`, and stops it
  * by returning non-zero. Not while a client is open. Returns 0 once linked, or non-zero with why in `error`. */
 int hslabs_link_device(const char *state, const char *code, int (*stop)(void *context), void *context, char *error,
                        int error_size);
+
+/** Sends the library's log to `sink` in place of standard output: each line (UTF-8, its time in UTC first), whether it
+ * came from the game's client library, and `context`. Lines come on whichever thread logged them, so `sink` must not
+ * block. A null `sink` sends them to standard output again. */
+void hslabs_set_log(void (*sink)(const char *line, int from_client, void *context), void *context);
 
 /* ---- Actions ---- */
 

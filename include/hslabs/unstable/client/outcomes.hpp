@@ -12,11 +12,13 @@
 // over its time, a late window, a stalled process.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <string>
 
-namespace hslabs::outcomes {
+namespace hslabs::unstable::outcomes {
 
 /// Hooks the game's command execution and notices. Once per process, before the client connects.
 void Install();
@@ -34,4 +36,4 @@ std::string Text(const std::string &tid);
 /// A command's class without "Logic", and its type: "CommandFleetDepartNow (type 12)".
 std::string Describe(game::Object *command);
 
-}  // namespace hslabs::outcomes
+}  // namespace hslabs::unstable::outcomes

@@ -1,4 +1,4 @@
-#include <hslabs/client/client.hpp>
+#include <hslabs/unstable/client/client.hpp>
 
 #include <hslabs/unstable/callbacks_glue.hpp>
 #include <hslabs/common/dotnet_format.hpp>
@@ -10,7 +10,7 @@
 #include <random>
 #include <stdexcept>
 
-namespace hslabs::client {
+namespace hslabs::unstable::client {
 
 namespace fs = std::filesystem;
 using namespace std::chrono_literals;
@@ -159,7 +159,7 @@ void ShutDown(game::Object *app) {
 
 void Leave(game::Object *app) {
     Send(app, NewMessage(messages::ClientRequestsDisconnect));
-    ::hslabs::game::Sleep(500ms);
+    ::hslabs::unstable::game::Sleep(500ms);
     ShutDown(app);
 }
 
@@ -192,7 +192,7 @@ bool IsRefusal(std::optional<int> reason) {
 void ConnectToGameServer(game::Object *app, std::function<void()> socialLoginFailed,
                          std::function<void(int)> connected) {
     {
-        ::hslabs::game::LockGuard guard(connectionLock);
+        ::hslabs::unstable::game::LockGuard guard(connectionLock);
         onSocialLoginFailed = std::move(socialLoginFailed);
         onConnected = std::move(connected);
     }
@@ -201,7 +201,7 @@ void ConnectToGameServer(game::Object *app, std::function<void()> socialLoginFai
 }
 
 void EndConnection() {
-    ::hslabs::game::LockGuard guard(connectionLock);
+    ::hslabs::unstable::game::LockGuard guard(connectionLock);
     onSocialLoginFailed = nullptr;
     onConnected = nullptr;
 }
@@ -326,7 +326,7 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
             } else if (ticker.Elapsed() > LinkWait) {
                 failure = "no answer from the server within " + std::to_string((int)LinkWait.count()) + " s";
             }
-            ::hslabs::game::Sleep(5ms);
+            ::hslabs::unstable::game::Sleep(5ms);
         }
         if (!callbacks.LostReason()) {
             Leave(app.Get());
@@ -346,15 +346,15 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
     return 1;
 }
 
-}  // namespace hslabs::client
+}  // namespace hslabs::unstable::client
 
 // What the client calls once it has connected or its social login has failed, on its connection thread.
-namespace hslabs::callbacks_glue {
+namespace hslabs::unstable::callbacks_glue {
 
 void SocialLoginFailed() {
     std::function<void()> handler;
     {
-        ::hslabs::game::LockGuard guard(client::connectionLock);
+        ::hslabs::unstable::game::LockGuard guard(client::connectionLock);
         handler = client::onSocialLoginFailed;
     }
     if (handler) client::Guarded("the social login callback", handler);
@@ -363,10 +363,10 @@ void SocialLoginFailed() {
 void Connected(int serverIndex) {
     std::function<void(int)> handler;
     {
-        ::hslabs::game::LockGuard guard(client::connectionLock);
+        ::hslabs::unstable::game::LockGuard guard(client::connectionLock);
         handler = client::onConnected;
     }
     if (handler) client::Guarded("the login after connecting", [&] { handler(serverIndex); });
 }
 
-}  // namespace hslabs::callbacks_glue
+}  // namespace hslabs::unstable::callbacks_glue

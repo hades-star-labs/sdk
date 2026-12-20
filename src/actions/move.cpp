@@ -1,14 +1,14 @@
-#include <hslabs/actions/move.hpp>
+#include <hslabs/unstable/actions/move.hpp>
 
-#include <hslabs/client/client.hpp>
+#include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
-#include <hslabs/client/move_record.hpp>
-#include <hslabs/client/outcomes.hpp>
+#include <hslabs/unstable/client/move_record.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
 
 #include <vector>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 namespace {
 
@@ -260,4 +260,4 @@ RouteOrderResult SendRouteOrder(Object *app, PlannedRouteOrder plan) {
     return result;
 }
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

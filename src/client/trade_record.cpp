@@ -1,8 +1,8 @@
-#include <hslabs/client/trade_record.hpp>
+#include <hslabs/unstable/client/trade_record.hpp>
 
 #include <hslabs/unstable/game_names.hpp>
 
-namespace hslabs::trade_record {
+namespace hslabs::unstable::trade_record {
 
 namespace {
 
@@ -107,4 +107,4 @@ void AreaTransition() {
     if (Object *record = StaticInstance.Read<Object *>(nullptr)) game::Run<void>(OnAreaTransition, record);
 }
 
-}  // namespace hslabs::trade_record
+}  // namespace hslabs::unstable::trade_record

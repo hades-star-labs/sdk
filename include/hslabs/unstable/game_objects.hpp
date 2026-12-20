@@ -3,6 +3,8 @@
 // game's C#.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <algorithm>
@@ -13,7 +15,7 @@
 #include <utility>
 #include <vector>
 
-namespace hslabs::objects {
+namespace hslabs::unstable::objects {
 
 using game::Object;
 
@@ -229,4 +231,4 @@ Object *ResearchStationData();
 bool IsValidForSolarSystem(Object *command, Object *system, int64_t playerId);
 bool IsValidForPlayer(Object *command, Object *player);
 
-}  // namespace hslabs::objects
+}  // namespace hslabs::unstable::objects

@@ -1,7 +1,7 @@
 // The runtime layer's values: strings, arrays, lists, readers and packages (game.hpp).
 #include "game_internal.hpp"
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 // ---- Values ---------------------------------------------------------------------------------------------------------
 
@@ -278,4 +278,4 @@ List<Object *> *NewList(const ClassName &element) {
     return list;
 }
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

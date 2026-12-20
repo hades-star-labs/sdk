@@ -1,0 +1,40 @@
+// The stable client's state (hslabs.hpp's Client::Impl), inside the library. A client Open made owns its callbacks,
+// account store and ticker, and hands the game's front end back when destroyed; one wrapped round a client a program
+// made itself (Wrap) owns nothing. The star and player are read from the client at each call.
+#pragma once
+
+#include <hslabs/hslabs.hpp>
+#include <hslabs/unstable/client/callbacks.hpp>
+#include <hslabs/unstable/client/client.hpp>
+#include <hslabs/unstable/game.hpp>
+
+#include <memory>
+
+namespace hslabs {
+
+struct Client::Impl {
+    unstable::game::Ref App;
+    unstable::Callbacks *Callbacks = nullptr;  // the connection's state, when the client's callbacks are known
+    // Owned by a client Open made:
+    std::unique_ptr<unstable::Callbacks> OwnCallbacks;
+    unstable::game::Handle Handle;    // the client, kept alive
+    unstable::game::Handle Accounts;  // its account store
+    std::unique_ptr<unstable::client::Ticker> Ticker;
+    // LogicCallbacks.Instance and ClientApplication.Instance before it opened, put back when it is destroyed.
+    unstable::game::Handle PreviousCallbacks, PreviousApp;
+    unstable::Callbacks *PreviousInUse = nullptr;  // the program's own Callbacks then, used again
+    bool Connected = false;
+
+    // A Client round a client a program made itself, owning nothing. `callbacks`: the client's, for State, or null.
+    static std::unique_ptr<Client> Wrap(unstable::game::Object *app, unstable::Callbacks *callbacks);
+};
+
+namespace detail {
+
+// For a program that started the runtime itself (game::Start, crypto::Install, outcomes::Install): clients then open
+// on it, and Start refuses.
+void UseStartedRuntime();
+
+}  // namespace detail
+
+}  // namespace hslabs

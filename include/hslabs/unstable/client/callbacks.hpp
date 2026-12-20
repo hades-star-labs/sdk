@@ -7,8 +7,10 @@
 // ClientApplication.Update; the end of a connection can also come from the connection thread.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
-#include <hslabs/client/held_orders.hpp>
+#include <hslabs/unstable/client/held_orders.hpp>
 
 #include <cstdint>
 #include <mutex>
@@ -16,7 +18,7 @@
 #include <string>
 #include <vector>
 
-namespace hslabs {
+namespace hslabs::unstable {
 
 /// The game's front-end callbacks for a client with no screen, and what they said (see the file's opening comment).
 class Callbacks {
@@ -107,4 +109,4 @@ private:
 /// none: for code that has no Callbacks of its own.
 int64_t LastQuantumStarId();
 
-}  // namespace hslabs
+}  // namespace hslabs::unstable

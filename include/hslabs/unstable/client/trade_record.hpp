@@ -4,11 +4,13 @@
 // The dialog lists and counts shipments through it, so a second order never builds on one not yet run.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <vector>
 
-namespace hslabs::trade_record {
+namespace hslabs::unstable::trade_record {
 
 /// The shipments aboard the ship with the record applied (TradeCommandManager.GetAllJobsForShip).
 std::vector<game::Object *> JobsForShip(game::Object *ship);
@@ -25,4 +27,4 @@ void Processed(game::Object *command);
 /// The client is in another star now: the record is dropped.
 void AreaTransition();
 
-}  // namespace hslabs::trade_record
+}  // namespace hslabs::unstable::trade_record

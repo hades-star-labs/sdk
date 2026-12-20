@@ -2,13 +2,15 @@
 // constant at run time, and their bytes inside the encryption, a ushort type then the fields.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace hslabs::messages {
+namespace hslabs::unstable::messages {
 
 /// A message class of the game's, in Logic, and its TYPE.
 class MessageClass {
@@ -42,4 +44,4 @@ int TypeOf(game::Object *message);
 /// The name of the class the game makes for a type, or "unknown".
 std::string NameOf(int type);
 
-}  // namespace hslabs::messages
+}  // namespace hslabs::unstable::messages

@@ -47,14 +47,16 @@ private:
     std::vector<std::string> *outer_;
 };
 
-/// Where each line goes in place of standard output, with whether it came from the client library; null for standard
-/// output.
 /// Receives each of the program's own lines (not the client library's), stamped, besides the sink, on the thread that
-/// logged it, so it must not block: a status panel or a control link, say. At most MaxListeners, for the process.
+/// logged it, so it must not block: a status panel or a control link, say.
 using Listener = void (*)(const std::string &line);
+/// How many listeners the log takes, for the process.
 inline constexpr int MaxListeners = 4;
+/// Adds a listener; throws std::logic_error past MaxListeners.
 void AddListener(Listener listener);
+/// Receives each line, stamped, with whether it came from the client library, in place of standard output.
 using Sink = void (*)(const char *line, bool fromClient);
+/// Where each line goes in place of standard output; null for standard output.
 void SetSink(Sink sink);
 
 /// The time now as the log writes it: 2026-12-14 09:30:00Z.

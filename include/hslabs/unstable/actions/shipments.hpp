@@ -7,13 +7,15 @@
 // them. The game builds and checks each order.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 /// The order the dialog would send, or why it would send none.
 struct PlannedShipmentOrder {
@@ -76,4 +78,4 @@ ShipmentOrderResult SendShipmentOrder(game::Object *app, PlannedShipmentOrder pl
 /// shipment's own button, starts its loading time. For a program that sends the planned command itself.
 void RecordShipmentOrder(const PlannedShipmentOrder &plan);
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

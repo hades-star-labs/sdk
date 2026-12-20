@@ -1,9 +1,11 @@
 // Game names several parts of the library share, and small reads on them.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
-namespace hslabs::names {
+namespace hslabs::unstable::names {
 
 extern const game::ClassName ClientApplication;
 extern const game::FieldName ApplicationInstance;  // ClientApplication.Instance
@@ -21,4 +23,4 @@ int64_t PlayerId(game::Object *player);
 int64_t HomeSolarSystemId(game::Object *player);
 int CurrentSubtick(game::Object *system);
 
-}  // namespace hslabs::names
+}  // namespace hslabs::unstable::names

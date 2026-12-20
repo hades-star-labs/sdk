@@ -24,7 +24,7 @@
 
 #include <string>
 
-namespace hslabs::callbacks_glue {
+namespace hslabs::unstable::callbacks_glue {
 
 namespace {
 
@@ -274,4 +274,4 @@ ConnectionDelegates NewConnectionDelegates() {
             game::NewDelegate("System.Action`1<System.Int32>", (void *)ConnectedThunk)};
 }
 
-}  // namespace hslabs::callbacks_glue
+}  // namespace hslabs::unstable::callbacks_glue

@@ -1,11 +1,13 @@
-#include <hslabs/views/star_views.hpp>
+#include <hslabs/unstable/views/star_views.hpp>
 
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
-#include <hslabs/actions/module.hpp>
-#include <hslabs/client/move_record.hpp>
+#include <hslabs/unstable/actions/module.hpp>
+#include <hslabs/unstable/client/move_record.hpp>
 
 namespace hslabs::views {
+
+using namespace hslabs::unstable;
 
 namespace {
 

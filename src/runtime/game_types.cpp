@@ -1,7 +1,7 @@
 // The runtime layer's generic instantiations, methods and fields (game.hpp's Class, MethodName and FieldName).
 #include "game_internal.hpp"
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 // ---- Generic instantiations and a type's own code (Class's calls)
 // -----------------------------------------------------
@@ -383,4 +383,4 @@ void FieldName::AssignReference(Object **slot, Object *value) {
     asm volatile("blr %2" : "+r"(x14), "+r"(x15) : "r"(helper) : "x12", "x16", "x17", "x30", "memory");
 }
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

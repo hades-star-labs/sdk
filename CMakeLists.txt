@@ -3,6 +3,9 @@
 #
 #   add_subdirectory(sdk) or FetchContent    then    target_link_libraries(app PRIVATE hslabs::sdk)
 #   find_package(hslabs) after an install    the same target
+#
+# hslabs::sdk is the stable tier: hslabs.h and <hslabs/hslabs.hpp>. hslabs::sdk_unstable adds the unstable tier,
+# <hslabs/unstable/...>: the game's internals, with no promise across releases or game builds.
 cmake_minimum_required(VERSION 3.24)
 project(hslabs VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -21,6 +24,7 @@ target_include_directories(hslabs_objects
     PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>
     PRIVATE third_party/and64inlinehook)
 target_link_libraries(hslabs_objects PUBLIC OpenSSL::Crypto ${CMAKE_DL_LIBS})
+target_compile_definitions(hslabs_objects PRIVATE HSLABS_UNSTABLE)
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(hslabs_objects PRIVATE -Wall -Wextra -Wno-unused-parameter)
     # Third-party code builds as published, without the warnings.
@@ -35,9 +39,15 @@ target_link_options(hslabs INTERFACE -rdynamic)
 add_library(hslabs::sdk ALIAS hslabs)
 set_target_properties(hslabs PROPERTIES EXPORT_NAME sdk)
 
+add_library(hslabs_unstable INTERFACE)
+target_link_libraries(hslabs_unstable INTERFACE hslabs)
+target_compile_definitions(hslabs_unstable INTERFACE HSLABS_UNSTABLE)
+add_library(hslabs::sdk_unstable ALIAS hslabs_unstable)
+set_target_properties(hslabs_unstable PROPERTIES EXPORT_NAME sdk_unstable)
+
 if(HSLABS_TOOLS)
     add_executable(hslabs-selfcheck tools/selfcheck/hslabs_selfcheck.cpp)
-    target_link_libraries(hslabs-selfcheck PRIVATE hslabs::sdk)
+    target_link_libraries(hslabs-selfcheck PRIVATE hslabs::sdk_unstable)
 endif()
 
 if(HSLABS_EXAMPLES)
@@ -47,11 +57,14 @@ if(HSLABS_EXAMPLES)
         target_link_libraries(${example} PRIVATE hslabs::sdk)
         target_compile_options(${example} PRIVATE -Wall -Wextra -Wpedantic)
     endforeach()
+    add_executable(star_summary examples/star_summary.cpp)
+    target_link_libraries(star_summary PRIVATE hslabs::sdk)
+    target_compile_options(star_summary PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
-install(TARGETS hslabs hslabs_objects EXPORT hslabsTargets)
+install(TARGETS hslabs hslabs_unstable hslabs_objects EXPORT hslabsTargets)
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT hslabsTargets NAMESPACE hslabs:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/hslabs)
 file(WRITE ${PROJECT_BINARY_DIR}/hslabsConfig.cmake.in

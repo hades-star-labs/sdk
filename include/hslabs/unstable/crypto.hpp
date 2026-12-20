@@ -9,11 +9,13 @@
 //     back, encrypted to it with PKCS#1 v1.5 padding), the key kept here instead of in ClientRsaKey.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <cstdint>
 #include <functional>
 #include <vector>
 
-namespace hslabs::crypto {
+namespace hslabs::unstable::crypto {
 
 // Hooks the methods above. Once, before any client is made.
 void Install();
@@ -31,4 +33,4 @@ std::vector<uint8_t> NewKeyBlob();
 std::vector<uint8_t> EncryptToKey(const std::vector<uint8_t> &data);
 std::vector<uint8_t> DecryptWithKey(const std::vector<uint8_t> &data);
 
-}  // namespace hslabs::crypto
+}  // namespace hslabs::unstable::crypto

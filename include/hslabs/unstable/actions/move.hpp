@@ -4,12 +4,14 @@
 // and are the UI's alone: calling the action is the player's go-ahead.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <optional>
 #include <string>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 /// The move's choices, as the UI asks them.
 struct MoveOptions {
@@ -86,4 +88,4 @@ struct RouteOrderResult {
 RouteOrderResult SendRouteOrder(game::Object *app, PlannedRouteOrder plan);
 void RecordRouteOrder(const PlannedRouteOrder &order);
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

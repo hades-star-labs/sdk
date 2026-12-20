@@ -1,0 +1,174 @@
+// The SDK's C++ API: the game's client, its actions and its views, by the ids the game gives ships and objects. The C
+// API (hslabs.h) is a thin layer over it, and says the same in C.
+//
+// Everything is called on the client's thread: the one that called Client::Start. A program steps the client about
+// every frame (Client::Step) and acts between steps, as the game's UI handles its input between frames. Each action
+// and view works on the star the client is in now, for the player logged in.
+//
+// Actions are the game's buttons. With `send` false an action makes the game's own checks and sends nothing; with true
+// it also sends the order through the client's own checks, as the UI does. Nothing an action sends is anything the
+// game's UI would not send.
+#pragma once
+
+#include <hslabs/views.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <string>
+
+namespace hslabs {
+
+/// What became of an action or a call to the client.
+enum class Result {
+    Planned = 0,   ///< an action: the game's checks take it; nothing sent (send false)
+    Ok = 0,        ///< a call that sends nothing: done
+    Sent = 1,      ///< sent to the server
+    Refused = 2,   ///< the game would not send it: the outcome's reason says why
+    NotSent = 3,   ///< the game's checks took it, then the client did not send it
+    NotFound = 4,  ///< no such ship or object in the star the client is in
+    NoStar = 5,    ///< the client is in no star, or not logged in
+    Failed = 6     ///< an error inside the library: the outcome's reason says what
+};
+
+/// An action's result, what it costs and, when refused, why.
+struct Outcome {
+    Result Status = Result::Failed;       ///< what became of it
+    int HydrogenFP3 = 0;                  ///< what it costs, in thousandths of hydrogen
+    int Ships = 0;                        ///< a jump: how many ships jump
+    bool VisitsTarget = false;            ///< a jump with follow: the program then visits the star jumped to
+    int64_t TargetStar = 0;               ///< a jump: the star it jumps to
+    std::string Reason;                   ///< why it was refused or failed, in the game's words when it has them
+    std::optional<std::string> ReasonId;  ///< the game's text id for the refusal (TID_...), when it gives one
+
+    /// Planned or sent.
+    explicit operator bool() const { return Status == Result::Planned || Status == Result::Sent; }
+};
+
+/// How the trade dialog sorts the shipments offered (Load All and Load Similar follow its order).
+enum class ShipmentSort { DistanceAscending = 0, DistanceDescending = 1, RewardAscending = 2, RewardDescending = 3 };
+
+/// The client's connection, as Client::State reads it.
+struct Connection {
+    bool Connected = false;        ///< Connect was called and the client has not left
+    bool LoggedIn = false;         ///< the server took the login
+    int StarsLoaded = 0;           ///< how many stars' data the client has taken
+    bool InTransition = false;     ///< on its way to another star
+    int64_t Star = 0;              ///< the star the client is in, or 0
+    int64_t QuantumStar = 0;       ///< the corporation's Quantum Star, once the server has said, or 0
+    bool Lost = false;             ///< the server ended the connection or it failed: close the client
+    int LostReason = 0;            ///< the game's code for why
+    bool LostFinal = false;        ///< connecting again would not help, or would take the account from whoever plays it
+    bool Maintenance = false;      ///< the server is in maintenance
+    bool ReloadRequested = false;  ///< the server sent new data tables: close the client and open it again
+    std::string LostText;          ///< the reason in words
+};
+
+/// The game's client: a connection and its login. One at a time, made by Open and left when destroyed.
+class Client {
+public:
+    /// Loads the game's Android library (the user's own copy) and its name index (name-index's names.tsv), and starts
+    /// the game's runtime on the calling thread, which is the client's thread from then on, for the process's life.
+    /// Once per process, before anything else. Throws std::runtime_error with why when it cannot.
+    static void Start(const std::string &library, const std::string &index);
+
+    /// Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info`
+    /// (written by LinkDevice). `reportAndroid`: the client tells the server it runs on Android, as the game's Android
+    /// build does; otherwise as the game's standalone build. Throws std::runtime_error when the runtime has not
+    /// started, a client is open already, or the client cannot be made.
+    static std::unique_ptr<Client> Open(const std::string &state, bool reportAndroid = false);
+
+    /// Links an account from the Link Device code the game shows on it, writing `<state>/login.info`: a spare account
+    /// of the library's own, made on the first link and kept in `<state>/spare`, takes the code. Blocks until linked,
+    /// refused or stopped; `stop`, when set, is asked now and then on a thread of the library's own, and stops it by
+    /// returning true. Not while a client is open. Throws std::runtime_error with why when it does not link.
+    static void LinkDevice(const std::string &state, const std::string &code, std::function<bool()> stop = {});
+
+    /// Leaves, when connected, and hands the game's front end back as it was before Open.
+    ~Client();
+    Client(const Client &) = delete;
+    Client &operator=(const Client &) = delete;
+
+    /// @name The connection
+    ///@{
+    /// Whether the state folder holds an account the client can log in with.
+    bool HasAccount() const;
+    /// Connects and logs in as the game's standalone build does. The login goes on in Step; State says how it went.
+    /// Sent once connecting; NotFound when the folder holds no account; Refused when connected already.
+    Outcome Connect();
+    /// One frame of the game's front end (ClientApplication.Update): at most one message from the server handled, the
+    /// star ticked up to the server's latest checkpoint, the checksum the server asks for sent, then the outcomes of
+    /// the orders sent noted.
+    void Step();
+    /// The connection's state now.
+    Connection State() const;
+    /// Visits a star, as the game's star map does: the client leaves the star it is in and opens that one, and the
+    /// server may refuse.
+    Outcome VisitStar(int64_t star, bool send);
+    ///@}
+
+    /// @name Actions: the game's buttons, on the star the client is in
+    ///@{
+    /// Moves the player's ship to an object, as tapping the ship and then the object does. `departLater`: a Red
+    /// Star's "depart later" answer, for a Miner at work or a loading transport.
+    Outcome MoveShip(int ship, int destination, bool departLater, bool send);
+    /// Removes the last waypoint of the ship's route (the HUD's clear waypoint).
+    Outcome RemoveLastWaypoint(int ship, bool send);
+    /// Departs at once, a ship waiting to depart.
+    Outcome DepartNow(int ship, bool send);
+    /// Cancels the departure of a ship waiting to depart, and its route.
+    Outcome CancelDeparture(int ship, bool send);
+    /// Activates the module in `slot` of the ship at `target` (an object's or ship's id), or at none (negative).
+    Outcome ActivateModule(int ship, int slot, int target, bool send);
+    /// Jumps the ship through the gate it is docked at. `follow`: the player goes with it; `all`: every one of the
+    /// player's ships docked at the gate jumps.
+    Outcome Jump(int ship, bool follow, bool all, bool send);
+    /// Loads a shipment offered where the transport is docked, by its shipment id.
+    Outcome LoadShipment(int transport, int shipment, bool send);
+    /// Unloads a shipment the transport carries, by its shipment id.
+    Outcome UnloadShipment(int transport, int shipment, bool send);
+    /// Load All: every shipment offered, in the trade dialog's order for `sort`, until the next does not fit.
+    Outcome LoadAllShipments(int transport, ShipmentSort sort, bool send);
+    /// Load Similar: the shipments offered bound where shipments aboard are bound, in the dialog's order, until the
+    /// next does not fit.
+    Outcome LoadSimilarShipments(int transport, ShipmentSort sort, bool send);
+    /// Unload All: the shipments aboard, in the dialog's order, as many as the object docked at has room for.
+    Outcome UnloadAllShipments(int transport, bool send);
+    /// Loads an artifact (its shipment id) stored at a Quantum Star gate or an Artifact Storage Station onto a
+    /// transport docked there: `transport`'s id, or negative for the first the dialog offers.
+    Outcome LoadArtifact(int storage, int artifact, int transport, bool send);
+    /// Unloads an artifact (its shipment id) a transport carries into the storage it is docked at; `transport` as for
+    /// LoadArtifact.
+    Outcome UnloadArtifact(int storage, int artifact, int transport, bool send);
+    /// Deposits hydrogen at the player's own station for Quantum Transfer, the amount the dialog offers.
+    Outcome DepositTransferHydrogen(int station, bool send);
+    /// Turns Quantum Transfer on or off at the player's own station.
+    Outcome SetQuantumTransfer(int station, bool enabled, bool send);
+    /// Swaps the places of two artifacts (their shipment ids) stored in the storage the player manages, as dragging
+    /// one onto the other does.
+    Outcome SwapStoredArtifacts(int storage, int artifact, int other, bool send);
+    /// Locks an artifact (its shipment id) stored in the storage the player manages against pickup, or allows pickup
+    /// again.
+    Outcome LockStoredArtifact(int storage, int artifact, bool locked, bool send);
+    ///@}
+
+    /// @name Views
+    ///@{
+    /// The star the client is in, as it knows it now; none when it is in no star. Throws std::runtime_error on an
+    /// error inside the library.
+    std::optional<views::StarView> ReadStar() const;
+    /// The player logged in; none when the client is in no star. Throws as ReadStar does.
+    std::optional<views::PlayerView> ReadPlayer() const;
+    ///@}
+
+    /// The library's own state for this client.
+    struct Impl;
+
+private:
+    explicit Client(std::unique_ptr<Impl> impl);
+    friend struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace hslabs

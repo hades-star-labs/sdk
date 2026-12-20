@@ -4,11 +4,13 @@
 // frame. What a login may send is up to the program (callbacks_glue::GateSending).
 #pragma once
 
-#include <hslabs/client/callbacks.hpp>
+#include <hslabs/unstable/tier.hpp>
+
+#include <hslabs/unstable/client/callbacks.hpp>
 #include <hslabs/unstable/game.hpp>
 #include <hslabs/common/log.hpp>
-#include <hslabs/client/messages.hpp>
-#include <hslabs/client/outcomes.hpp>
+#include <hslabs/unstable/client/messages.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
 
 #include <atomic>
 #include <chrono>
@@ -17,7 +19,7 @@
 #include <optional>
 #include <string>
 
-namespace hslabs::client {
+namespace hslabs::unstable::client {
 
 using Clock = std::chrono::steady_clock;
 using Seconds = std::chrono::duration<double>;
@@ -119,4 +121,4 @@ private:
     int errors_ = 0;
 };
 
-}  // namespace hslabs::client
+}  // namespace hslabs::unstable::client

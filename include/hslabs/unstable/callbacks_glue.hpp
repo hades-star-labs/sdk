@@ -4,11 +4,13 @@
 // functions here, which hand them to the active Callbacks (callbacks.cpp).
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <functional>
 
-namespace hslabs::callbacks_glue {
+namespace hslabs::unstable::callbacks_glue {
 
 // Made once, by the build's own code.
 game::Object *NewGameCallbacks();
@@ -45,4 +47,4 @@ ConnectionDelegates NewConnectionDelegates();
 void SocialLoginFailed();
 void Connected(int serverIndex);
 
-}  // namespace hslabs::callbacks_glue
+}  // namespace hslabs::unstable::callbacks_glue

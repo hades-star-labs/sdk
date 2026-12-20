@@ -22,18 +22,18 @@ int main(int argc, char **argv) {
         return 2;
     }
     try {
-        hslabs::game::SetProgramName("hslabs-selfcheck");
-        hslabs::game::Start(options["--library"], options["--index"]);
+        hslabs::unstable::game::SetProgramName("hslabs-selfcheck");
+        hslabs::unstable::game::Start(options["--library"], options["--index"]);
     } catch (const std::exception &error) {
         std::cout << "FAIL the runtime starts: " << error.what() << std::endl;
         return 2;
     }
-    hslabs::game::Entered life;
+    hslabs::unstable::game::Entered life;
     try {
-        hslabs::crypto::Install();
+        hslabs::unstable::crypto::Install();
     } catch (const std::exception &error) {
         // Without its cryptography the client cannot connect, and the other checks would run the build's own.
-        for (const std::string &name : hslabs::game::MissingNames()) std::cout << "missing " << name << "\n";
+        for (const std::string &name : hslabs::unstable::game::MissingNames()) std::cout << "missing " << name << "\n";
         std::cout << "FAIL the cryptography hooks: " << error.what() << "\na check failed" << std::endl;
         std::fflush(nullptr);
         _exit(1);

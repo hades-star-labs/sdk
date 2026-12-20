@@ -4,7 +4,7 @@
 
 #include <stdexcept>
 
-namespace hslabs::objects {
+namespace hslabs::unstable::objects {
 
 const game::ClassName LogicGameObject{"Logic", "Logic", "LogicGameObject"};
 const game::ClassName LogicStaticObject{"Logic", "Logic", "LogicStaticObject"};
@@ -317,4 +317,4 @@ std::optional<std::string> NameOfData(Object *data) {
     return game::Text(name);
 }
 
-}  // namespace hslabs::objects
+}  // namespace hslabs::unstable::objects

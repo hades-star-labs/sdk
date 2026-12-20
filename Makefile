@@ -38,8 +38,12 @@ selfcheck: build
 docs: image output
 	$(RUN) $(IMAGE) doxygen docs/Doxyfile
 
+# The stable tier stands apart: each of its headers compiles on its own without HSLABS_UNSTABLE.
+STABLE_HEADERS := $(patsubst include/%,%,$(wildcard include/hslabs/*.hpp include/hslabs/common/*.hpp))
+
 check: image
 	sh tools/check-repo.sh
+	$(RUN) $(IMAGE) sh -c 'for h in $(STABLE_HEADERS); do printf "#include <%s>\n" $$h | clang++ -x c++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only -Iinclude - || exit 1; done'
 	$(RUN) $(IMAGE) sh -c 'printf "#include <hslabs.h>\nint main(void) { return HSLABS_OK; }\n" | clang -x c -std=c99 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -Iinclude -'
 
 clean:

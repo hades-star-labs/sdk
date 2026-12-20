@@ -1,13 +1,13 @@
-#include <hslabs/actions/jump.hpp>
+#include <hslabs/unstable/actions/jump.hpp>
 
-#include <hslabs/client/client.hpp>
+#include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
-#include <hslabs/client/outcomes.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
 
 #include <vector>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 namespace {
 
@@ -166,4 +166,4 @@ JumpResult Jump(Object *app, Object *player, Object *ship, const JumpOptions &op
     return result;
 }
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

@@ -1,15 +1,15 @@
-#include <hslabs/actions/shipments.hpp>
+#include <hslabs/unstable/actions/shipments.hpp>
 
-#include <hslabs/client/client.hpp>
+#include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
-#include <hslabs/client/outcomes.hpp>
-#include <hslabs/client/trade_record.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
+#include <hslabs/unstable/client/trade_record.hpp>
 
 #include <algorithm>
 #include <set>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 namespace {
 
@@ -343,4 +343,4 @@ void RecordShipmentOrder(const PlannedShipmentOrder &plan) {
     }
 }
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

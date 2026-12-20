@@ -21,7 +21,7 @@ that record, replay or predict. It carries no promise across releases and cannot
 
 Everything builds and runs in Docker on an arm64 host (`make build`, `make index`, `make selfcheck`); nothing runs on
 the host itself. `docs/getting-started.md` goes from your copy of the game to a first program, and `examples/` holds
-small programs in C: link an account, print the star, move a ship.
+small programs: in C, link an account, print the star and move a ship; in C++, sum up the star.
 
 ```
 make build                      the library, hslabs-selfcheck and the examples, into build/
@@ -31,14 +31,14 @@ make docs                       the reference, from the headers, into build/docs
 ```
 
 In CMake: `add_subdirectory(sdk)` (or FetchContent, or `find_package(hslabs)` after an install), then
-`target_link_libraries(app PRIVATE hslabs::sdk)`.
+`target_link_libraries(app PRIVATE hslabs::sdk)`; `hslabs::sdk_unstable` adds the unstable tier.
 
 ## Layout
 
 | Folder | What it holds |
 |---|---|
 | `include/hslabs.h` | the C API, for C and for bindings in other languages |
-| `include/hslabs/` | the C++ API: `actions/`, `views/`, `client/`, `common/`; `unstable/` the runtime and the game's internals, with no promise across releases |
+| `include/hslabs/` | the C++ API: `hslabs.hpp` (the client, its actions and views, by the game's ids), `views.hpp`, `common/`; `unstable/` the game's internals, with no promise across releases (`HSLABS_UNSTABLE`, target `hslabs::sdk_unstable`) |
 | `src/` | their code; `runtime/` loads the game's library and runs its NativeAOT runtime |
 | `tools/name-index/` | makes the symbol index from the user's library |
 | `tools/selfcheck/` | `hslabs-selfcheck` |

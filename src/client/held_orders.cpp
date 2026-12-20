@@ -1,10 +1,10 @@
-#include <hslabs/client/held_orders.hpp>
+#include <hslabs/unstable/client/held_orders.hpp>
 
 #include <hslabs/unstable/game_names.hpp>
 
 #include <algorithm>
 
-namespace hslabs::held_orders {
+namespace hslabs::unstable::held_orders {
 
 namespace {
 
@@ -44,4 +44,4 @@ std::vector<HeldOrder> Read(game::Object *response) {
     return orders;
 }
 
-}  // namespace hslabs::held_orders
+}  // namespace hslabs::unstable::held_orders

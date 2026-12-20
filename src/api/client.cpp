@@ -1,0 +1,489 @@
+// The stable client (hslabs.hpp): starting the runtime, opening a client on a state folder, connecting, the frame
+// step, the connection's state, visiting a star, leaving and linking a device; then the actions and views, each on the
+// star the client is in now, by the ids the game gives ships and objects.
+#include "client_impl.hpp"
+
+#include <hslabs/unstable/actions/artifact_storage.hpp>
+#include <hslabs/unstable/actions/jump.hpp>
+#include <hslabs/unstable/actions/module.hpp>
+#include <hslabs/unstable/actions/move.hpp>
+#include <hslabs/unstable/actions/shipments.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
+#include <hslabs/unstable/crypto.hpp>
+#include <hslabs/unstable/game_names.hpp>
+#include <hslabs/unstable/game_objects.hpp>
+#include <hslabs/unstable/views/star_views.hpp>
+
+#include <atomic>
+#include <chrono>
+#include <exception>
+#include <stdexcept>
+#include <thread>
+#include <utility>
+
+namespace hslabs {
+
+namespace {
+
+using unstable::Callbacks;
+using unstable::game::Object;
+namespace game = unstable::game;
+namespace names = unstable::names;
+namespace objects = unstable::objects;
+namespace actions = unstable::actions;
+namespace client = unstable::client;
+namespace outcomes = unstable::outcomes;
+
+const game::FieldName ModeManagerField{names::ClientApplication, "m_modeManager"};
+const game::FieldName InTransition{names::ClientApplication, "m_inTransition"};
+const game::ClassName ModeManager{"client_lib", "client_lib", "ModeManager"};
+const game::MethodName VisitSystem{ModeManager, "visitSystem", 1};
+
+// The one client Open has open, and whether the runtime has started.
+Client::Impl *opened = nullptr;
+bool started = false;
+
+Outcome Finish(Result status, std::string reason = "", std::optional<std::string> reasonId = std::nullopt) {
+    Outcome outcome;
+    outcome.Status = status;
+    outcome.Reason = std::move(reason);
+    outcome.ReasonId = std::move(reasonId);
+    return outcome;
+}
+
+// Hands LogicCallbacks.Instance and ClientApplication.Instance back to whatever held them before the client opened.
+void Restore(Client::Impl &impl) {
+    impl.OwnCallbacks.reset();
+    if (impl.PreviousInUse) impl.PreviousInUse->Use();
+    names::CallbacksInstance.Write(nullptr, impl.PreviousCallbacks.Get());
+    names::ApplicationInstance.Write(nullptr, impl.PreviousApp.Get());
+}
+
+// What every action starts from: the client's star and player now.
+struct Here {
+    Object *App = nullptr, *System = nullptr, *Player = nullptr;
+};
+
+// Runs a call with the client's star and player, turning anything thrown into Failed.
+template <typename Body>
+Outcome Act(const Client::Impl &impl, Body body) {
+    try {
+        Here here;
+        here.App = impl.App.Get();
+        if (here.App) {
+            here.System = names::CurrentSolarSystem.Read<Object *>(here.App);
+            here.Player = names::LocalPlayer.Read<Object *>(here.App);
+        }
+        if (!here.System || !here.Player) return Finish(Result::NoStar, "the client is in no star");
+        return body(here);
+    } catch (const std::exception &error) {
+        return Finish(Result::Failed, error.what());
+    } catch (...) {
+        return Finish(Result::Failed, "an unknown error");
+    }
+}
+
+// The plan's outcome: refused with the game's reason, planned, or sent by `sendIt` (which returns whether it was).
+template <typename Plan, typename SendIt>
+Outcome Conclude(const Plan &plan, bool send, Outcome outcome, SendIt sendIt) {
+    if (!plan) {
+        outcome.Status = Result::Refused;
+        outcome.Reason = plan.Refusal;
+        outcome.ReasonId = plan.ReasonId;
+    } else if (!send) {
+        outcome.Status = Result::Planned;
+    } else if (!sendIt()) {
+        outcome.Status = Result::NotSent;
+        outcome.Reason = "the game's client did not send the order";
+    } else {
+        outcome.Status = Result::Sent;
+    }
+    return outcome;
+}
+
+template <typename Plan, typename SendIt>
+Outcome Conclude(const Plan &plan, bool send, SendIt sendIt) {
+    return Conclude(plan, send, Outcome{}, sendIt);
+}
+
+Outcome Costing(int hydrogenFP3) {
+    Outcome outcome;
+    outcome.HydrogenFP3 = hydrogenFP3;
+    return outcome;
+}
+
+Object *ShipOf(const Here &here, int id) { return objects::Ship(here.System, id); }
+Object *ObjectOf(const Here &here, int id) { return objects::StaticObject(here.System, id); }
+
+Outcome NotFound(const std::string &what, int id) {
+    return Finish(Result::NotFound, "no " + what + " " + std::to_string(id) + " in the star");
+}
+
+template <typename PlanIt>
+Outcome RouteOrder(const Client::Impl &impl, int ship, bool send, PlanIt planIt) {
+    return Act(impl, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedRouteOrder plan = planIt(here.Player, found);
+        return Conclude(plan, send, [&] { return actions::SendRouteOrder(here.App, std::move(plan)).Sent; });
+    });
+}
+
+actions::ShipmentSort SortOf(ShipmentSort sort) { return static_cast<actions::ShipmentSort>(sort); }
+
+template <typename PlanIt>
+Outcome ShipmentOrder(const Client::Impl &impl, int transport, bool send, PlanIt planIt) {
+    return Act(impl, [&](const Here &here) {
+        Object *found = ShipOf(here, transport);
+        if (!found) return NotFound("ship", transport);
+        actions::PlannedShipmentOrder plan = planIt(here.Player, found);
+        return Conclude(plan, send, [&] { return actions::SendShipmentOrder(here.App, std::move(plan)).Sent; });
+    });
+}
+
+template <typename PlanIt>
+Outcome StorageOrder(const Client::Impl &impl, int storage, bool send, PlanIt planIt) {
+    return Act(impl, [&](const Here &here) {
+        Object *found = ObjectOf(here, storage);
+        if (!found) return NotFound("object", storage);
+        actions::PlannedStorageOrder plan = planIt(here.Player, found);
+        return Conclude(plan, send, Costing(plan.HydrogenFP3),
+                        [&] { return actions::SendStorageOrder(here.App, std::move(plan)).Sent; });
+    });
+}
+
+// A load or unload at the storage with the transport picked: negative for the dialog's first.
+template <typename PlanIt>
+Outcome ArtifactTransfer(const Client::Impl &impl, int storage, int transport, bool send, PlanIt planIt) {
+    return Act(impl, [&](const Here &here) {
+        Object *found = ObjectOf(here, storage);
+        if (!found) return NotFound("object", storage);
+        Object *picked = transport < 0 ? nullptr : ShipOf(here, transport);
+        if (transport >= 0 && !picked) return NotFound("ship", transport);
+        actions::PlannedStorageOrder plan = planIt(here.Player, found, picked);
+        return Conclude(plan, send, [&] { return actions::SendStorageOrder(here.App, std::move(plan)).Sent; });
+    });
+}
+
+}  // namespace
+
+std::unique_ptr<Client> Client::Impl::Wrap(Object *app, unstable::Callbacks *callbacks) {
+    auto impl = std::make_unique<Impl>();
+    impl->App = game::Ref(app);
+    impl->Callbacks = callbacks;
+    return std::unique_ptr<Client>(new Client(std::move(impl)));
+}
+
+namespace detail {
+
+void UseStartedRuntime() { started = true; }
+
+}  // namespace detail
+
+Client::Client(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
+
+void Client::Start(const std::string &library, const std::string &index) {
+    if (started) throw std::runtime_error("the runtime has started already");
+    game::Start(library, index);
+    // The client's thread works with the game's objects from here on, in managed mode for good.
+    static game::Entered *life = new game::Entered();  // held for the process's life
+    (void)life;
+    unstable::crypto::Install();
+    outcomes::Install();
+    started = true;
+}
+
+std::unique_ptr<Client> Client::Open(const std::string &state, bool reportAndroid) {
+    if (!started) throw std::runtime_error("the runtime has not started (Start)");
+    if (opened) throw std::runtime_error("a client is open already: one at a time");
+    auto impl = std::make_unique<Impl>();
+    impl->PreviousCallbacks = game::Handle(names::CallbacksInstance.Read<Object *>(nullptr));
+    impl->PreviousInUse = Callbacks::InUse();
+    impl->PreviousApp = game::Handle(names::ApplicationInstance.Read<Object *>(nullptr));
+    try {
+        // LogicCallbacks.Instance is set before the client is made: its constructor calls OnStartup.
+        impl->OwnCallbacks = std::make_unique<Callbacks>(state + "/csv");
+        impl->Callbacks = impl->OwnCallbacks.get();
+        impl->Callbacks->Use();
+        if (reportAndroid) {
+            client::AppPlatform.Write(nullptr, game::Call([] { return client::PlatformAndroid.As<uint8_t>()(); }));
+        }
+        impl->Handle = game::Handle(client::NewApp(state));
+        impl->App = game::Ref(impl->Handle.Get());
+        impl->Accounts = game::Handle(client::NewAccounts(state));
+        client::CurrentAccountProvider.Write(nullptr, impl->Accounts.Get());
+        impl->Ticker = std::make_unique<client::Ticker>(impl->Handle.Get());
+    } catch (...) {
+        Restore(*impl);
+        throw;
+    }
+    opened = impl.get();
+    return std::unique_ptr<Client>(new Client(std::move(impl)));
+}
+
+Client::~Client() {
+    if (!impl_->OwnCallbacks) return;  // a wrapped client: the program that made it closes it
+    try {
+        if (impl_->Connected && impl_->Callbacks) {
+            // The game never says goodbye once the server has ended the login, nor before it reloads its tables.
+            if (impl_->Callbacks->LostReason() || impl_->Callbacks->ReloadRequested()) {
+                client::ShutDown(impl_->Handle.Get());
+            } else {
+                client::Leave(impl_->Handle.Get());
+            }
+        }
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): closing goes on
+    }
+    Restore(*impl_);
+    if (opened == impl_.get()) opened = nullptr;
+}
+
+void Client::LinkDevice(const std::string &state, const std::string &code, std::function<bool()> stop) {
+    if (!started) throw std::runtime_error("the runtime has not started (Start)");
+    if (opened) throw std::runtime_error("a client is open: close it first");
+    game::Handle previous(names::CallbacksInstance.Read<Object *>(nullptr));
+    Callbacks *previousInUse = Callbacks::InUse();
+    Callbacks callbacks(state + "/csv");
+    callbacks.Use();
+    std::atomic<bool> stopping{false}, done{false};
+    // The caller's stop is asked on a thread of its own, as client::Link polls a flag.
+    std::thread asker([&] {
+        while (!done) {
+            if (stop && stop()) stopping = true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        }
+    });
+    int result = 1;
+    try {
+        result = client::Link(state, code, callbacks, stopping);
+    } catch (...) {
+        done = true;
+        asker.join();
+        if (previousInUse) previousInUse->Use();
+        names::CallbacksInstance.Write(nullptr, previous.Get());
+        throw;
+    }
+    done = true;
+    asker.join();
+    if (previousInUse) previousInUse->Use();
+    names::CallbacksInstance.Write(nullptr, previous.Get());
+    if (result != 0) {
+        throw std::runtime_error(stopping ? "stopped" : callbacks.LinkRefusal().value_or("the link did not complete"));
+    }
+}
+
+bool Client::HasAccount() const {
+    try {
+        return impl_->Accounts.Get() && client::HasAccount(impl_->Accounts.Get());
+    } catch (const std::exception &) {
+        return false;
+    }
+}
+
+Outcome Client::Connect() {
+    try {
+        if (!impl_->OwnCallbacks) return Finish(Result::Failed, "only a client Open made connects");
+        if (impl_->Connected) return Finish(Result::Refused, "the client is connected already");
+        if (!HasAccount()) return Finish(Result::NotFound, "the state folder holds no account: link one first");
+        impl_->Callbacks->Reset();
+        client::ConnectAndLogIn(impl_->Handle.Get(), impl_->Accounts.Get(), *impl_->Callbacks);
+        impl_->Connected = true;
+        return Finish(Result::Sent);
+    } catch (const std::exception &failure) {
+        return Finish(Result::Failed, failure.what());
+    }
+}
+
+void Client::Step() {
+    if (impl_->Ticker) impl_->Ticker->Step();
+}
+
+Connection Client::State() const {
+    Connection connection;
+    connection.Connected = impl_->Connected;
+    Object *app = impl_->App.Get();
+    connection.InTransition = app && InTransition.Read<bool>(app);
+    Object *star = app ? names::CurrentSolarSystem.Read<Object *>(app) : nullptr;
+    connection.Star = star ? names::SolarSystemId.Read<int64_t>(star) : 0;
+    if (!impl_->Callbacks) return connection;
+    Callbacks &callbacks = *impl_->Callbacks;
+    connection.LoggedIn = callbacks.LoggedIn();
+    connection.StarsLoaded = callbacks.StarsLoaded();
+    connection.QuantumStar = callbacks.QuantumStarId();
+    std::optional<int> lost = callbacks.LostReason();
+    connection.Lost = lost.has_value();
+    connection.LostReason = lost.value_or(0);
+    connection.LostFinal = lost && client::IsFinal(lost);
+    connection.Maintenance = client::IsMaintenance(lost);
+    connection.ReloadRequested = callbacks.ReloadRequested();
+    if (lost) connection.LostText = client::Describe(lost);
+    return connection;
+}
+
+Outcome Client::VisitStar(int64_t star, bool send) {
+    try {
+        Object *app = impl_->App.Get();
+        if (!app) return Finish(Result::NoStar, "no client");
+        if (impl_->Callbacks && !impl_->Callbacks->LoggedIn()) {
+            return Finish(Result::Refused, "the client is not logged in");
+        }
+        Object *modes = ModeManagerField.Read<Object *>(app);
+        if (!modes) return Finish(Result::Refused, "the client has no star map yet");
+        if (InTransition.Read<bool>(app)) return Finish(Result::Refused, "the client is on its way to a star");
+        Object *current = names::CurrentSolarSystem.Read<Object *>(app);
+        if (current && names::SolarSystemId.Read<int64_t>(current) == star) {
+            return Finish(Result::Refused, "the client is in that star already");
+        }
+        if (!send) return Finish(Result::Planned);
+        if (impl_->Callbacks) impl_->Callbacks->SetVisitRefused(false);
+        game::Invoke([&] { VisitSystem.As<void>()[modes](star); });
+        return Finish(Result::Sent);
+    } catch (const std::exception &failure) {
+        return Finish(Result::Failed, failure.what());
+    }
+}
+
+Outcome Client::MoveShip(int ship, int destination, bool departLater, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        Object *to = ObjectOf(here, destination);
+        if (!to) return NotFound("object", destination);
+        actions::MoveOptions options;
+        options.DepartLater = departLater;
+        actions::PlannedMove plan = actions::PlanMove(found, to, options);
+        return Conclude(plan, send, Costing(plan.HydrogenFP3), [&] {
+            if (!client::SendCommand(here.App, plan.Command.Get())) return false;
+            actions::RecordMove(plan);
+            return true;
+        });
+    });
+}
+
+Outcome Client::RemoveLastWaypoint(int ship, bool send) {
+    return RouteOrder(*impl_, ship, send, actions::PlanRemoveLastWaypoint);
+}
+
+Outcome Client::DepartNow(int ship, bool send) { return RouteOrder(*impl_, ship, send, actions::PlanDepartNow); }
+
+Outcome Client::CancelDeparture(int ship, bool send) {
+    return RouteOrder(*impl_, ship, send, actions::PlanCancelDeparture);
+}
+
+Outcome Client::ActivateModule(int ship, int slot, int target, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        game::Refs modules = objects::SlotModules(found);
+        if (slot < 0 || size_t(slot) >= modules.size() || !modules[slot].Get()) return NotFound("module in slot", slot);
+        Object *picked = nullptr;
+        if (target >= 0) {
+            picked = ObjectOf(here, target);
+            if (!picked) picked = ShipOf(here, target);
+            if (!picked) return NotFound("target", target);
+        }
+        actions::PlannedActivation plan = actions::PlanActivateModule(here.Player, found, modules[slot].Get(), picked);
+        return Conclude(plan, send, Costing(plan.HydrogenFP3),
+                        [&] { return client::SendCommand(here.App, plan.Command.Get()); });
+    });
+}
+
+Outcome Client::Jump(int ship, bool follow, bool all, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::JumpOptions options;
+        options.Follow = follow;
+        options.All = all;
+        actions::PlannedJump plan = actions::PlanJump(here.Player, found, options);
+        Outcome outcome = Costing(plan.HydrogenFP3);
+        outcome.Ships = plan.Ships;
+        outcome.VisitsTarget = plan.VisitsTarget;
+        outcome.TargetStar = plan.Target;
+        return Conclude(plan, send, outcome, [&] { return client::SendCommand(here.App, plan.Command.Get()); });
+    });
+}
+
+Outcome Client::LoadShipment(int transport, int shipment, bool send) {
+    return ShipmentOrder(*impl_, transport, send, [&](Object *player, Object *ship) {
+        return actions::PlanLoadShipment(player, ship, shipment);
+    });
+}
+
+Outcome Client::UnloadShipment(int transport, int shipment, bool send) {
+    return ShipmentOrder(*impl_, transport, send, [&](Object *player, Object *ship) {
+        return actions::PlanUnloadShipment(player, ship, shipment);
+    });
+}
+
+Outcome Client::LoadAllShipments(int transport, ShipmentSort sort, bool send) {
+    return ShipmentOrder(*impl_, transport, send, [&](Object *player, Object *ship) {
+        return actions::PlanLoadAllShipments(player, ship, SortOf(sort));
+    });
+}
+
+Outcome Client::LoadSimilarShipments(int transport, ShipmentSort sort, bool send) {
+    return ShipmentOrder(*impl_, transport, send, [&](Object *player, Object *ship) {
+        return actions::PlanLoadSimilarShipments(player, ship, SortOf(sort));
+    });
+}
+
+Outcome Client::UnloadAllShipments(int transport, bool send) {
+    return ShipmentOrder(*impl_, transport, send, actions::PlanUnloadAllShipments);
+}
+
+Outcome Client::LoadArtifact(int storage, int artifact, int transport, bool send) {
+    return ArtifactTransfer(*impl_, storage, transport, send, [&](Object *player, Object *at, Object *ship) {
+        return actions::PlanLoadArtifact(player, at, artifact, ship);
+    });
+}
+
+Outcome Client::UnloadArtifact(int storage, int artifact, int transport, bool send) {
+    return ArtifactTransfer(*impl_, storage, transport, send, [&](Object *player, Object *at, Object *ship) {
+        return actions::PlanUnloadArtifact(player, at, artifact, ship);
+    });
+}
+
+Outcome Client::DepositTransferHydrogen(int station, bool send) {
+    return StorageOrder(*impl_, station, send, actions::PlanDepositTransferHydrogen);
+}
+
+Outcome Client::SetQuantumTransfer(int station, bool enabled, bool send) {
+    return StorageOrder(*impl_, station, send, [&](Object *player, Object *building) {
+        return actions::PlanSetQuantumTransfer(player, building, enabled);
+    });
+}
+
+Outcome Client::SwapStoredArtifacts(int storage, int artifact, int other, bool send) {
+    return StorageOrder(*impl_, storage, send, [&](Object *player, Object *building) {
+        return actions::PlanSwapStoredArtifacts(player, building, artifact, other);
+    });
+}
+
+Outcome Client::LockStoredArtifact(int storage, int artifact, bool locked, bool send) {
+    return StorageOrder(*impl_, storage, send, [&](Object *player, Object *building) {
+        return actions::PlanLockStoredArtifact(player, building, artifact, locked);
+    });
+}
+
+std::optional<views::StarView> Client::ReadStar() const {
+    std::optional<views::StarView> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::ReadStar(here.System, here.Player);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+std::optional<views::PlayerView> Client::ReadPlayer() const {
+    std::optional<views::PlayerView> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::ReadPlayer(here.Player);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+}  // namespace hslabs

@@ -1,7 +1,7 @@
 // The runtime layer's GC handles, and threads entering and leaving the game's code (game.hpp).
 #include "game_internal.hpp"
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 // ---- Handles --------------------------------------------------------------------------------------------------------
 
@@ -126,4 +126,4 @@ void Invoke(const std::function<void()> &code) {
     code();
 }
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

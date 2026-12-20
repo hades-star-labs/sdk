@@ -11,12 +11,14 @@
 // calling the action is the player's go-ahead.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <optional>
 #include <string>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 /// The order the dialog would send, or why it would send none.
 struct PlannedStorageOrder {
@@ -77,4 +79,4 @@ struct StorageOrderResult {
 /// Sends a planned order through the client's own checks, as the dialog sends it.
 StorageOrderResult SendStorageOrder(game::Object *app, PlannedStorageOrder plan);
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

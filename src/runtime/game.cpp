@@ -1,6 +1,6 @@
 #include "game_internal.hpp"
 
-namespace hslabs::game {
+namespace hslabs::unstable::game {
 
 namespace detail {
 
@@ -466,4 +466,4 @@ void Collect() {
     RunStatic<int64_t>(GetTotalMemory, true);
 }
 
-}  // namespace hslabs::game
+}  // namespace hslabs::unstable::game

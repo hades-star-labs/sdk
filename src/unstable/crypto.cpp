@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace hslabs::crypto {
+namespace hslabs::unstable::crypto {
 
 namespace {
 
@@ -193,14 +193,14 @@ std::vector<uint8_t> NewKeyBlob() {
     blob.insert(blob.end(), exponent.begin(), exponent.end());
     std::vector<uint8_t> modulus = LittleEndian(key.get(), OSSL_PKEY_PARAM_RSA_N, 128);
     blob.insert(blob.end(), modulus.begin(), modulus.end());
-    ::hslabs::game::LockGuard guard(keyLock);
+    ::hslabs::unstable::game::LockGuard guard(keyLock);
     currentKey = std::move(key);
     return blob;
 }
 
 namespace {
 std::vector<uint8_t> WithKey(bool encrypt, const std::vector<uint8_t> &data) {
-    ::hslabs::game::LockGuard guard(keyLock);
+    ::hslabs::unstable::game::LockGuard guard(keyLock);
     if (!currentKey) throw std::runtime_error("no RSA key yet");
     std::unique_ptr<EVP_PKEY_CTX, ContextFree> context(EVP_PKEY_CTX_new(currentKey.get(), nullptr));
     if (!context || (encrypt ? EVP_PKEY_encrypt_init(context.get()) : EVP_PKEY_decrypt_init(context.get())) <= 0 ||
@@ -230,4 +230,4 @@ void Install() {
     game::HookAddress(OnConnectionRequestSucceeded, (void *)SucceededHook, &originalSucceeded);
 }
 
-}  // namespace hslabs::crypto
+}  // namespace hslabs::unstable::crypto

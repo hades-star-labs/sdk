@@ -1,6 +1,6 @@
 #include <hslabs/unstable/game_names.hpp>
 
-namespace hslabs::names {
+namespace hslabs::unstable::names {
 
 const game::ClassName ClientApplication{"client_lib", "client_lib", "ClientApplication"};
 const game::FieldName ApplicationInstance{ClientApplication, "Instance"};
@@ -30,4 +30,4 @@ int CurrentSubtick(game::Object *system) {
     return game::Call([&] { return GetCurrentSubtick.As<int>()[system](); });
 }
 
-}  // namespace hslabs::names
+}  // namespace hslabs::unstable::names

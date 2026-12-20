@@ -1,15 +1,15 @@
-#include <hslabs/client/callbacks.hpp>
+#include <hslabs/unstable/client/callbacks.hpp>
 
 #include <atomic>
 #include <hslabs/unstable/callbacks_glue.hpp>
 
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/common/log.hpp>
-#include <hslabs/client/outcomes.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
 
 #include <fstream>
 
-namespace hslabs {
+namespace hslabs::unstable {
 
 namespace {
 
@@ -109,56 +109,56 @@ Callbacks::~Callbacks() {
 }
 
 std::optional<int> Callbacks::LostReason() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return lostReason_;
 }
 bool Callbacks::ReloadRequested() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return reloadRequested_;
 }
 bool Callbacks::LoggedIn() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return loggedIn_;
 }
 int Callbacks::StarsLoaded() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return starsLoaded_;
 }
 int64_t Callbacks::QuantumStarId() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return quantumStarId_;
 }
 std::vector<int64_t> Callbacks::WhiteStarIds() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return whiteStarIds_;
 }
 bool Callbacks::StatusReceived() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return statusReceived_;
 }
 bool Callbacks::VisitRefused() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return visitRefused_;
 }
 void Callbacks::SetVisitRefused(bool refused) {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     visitRefused_ = refused;
 }
 std::vector<held_orders::HeldOrder> Callbacks::HeldOrders() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return heldOrders_;
 }
 int Callbacks::HeldAnswers() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return heldAnswers_;
 }
 std::optional<std::string> Callbacks::LinkRefusal() const {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     return linkRefusal_;
 }
 
 void Callbacks::Reset() {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     lostReason_.reset();
     reloadRequested_ = false;
     loggedIn_ = false;
@@ -173,18 +173,18 @@ void Callbacks::Reset() {
 }
 
 void Callbacks::OnServerConnectionLost(int reason) {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     if (!lostReason_) lostReason_ = reason;
 }
 
 void Callbacks::ReloadGame() {
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     reloadRequested_ = true;
 }
 
 void Callbacks::OnPlayerLoggedIn() {
     {
-        ::hslabs::game::LockGuard g(lock_);
+        ::hslabs::unstable::game::LockGuard g(lock_);
         loggedIn_ = true;
     }
     log::Line("logged in");
@@ -198,7 +198,7 @@ void Callbacks::OnSolarSystemDataReceived(game::Object *system) {
     game::Object *app = names::ApplicationInstance.Read<game::Object *>(nullptr);
     game::Invoke([&] { SetKeepAlive.As<void>()[app](true); });
     {
-        ::hslabs::game::LockGuard g(lock_);
+        ::hslabs::unstable::game::LockGuard g(lock_);
         starsLoaded_++;
     }
     log::Line("star " + std::to_string(names::SolarSystemId.Read<int64_t>(system)) + " loaded at subtick " +
@@ -222,7 +222,7 @@ void Callbacks::OnWhiteStarSearchStatusRetrieved(game::Object *message) {
     }
     bool changed, whiteChanged;
     {
-        ::hslabs::game::LockGuard g(lock_);
+        ::hslabs::unstable::game::LockGuard g(lock_);
         changed = !statusReceived_ || star != quantumStarId_;
         whiteChanged = !statusReceived_ || white != whiteStarIds_;
         statusReceived_ = true;
@@ -242,7 +242,7 @@ void Callbacks::OnWhiteStarSearchStatusRetrieved(game::Object *message) {
 
 void Callbacks::HandleFutureCommandsList(game::Object *message) {
     std::vector<held_orders::HeldOrder> orders = held_orders::Read(message);
-    ::hslabs::game::LockGuard g(lock_);
+    ::hslabs::unstable::game::LockGuard g(lock_);
     heldOrders_ = std::move(orders);
     heldAnswers_++;
 }
@@ -261,7 +261,7 @@ void Callbacks::SaveCsvFile(const std::string &fileName, const std::string &data
 void Callbacks::OnSimpleInfoReceived(const std::string &type, bool error, const std::string &tid) {
     if (type == "DeviceLinkCodeNotFound" || type == "AccountAlreadyLinked" || type == "MustLoginBeforeAccountLink" ||
         type == "ErrorGeneratingDeviceCode" || type == "GenericServerError") {
-        ::hslabs::game::LockGuard g(lock_);
+        ::hslabs::unstable::game::LockGuard g(lock_);
         linkRefusal_ = type;
     } else if (type == "SolarSystemFailedToLoad") {
         SetVisitRefused(true);
@@ -308,4 +308,4 @@ void Callbacks::ClientLogLine(const std::string &message) {
     log::Line(first.rfind("Logged in", 0) == 0 ? "Logged in" : first, true);
 }
 
-}  // namespace hslabs
+}  // namespace hslabs::unstable

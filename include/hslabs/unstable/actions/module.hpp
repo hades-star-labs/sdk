@@ -6,12 +6,14 @@
 // go-ahead.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <optional>
 #include <string>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 /// The order the UI would send, or why it would send none.
 struct PlannedActivation {
@@ -56,4 +58,4 @@ struct ActivationResult {
 ActivationResult ActivateModule(game::Object *app, game::Object *player, game::Object *ship, game::Object *module,
                                 game::Object *target);
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

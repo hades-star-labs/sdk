@@ -5,13 +5,15 @@
 // second order builds on the first as the UI's would.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 #include <hslabs/unstable/game_objects.hpp>
 
 #include <optional>
 #include <vector>
 
-namespace hslabs::move_record {
+namespace hslabs::unstable::move_record {
 
 /// ShipMoveHelper2.PendingAction.PendingActionType.
 enum class Pending { AddWaypoint, ClearLastWaypoint, DepartNow, CancelDepart };
@@ -35,4 +37,4 @@ void Processed(game::Object *command);
 /// The client is in another star now: the record is dropped.
 void AreaTransition();
 
-}  // namespace hslabs::move_record
+}  // namespace hslabs::unstable::move_record

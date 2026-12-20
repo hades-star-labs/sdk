@@ -6,8 +6,6 @@
 // button makes (actions::CheckModule), a ship's route includes the orders in flight as the move helper predicts it.
 #pragma once
 
-#include <hslabs/unstable/game.hpp>
-
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -37,7 +35,7 @@ struct ShipmentView {
 
 /// An artifact in a building's storage, at its position there.
 struct StoredArtifactView {
-    int Position = 0;       ///< its place in the storage's list, as the storage actions take it
+    int Position = 0;       ///< its place in the storage's list
     ShipmentView Artifact;  ///< the artifact
     bool Locked = false;    ///< locked against pickup (DisablePickup)
 };
@@ -107,13 +105,5 @@ struct PlayerView {
     int Credits = 0;       ///< credits now
     int HydrogenFP3 = 0;   ///< hydrogen now, in thousandths
 };
-
-/// The star as the client knows it, read for `player`: the readiness of modules is given for the player's own ships.
-StarView ReadStar(game::Object *system, game::Object *player);
-
-/// One ship of the star, or none when it has no ship of that id.
-std::optional<ShipView> ReadShip(game::Object *system, game::Object *player, int shipId);
-
-PlayerView ReadPlayer(game::Object *player);
 
 }  // namespace hslabs::views

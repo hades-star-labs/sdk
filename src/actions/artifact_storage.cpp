@@ -1,13 +1,13 @@
-#include <hslabs/actions/artifact_storage.hpp>
+#include <hslabs/unstable/actions/artifact_storage.hpp>
 
-#include <hslabs/client/client.hpp>
+#include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
-#include <hslabs/client/outcomes.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
 
 #include <algorithm>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 namespace {
 
@@ -287,4 +287,4 @@ StorageOrderResult SendStorageOrder(Object *app, PlannedStorageOrder plan) {
     return result;
 }
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions

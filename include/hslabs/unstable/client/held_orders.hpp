@@ -4,13 +4,15 @@
 // the star), never another's.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-namespace hslabs::held_orders {
+namespace hslabs::unstable::held_orders {
 
 /// One held order: when it runs, whose it is, what it does and the object it acts on (the game's own
 /// client_GetFutureCommandTargetObjectId: the ship's fleet for a move or a jump; -1 for none).
@@ -31,4 +33,4 @@ game::Object *Orders(game::Object *response);
 /// "SetStaticObjectWaypoint" for a LogicSetStaticObjectWaypointCommand: the class without "Logic" and "Command".
 std::string CommandName(game::Object *command);
 
-}  // namespace hslabs::held_orders
+}  // namespace hslabs::unstable::held_orders

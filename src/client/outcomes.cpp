@@ -1,16 +1,16 @@
-#include <hslabs/client/outcomes.hpp>
+#include <hslabs/unstable/client/outcomes.hpp>
 
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/common/log.hpp>
-#include <hslabs/client/move_record.hpp>
-#include <hslabs/client/trade_record.hpp>
+#include <hslabs/unstable/client/move_record.hpp>
+#include <hslabs/unstable/client/trade_record.hpp>
 
 #include <algorithm>
 #include <chrono>
 #include <mutex>
 #include <vector>
 
-namespace hslabs::outcomes {
+namespace hslabs::unstable::outcomes {
 
 namespace {
 
@@ -68,7 +68,7 @@ bool ExecuteHook(game::Object *manager, game::Object *command, int subtick) {
         std::string name = Describe(command);
         int type = CommandType(command);
         {
-            ::hslabs::game::LockGuard guard(lock);
+            ::hslabs::unstable::game::LockGuard guard(lock);
             auto found =
                 std::find_if(pending.begin(), pending.end(), [&](const Pending &entry) { return entry.type == type; });
             if (found != pending.end()) pending.erase(found);
@@ -107,7 +107,7 @@ void Install() {
 
 void Sent(game::Object *command) {
     Pending entry{CommandType(command), Describe(command), Clock::now()};
-    ::hslabs::game::LockGuard guard(lock);
+    ::hslabs::unstable::game::LockGuard guard(lock);
     pending.push_back(std::move(entry));
 }
 
@@ -122,7 +122,7 @@ void Check() {
     }
     std::vector<std::string> late;
     {
-        ::hslabs::game::LockGuard guard(lock);
+        ::hslabs::unstable::game::LockGuard guard(lock);
         auto now = Clock::now();
         for (const auto &entry : pending) {
             if (now - entry.at > ScheduleWait) late.push_back(entry.name);
@@ -136,14 +136,14 @@ void Check() {
 }
 
 bool Awaiting(int type) {
-    ::hslabs::game::LockGuard guard(lock);
+    ::hslabs::unstable::game::LockGuard guard(lock);
     return std::any_of(pending.begin(), pending.end(), [&](const Pending &entry) { return entry.type == type; });
 }
 
 void Reset() {
     trade_record::AreaTransition();
     move_record::AreaTransition();
-    ::hslabs::game::LockGuard guard(lock);
+    ::hslabs::unstable::game::LockGuard guard(lock);
     pending.clear();
 }
 
@@ -165,4 +165,4 @@ std::string Text(const std::string &tid) {
     }
 }
 
-}  // namespace hslabs::outcomes
+}  // namespace hslabs::unstable::outcomes

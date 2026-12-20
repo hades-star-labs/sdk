@@ -55,4 +55,5 @@ it with `--send`. Both are built by `make build`. A program:
    the game's checks only, or 1 to send as the UI would;
 5. closes the client, which leaves.
 
-The reference (`make docs`, into `build/docs`) documents every type and function.
+In C++ the same is `hslabs::Client` (`<hslabs/hslabs.hpp>`): `examples/star_summary.cpp`. The reference (`make
+docs`, into `build/docs`) documents every type and function.

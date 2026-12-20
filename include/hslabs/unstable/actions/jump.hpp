@@ -4,13 +4,15 @@
 // hydrogen spent) send nothing and are the UI's alone: calling the action is the player's go-ahead.
 #pragma once
 
+#include <hslabs/unstable/tier.hpp>
+
 #include <hslabs/unstable/game.hpp>
 
 #include <cstdint>
 #include <optional>
 #include <string>
 
-namespace hslabs::actions {
+namespace hslabs::unstable::actions {
 
 /// The jump dialog's choices.
 struct JumpOptions {
@@ -52,4 +54,4 @@ struct JumpResult {
 /// Plans the jump and sends it through the client's own checks.
 JumpResult Jump(game::Object *app, game::Object *player, game::Object *ship, const JumpOptions &options = {});
 
-}  // namespace hslabs::actions
+}  // namespace hslabs::unstable::actions
