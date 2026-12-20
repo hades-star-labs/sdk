@@ -1,0 +1,52 @@
+# Troubleshooting
+
+## Setting up
+
+**`make index` or `make selfcheck` cannot find the library.** `GAME` must be a folder holding
+`libHs.App.Android.so` (and `csv/` for the self-check). See [Getting started](getting-started.md) for where they come
+from in the game's package.
+
+**`make selfcheck` reports failures.** The game was probably updated and something the SDK relies on moved. Make the
+index again from the new library (`make index`), then run the self-check again. If checks still fail, the SDK needs an
+update for that build; `COMPATIBILITY.md` lists the builds checked.
+
+**Everything runs slowly.** The game's library is built for arm64. On another kind of machine Docker emulates the
+processor, which works but is much slower.
+
+## Starting and connecting
+
+**"the runtime has started already".** `Start` (`hslabs_start`) runs once per process. Start once at the beginning,
+and open and close clients after it as you need.
+
+**"a client is open already".** Only one client can be open at a time. Close the first before opening another.
+
+**`Connect` returns NotFound.** The state folder holds no account. Link one first (`LinkDevice`, or
+`examples/link_device`).
+
+**Every action returns NoStar.** The client is not logged in or not in a star yet. Keep stepping until the connection
+shows `LoggedIn`, a `Star` and no `InTransition`; logging in takes a few seconds and can take up to two minutes.
+
+**The connection is lost soon after logging in.** Look at `LostText`. Usually the account was logged in somewhere
+else, such as the game on your phone: one login per account. When `LostFinal` is set, connecting again would not help,
+or would take the account back from whoever is playing it.
+
+**`ReloadRequested` is set.** The server sent newer data tables. Close the client and open a new one.
+
+## Acting
+
+**An action is Refused.** That is the game's own answer. `Reason` holds the game's words and `ReasonId` its text id
+(such as `TID_...`): not enough hydrogen, a module cooling down, a ship that is not yours. Read the view again: the
+state may have moved on.
+
+**An action is NotFound.** The id is not in the star the client is in now. Object ids belong to one star; after a
+visit, read the new star's view.
+
+**A sent order changes nothing.** Keep stepping. The server runs an order at a tick it chooses, and the client applies
+it when the server says so. The next view shows the result.
+
+**NotSent.** The game's checks passed, but the client held the order back. Step on and try again.
+
+## Logs
+
+The SDK and the game's client write to standard output. To take the lines yourself, set a log sink
+(`hslabs_set_log`). Lines marked as from the client are the game's own.

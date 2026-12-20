@@ -26,7 +26,7 @@ static hslabs_client *example_log_in(const char *library, const char *index, con
         fprintf(stderr, "no client: %s\n", outcome.reason);
         return NULL;
     }
-    if (hslabs_connect(client, &outcome) != HSLABS_OK) {
+    if (hslabs_connect(client, &outcome) != HSLABS_SENT) {
         fprintf(stderr, "not connecting: %s\n", outcome.reason);
         hslabs_close_client(client);
         return NULL;

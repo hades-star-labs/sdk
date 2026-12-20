@@ -2,7 +2,9 @@
 PROJECT_NAME           = "hslabs SDK"
 PROJECT_BRIEF          = "Play Hades' Star as its own client does: connect, read, and send what the UI sends"
 OUTPUT_DIRECTORY       = build/docs
-INPUT                  = include README.md docs/getting-started.md COMPATIBILITY.md
+INPUT                  = include README.md docs/getting-started.md docs/concepts.md docs/cpp-guide.md \
+                         docs/c-guide.md docs/actions.md docs/views.md docs/unstable.md docs/troubleshooting.md \
+                         COMPATIBILITY.md
 EXCLUDE                = include/hslabs/unstable
 RECURSIVE              = YES
 FILE_PATTERNS          = *.h *.hpp *.md

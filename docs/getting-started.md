@@ -1,59 +1,78 @@
 # Getting started
 
-Everything builds and runs in Docker, on an arm64 host: the game's
-library is built for Android arm64 and needs bionic, so the SDK and programs using it run in an Android userland.
+This guide takes you from your copy of the game to a program that logs in and reads your star. It takes about fifteen
+minutes.
 
-## 1. The game's files
+## What you need
 
-The SDK ships nothing of the game. From your own copy of the game (the Android app, as installed on your device, or
-its package), put in one folder:
+- **Docker**, on an **arm64** machine. Everything builds and runs in containers; nothing is installed on the machine
+  itself. The game's library is built for Android on arm64, so another kind of machine works only through emulation,
+  slowly.
+- **The game's Android package**, from your own device: the base APK and its arm64 split
+  (`split_config.arm64_v8a.apk`). Tools that back up installed apps, or `adb pull` of the app's APK paths, give you
+  these files.
+- **An account** you can link: the game on your phone shows a Link Device code.
 
-- `libHs.App.Android.so`, the game's library: `lib/arm64-v8a/libHs.App.Android.so` in the app's arm64 package (the
-  base APK, or its `split_config.arm64_v8a.apk`);
-- `csv/`, the game's data tables: `assets/LogicData/csv/*.csv` in the base APK. A client also takes the tables the
-  server sends at login, so an older set works.
+## 1. Build the SDK
 
-For example, with the APKs in the current folder:
+    make build
+
+builds the build image, the library, `hslabs-selfcheck` and the examples into `build/`. `make test` then runs the tests
+that need no game.
+
+## 2. Take the game's files
+
+The SDK ships nothing of the game. Put two things from your copy of the game into one folder, here `game/`:
+
+- `libHs.App.Android.so`, the game's library: `lib/arm64-v8a/libHs.App.Android.so` in the arm64 split (or in the base
+  APK, if your package has no splits);
+- `csv/`, the game's data tables: `assets/LogicData/csv/*.csv` in the base APK.
+
+With the APKs in the current folder:
 
     unzip -j split_config.arm64_v8a.apk lib/arm64-v8a/libHs.App.Android.so -d game
     unzip -j base.apk 'assets/LogicData/csv/*.csv' -d game/csv
 
-## 2. The index
+The data tables need not be the newest: the server sends its own at login.
 
-    make index GAME=<folder>
+## 3. Make the index
 
-writes `<folder>/names.tsv`, the names, addresses and layouts the SDK reads the library by.
+    make index GAME=game
 
-## 3. Check the build
+writes `game/names.tsv`: the names, addresses and layouts of everything in the library the SDK uses. Make it again
+whenever the game updates.
 
-    make selfcheck GAME=<folder>
+## 4. Check the build
 
-checks every name and part the SDK uses against that build, one line a check: the names, the cryptography, the
-connection's delegates and a client on the data tables. It exits 0 when every check passes. `COMPATIBILITY.md` lists
-the builds checked so far.
+    make selfcheck GAME=game
 
-## 4. Link an account
+checks the SDK against your build, one line per check: the names it uses, the game's cryptography, its connection and a
+client opened on the data tables. Every line should pass, and it exits 0. If something fails, see
+[Troubleshooting](troubleshooting.md).
 
-A client logs in with an account in its state folder (`<state>/login.info`). In the game, open Link Device to get a
-code, then:
+## 5. Link an account
 
-    build/link_device <libHs.App.Android.so> <names.tsv> <state folder> <code>
+The client logs in with an account kept in a state folder. The `game/` folder already holds the data tables a state
+folder needs, so use it as one. In the game on your phone, open Link Device and note the code, then, in the build
+image:
 
-run in the build image. The state folder also holds the data tables (`<state>/csv`): the game folder works as one.
+    build/link_device game/libHs.App.Android.so game/names.tsv game <code>
 
-One login per account: logging in takes the account from wherever else it plays, the game on your device included.
+This writes `game/login.info`, your account's login. Keep it private: it is the key to the account. The first link
+also makes a spare player account on the server, kept in `game/spare/`, to submit the code from
+([how linking works](concepts.md)).
 
-## 5. A first program
+One login per account: when the SDK logs in, the game on your phone is logged out, and the other way round.
 
-`examples/print_star.c` logs in and prints the star the client opens; `examples/move_ship.c` plans a move, and sends
-it with `--send`. Both are built by `make build`. A program:
+## 6. Run a first program
 
-1. calls `hslabs_start` once, on the thread that is the client's from then on;
-2. opens a client on its state folder (`hslabs_open_client`) and connects (`hslabs_connect`);
-3. calls `hslabs_step` about every frame, acting between steps on the same thread, as the game's UI does;
-4. reads views (`hslabs_read_star`) and makes actions (`hslabs_move_ship` and the rest), each with `send` 0 to make
-   the game's checks only, or 1 to send as the UI would;
-5. closes the client, which leaves.
+    build/print_star game/libHs.App.Android.so game/names.tsv game
 
-In C++ the same is `hslabs::Client` (`<hslabs/hslabs.hpp>`): `examples/star_summary.cpp`. The reference (`make
-docs`, into `build/docs`) documents every type and function.
+logs in, waits for your star, prints its ships and objects, and leaves. `build/star_summary` does the same in C++ and
+lists your ships with their modules that are ready. `build/move_ship` plans a move and, with `--send`, sends it.
+
+## Where next
+
+- [How the SDK works](concepts.md): the ideas behind every program, in a few minutes' reading.
+- [Using the C++ API](cpp-guide.md) or [Using the C API](c-guide.md): writing your own.
+- [Actions](actions.md) and [Views](views.md): what a program can do and see.

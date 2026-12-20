@@ -7,24 +7,56 @@ the C++ one is the interface for bindings in other languages.
 **Status: in development, before its first release.** The API changes without notice until then. Checked against
 game build 66253 (`COMPATIBILITY.md`).
 
-## What it is
+## What it does
 
-- **Actions**: one per operation a player does in the game's UI (move a ship, jump, activate a module, load and unload),
-  each passing the same checks the game's client makes before it sends, and returning the game's outcome.
-- **Views**: read-only state the client builds from what the server sends: stars, ships, players, the corporation.
-- **Events**: messages and connection changes as they arrive.
+- **Plays as the game's own client does.** The SDK runs the game's own client code from your copy of the game: it
+  connects, logs in and keeps each star in step with the server exactly as the game does.
+- **Actions**: one for each button that sends something: move a ship, jump, activate a module, load and unload
+  shipments and artifacts. Each runs the game's own checks first, so you can try an order without sending it and see
+  the game's reason when it would be refused.
+- **Views**: plain snapshots of the star, its ships, their modules and cargo, and the player, with whether each
+  module's button can be pressed now.
+- **A send gate** to narrow what a program may send, and a log you can take over.
+- **An unstable tier**, opt-in, for programs that record, replay or predict: events raised from inside the game's
+  logic (ships arriving and leaving, orders run or skipped), every message's bytes, and the game's runtime itself.
 
-An unstable tier, behind its own headers, CMake target and opt-in, gives access to the game's internals for programs
-that record, replay or predict. It carries no promise across releases and cannot send.
+```cpp
+#include <hslabs/hslabs.hpp>
 
-## Getting started
+hslabs::Client::Start("game/libHs.App.Android.so", "game/names.tsv");
+auto client = hslabs::Client::Open("state");
+client->Connect();
+while (!InAStar(client->State())) client->Step();   // log in, stepping about every frame
 
-Everything builds and runs in Docker on an arm64 host (`make build`, `make index`, `make selfcheck`); nothing runs on
-the host itself. `docs/getting-started.md` goes from your copy of the game to a first program, and `examples/` holds
-small programs: in C, link an account, print the star and move a ship; in C++, sum up the star.
+auto star = client->ReadStar();
+auto plan = client->MoveShip(ship, planet, false, /*send=*/false);
+if (plan) client->MoveShip(ship, planet, false, /*send=*/true);
+else std::cout << "the game says no: " << plan.Reason << "\n";
+```
+
+## Documentation
+
+| Guide | What it covers |
+|---|---|
+| [Getting started](docs/getting-started.md) | from your copy of the game to a first program |
+| [How the SDK works](docs/concepts.md) | the game's code, the index, the state folder, threads, ids, outcomes |
+| [Using the C++ API](docs/cpp-guide.md) | a program from start to finish with `hslabs::Client` |
+| [Using the C API](docs/c-guide.md) | the same in C, and notes for bindings in other languages |
+| [Actions](docs/actions.md) | every action and the button it matches |
+| [Views](docs/views.md) | what the views hold |
+| [The unstable tier](docs/unstable.md) | events, message taps and the runtime |
+| [Troubleshooting](docs/troubleshooting.md) | common problems and what they mean |
+
+`make docs` builds the reference for every type and function into `build/docs`, with these guides.
+
+## Building
+
+Everything builds and runs in Docker on an arm64 host; nothing runs on the host itself. `examples/` holds small
+programs: in C, link an account, print the star and move a ship; in C++, sum up the star.
 
 ```
 make build                      the library, hslabs-selfcheck and the examples, into build/
+make test                       the tests that need no game
 make index GAME=<folder>        the symbol index of your copy of the game's library
 make selfcheck GAME=<folder>    checks that build against everything the SDK uses
 make docs                       the reference, from the headers, into build/docs
@@ -43,6 +75,7 @@ In CMake: `add_subdirectory(sdk)` (or FetchContent, or `find_package(hslabs)` af
 | `tools/name-index/` | makes the symbol index from the user's library |
 | `tools/selfcheck/` | `hslabs-selfcheck` |
 | `examples/` | small programs, built by `make build` |
+| `tests/` | the tests that need no game, run by `make test` |
 | `docs/` | the guides, and the reference's configuration |
 
 ## What it is not
@@ -59,4 +92,4 @@ banned. You are responsible for how you use it. The software comes with no warra
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). `third_party/and64inlinehook` is And64InlineHook (MIT, its own `LICENSE`).
+MIT. See [LICENSE](LICENSE). `third_party/and64inlinehook` is And64InlineHook (MIT, its own `LICENSE`); `third_party/doctest` is doctest (MIT, its own `LICENSE.txt`), for the tests.

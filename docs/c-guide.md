@@ -1,0 +1,134 @@
+# Using the C API
+
+`hslabs.h` offers everything the C++ client does, in C: for C programs, and for bindings in other languages. Its
+functions and structures mirror the C++ ones; [How the SDK works](concepts.md) explains the ideas behind both.
+
+## Rules that apply everywhere
+
+- Call every function on the client's thread, the one that called `hslabs_start`, except `hslabs_set_log` and
+  `hslabs_set_send_gate`, which may be called from any thread.
+- No C++ exception leaves the library. Errors come back as `HSLABS_FAILED` (or `-1` where a function returns `int`),
+  with the reason in the outcome or the error buffer.
+- Text is UTF-8, NUL-terminated, and cut to fit its buffer.
+- Pass `NULL` for an outcome you do not need.
+
+## A program
+
+```c
+#include <hslabs.h>
+#include <stdio.h>
+#include <time.h>
+
+int main(void) {
+    char error[512];
+    if (hslabs_start("game/libHs.App.Android.so", "game/names.tsv", error, sizeof error) != 0) {
+        fprintf(stderr, "%s\n", error);
+        return 1;
+    }
+    hslabs_outcome outcome;
+    hslabs_client *client = NULL;
+    if (hslabs_open_client("state", 0, &client, &outcome) != HSLABS_OK) {
+        fprintf(stderr, "%s\n", outcome.reason);
+        return 1;
+    }
+    if (hslabs_connect(client, &outcome) != HSLABS_SENT) {  /* SENT: connecting */
+        fprintf(stderr, "%s\n", outcome.reason);
+        hslabs_close_client(client);
+        return 1;
+    }
+    for (;;) {
+        hslabs_step(client);
+        hslabs_connection state;
+        hslabs_connection_state(client, &state);
+        if (state.lost) break;
+        if (state.logged_in && state.star != 0 && !state.in_transition) break;  /* in a star: act now */
+        struct timespec frame = {0, 16000000};
+        nanosleep(&frame, NULL);
+    }
+    /* ... read views and act here, between steps ... */
+    hslabs_close_client(client);  /* leaves the game */
+    return 0;
+}
+```
+
+`examples/login.h` is this start, shared by the examples.
+
+## Results
+
+`hslabs_result` holds the same values as the C++ `Result`: `HSLABS_PLANNED` (or `HSLABS_OK` for calls that send
+nothing), `HSLABS_SENT`, `HSLABS_REFUSED`, `HSLABS_NOT_SENT`, `HSLABS_NOT_FOUND`, `HSLABS_NO_STAR` and
+`HSLABS_FAILED`. An action returns its result and fills in `hslabs_outcome`: the hydrogen cost in thousandths, a
+jump's ships and target star, and when refused the game's reason (`reason`) and text id (`reason_id`).
+
+## Views
+
+A star view is a handle: read it, take what you need through the getters, then free it.
+
+```c
+hslabs_star_view *view = NULL;
+if (hslabs_read_star(client, &view) == HSLABS_OK) {
+    hslabs_star star;
+    hslabs_star_info(view, &star);
+    for (int i = 0; i < star.ship_count; i++) {
+        hslabs_ship ship;
+        hslabs_star_ship(view, i, &ship);
+        printf("%s %d at %d,%d\n", ship.type, ship.id, ship.x, ship.y);
+        for (int m = 0; m < ship.module_count; m++) {
+            hslabs_module module;
+            hslabs_star_ship_module(view, i, m, &module);
+            printf("  %s%s\n", module.type, module.ready ? " ready" : "");
+        }
+    }
+    hslabs_free_star(view);
+}
+```
+
+The getters take an index from 0 to the count the parent gives, and return 0, or -1 for an index out of range. A
+view's data is a copy, valid until it is freed. `hslabs_read_player` fills in a plain structure, with nothing to free.
+
+## Actions
+
+Each action takes the client, its arguments, `send` (0 to plan, 1 to send) and an optional outcome:
+
+```c
+hslabs_result result = hslabs_move_ship(client, ship_id, planet_id, 0, 0, &outcome);  /* plan */
+if (result == HSLABS_PLANNED) hslabs_move_ship(client, ship_id, planet_id, 0, 1, &outcome);  /* send */
+else if (result == HSLABS_REFUSED) printf("refused: %s\n", outcome.reason);
+```
+
+[Actions](actions.md) lists them all.
+
+## The log
+
+```c
+static void to_my_log(const char *line, int from_client, void *context) {
+    fprintf((FILE *)context, "%s%s\n", from_client ? "[game] " : "", line);
+}
+
+hslabs_set_log(to_my_log, stderr);
+```
+
+Lines arrive on whichever thread wrote them, so the sink must be quick and thread-safe. `hslabs_set_log(NULL, NULL)`
+sends them to standard output again.
+
+## The send gate
+
+```c
+static int only_moves(const hslabs_message *message, void *context) {
+    if (message->command[0] == '\0') return 1;  /* not an order */
+    return strcmp(message->command, "SetStaticObjectWaypoint") == 0;
+}
+
+hslabs_set_send_gate(only_moves, NULL);
+```
+
+The gate sees each message before it is sent and refuses it by returning 0. Its strings last only for the call. It
+runs on the connection's thread and must not block or call the client.
+
+## Writing bindings
+
+- Every structure is plain data with fixed-size text buffers, safe to mirror in another language's FFI.
+- `int64_t` fields hold player and star ids, which do not fit in 32 bits.
+- The client handle is opaque; close it exactly once with `hslabs_close_client`.
+- Keep calls on one thread. In a language with its own scheduler, give the client a dedicated thread and send it
+  work.

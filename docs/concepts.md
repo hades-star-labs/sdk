@@ -1,0 +1,126 @@
+# How the SDK works
+
+This page explains the ideas the rest of the documentation relies on. Read it once before writing a program; it is
+short.
+
+## Your copy of the game does the work
+
+The SDK ships nothing of the game. It loads the game's own Android library from your copy of the game and runs the
+game's own client code: the code that connects, logs in, keeps a star in step with the server and checks every order
+before it is sent. The SDK adds the glue a program needs to drive that client without the game's screens.
+
+Because the game's code does the work, an order the SDK sends is one the game itself would send, built and checked the
+same way. Nothing reaches the server that the game's UI could not have sent.
+
+The library is built for Android on arm64, so the SDK and your program run in an Android userland. This repository's
+Docker image provides one; you need an arm64 machine to run it at full speed.
+
+## The name index
+
+The game's library has no list of its classes and methods that a program can look up by name. `make index` reads your
+copy of the library and writes `names.tsv`: every class, method and field the SDK needs, with its address and layout
+in that build. The SDK loads both files at start. A new game build needs a new index; `make selfcheck` tells you
+whether the SDK works with it.
+
+## The state folder
+
+A client keeps everything it needs between runs in one folder you choose:
+
+| In the folder | What it is |
+|---|---|
+| `csv/` | the game's data tables, from your copy of the game; the server sends newer ones at login |
+| `login.info` | the account the client logs in with, written when you link a device |
+| `spare/` | the login of a spare account: a new player account the SDK makes on the game's server at the first link, to submit the Link Device code from (see below) |
+
+`login.info` and `spare/login.info` are the keys to their accounts. Keep them private, as you would a password.
+
+### How linking works
+
+The game links a device only for a player who is already logged in, so the SDK links as a logged-in player would:
+
+1. **The spare account.** At the first link the SDK starts a new game, as the game's standalone build does: the server
+   makes a new player account with one of the game's default names, and its login is saved in `spare/login.info`. Later
+   links log in to that spare instead of making another.
+2. **The code.** Once the spare's star has loaded, the SDK submits your Link Device code, as the game's Link Device
+   dialog does.
+3. **Your account.** The server answers with the account the code belongs to: its id and password. The SDK saves them
+   in `login.info` and leaves.
+
+From then on the client logs in to your account from `login.info`. The spare stays as a player of its own on the
+server; it plays no further part except in a later link. Linking also saves any newer data tables the server sends into
+`csv/`. A folder that already holds an account refuses to link another: remove its `login.info` first.
+
+## One thread, one frame at a time
+
+The game's client runs on a single thread, one frame at a time, and the SDK keeps it that way:
+
+1. **Start** the runtime once, on the thread that will be the client's thread for the rest of the process.
+2. **Step** the client about every frame (60 times a second works well). Each step handles at most one message from
+   the server and moves the star forward to the server's latest checkpoint.
+3. **Act and read between steps**, on the same thread, as the game's UI handles a tap between frames.
+
+Calling the SDK from another thread is not supported. If your program does slow work, do it on a thread of your own
+and act on the result in a later step.
+
+## Ids
+
+The SDK talks about the game's things by the ids the game gives them:
+
+| Id | Type | What it names |
+|---|---|---|
+| object id | `int` | a ship, planet, moon, station or other object, within the star the client is in |
+| shipment id | `int` | a shipment or artifact, in a hold or offered at a planet |
+| player id | `int64_t` | a player; ships and objects carry their owner's |
+| star id | `int64_t` | a star system, for visiting it |
+
+Read ids from the views, then pass them to the actions. Object ids belong to one star: after visiting another star,
+read its view again.
+
+## Actions: plan first, then send
+
+Each action is one of the game's buttons. Every action takes a `send` flag:
+
+- `send` false: the game's own checks run and nothing is sent. The result is **Planned** when the game would take the
+  order, or **Refused** with the game's reason.
+- `send` true: the same checks, then the order goes out through the client, as a tap in the UI would send it. The
+  result is **Sent**.
+
+Planning first is cheap and safe, so a program can try an order, show why it would be refused, and send it only when it
+is ready.
+
+## Outcomes
+
+Every action returns an outcome:
+
+| Result | Meaning | What to do |
+|---|---|---|
+| Planned | the game takes it; nothing was sent | send it when ready |
+| Sent | sent to the server | step on; the star shows the result once the server runs it |
+| Refused | the game would not send it | read `Reason`, the game's own words, and `ReasonId`, its text id |
+| NotSent | the checks passed but the client held it back | step on and try again later |
+| NotFound | no such ship or object in this star | read the view again; the id may be from another star |
+| NoStar | not logged in, or between stars | wait until the connection says it is in a star |
+| Failed | an error inside the library | read `Reason`; report it if it repeats |
+
+An outcome also carries the order's hydrogen cost, in thousandths (`HydrogenFP3`: 1500 is 1.5 hydrogen), and for a
+jump how many ships go and to which star.
+
+## Views
+
+A view is a snapshot of what the client knows, copied out at one tick: the star with its ships and objects, or the
+player with their credits and hydrogen. It holds plain data, so it stays valid while the star moves on; read a new one
+when you need the present. Each module in a view says whether its button can be pressed now and, when not, the game's
+reason.
+
+## One login per account
+
+An account plays in one place at a time. When the SDK logs in, the game on your phone is logged out, and when the phone
+logs in again, the SDK's connection ends. The connection state says so (`Lost`, with `LostFinal` set when connecting
+again would only take the account back). Decide in your program who has the account, and do not fight over it.
+
+## Two tiers
+
+The SDK has a **stable** tier, everything above, kept compatible across releases, and an **unstable** tier for
+programs that record, replay or predict: the game's internals, events raised from inside the game's logic, and the raw
+message bytes. The unstable tier is opt-in and may change with any release or game build. See
+[The unstable tier](unstable.md).

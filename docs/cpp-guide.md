@@ -1,0 +1,163 @@
+# Using the C++ API
+
+The C++ API is one header, `<hslabs/hslabs.hpp>`, and one class, `hslabs::Client`. This page walks through a program
+from start to finish. [How the SDK works](concepts.md) explains the ideas it relies on.
+
+## Building against the SDK
+
+In CMake, add the SDK and link its target:
+
+```cmake
+add_subdirectory(sdk)                     # or FetchContent, or find_package(hslabs) after an install
+add_executable(app app.cpp)
+target_link_libraries(app PRIVATE hslabs::sdk)
+```
+
+The program must be built for Android arm64, like the game's library: build it in this repository's image
+(`docker/build`), as `make build` builds the examples.
+
+## Start the runtime
+
+```cpp
+#include <hslabs/hslabs.hpp>
+
+hslabs::Client::Start("game/libHs.App.Android.so", "game/names.tsv");
+```
+
+`Start` loads your copy of the game's library and its index, and starts the game's runtime. Call it once, first, on
+the thread you will use for everything else. It throws `std::runtime_error` with the reason when it cannot start: a
+missing file, or an index made from another build.
+
+## Link an account (once)
+
+A client needs an account in its state folder. Open Link Device in the game on your phone, note the code, then:
+
+```cpp
+hslabs::Client::LinkDevice("state", "ABC123");
+```
+
+This writes `state/login.info`; the first link also makes a spare account on the server, kept in `state/spare/`
+([how linking works](concepts.md)). It blocks until the account is linked or refused, and throws with the reason when it
+is not linked. Pass a function as the third argument to stop it early: it is asked now and then, and stops the link by
+returning true. Link with no client open.
+
+## Open and connect
+
+```cpp
+std::unique_ptr<hslabs::Client> client = hslabs::Client::Open("state");
+if (!client->HasAccount()) { /* link one first */ }
+
+hslabs::Outcome connecting = client->Connect();
+if (connecting.Status != hslabs::Result::Sent) {
+    std::cerr << "not connecting: " << connecting.Reason << "\n";
+}
+```
+
+Only one client can be open at a time. Destroying it leaves the game and puts the game's front end back as it was.
+
+## Step every frame
+
+The login, and everything after it, happens in `Step`:
+
+```cpp
+using namespace std::chrono_literals;
+
+for (;;) {
+    client->Step();
+    hslabs::Connection state = client->State();
+    if (state.Lost) {
+        std::cerr << "connection lost: " << state.LostText << "\n";
+        break;              // close the client; connect again later unless state.LostFinal
+    }
+    if (state.ReloadRequested) break;  // new data tables: close the client and open it again
+    if (state.LoggedIn && state.Star != 0 && !state.InTransition) {
+        DecideAndAct(*client);         // your program's turn
+    }
+    std::this_thread::sleep_for(16ms);
+}
+```
+
+Logging in and loading the first star usually takes a few seconds and can take up to two minutes. Act only when the
+connection is logged in, in a star, and not between stars.
+
+## Read the star
+
+```cpp
+std::optional<hslabs::views::StarView> star = client->ReadStar();
+std::optional<hslabs::views::PlayerView> me = client->ReadPlayer();
+if (!star || !me) return;  // not in a star
+
+for (const hslabs::views::ShipView &ship : star->Ships) {
+    if (ship.Owner != me->Id) continue;
+    std::cout << ship.Type << " " << ship.Id << " hull " << ship.HP << "/" << ship.MaxHP << "\n";
+    for (const hslabs::views::ModuleView &module : ship.Modules) {
+        std::cout << "  " << module.Type << (module.Ready ? " ready" : " not ready: " + module.NotReady) << "\n";
+    }
+}
+```
+
+A view is a copy: keep it as long as you like, and read a new one when you need the present. `star->Subtick` says
+which tick it shows. See [Views](views.md) for what each view holds.
+
+## Act
+
+```cpp
+// Plan: the game's checks only.
+hslabs::Outcome plan = client->MoveShip(ship.Id, planet.Id, /*departLater=*/false, /*send=*/false);
+if (plan.Status == hslabs::Result::Refused) {
+    std::cout << "the game says no: " << plan.Reason << "\n";
+} else if (plan) {
+    std::cout << "costs " << plan.HydrogenFP3 / 1000.0 << " hydrogen\n";
+    client->MoveShip(ship.Id, planet.Id, false, /*send=*/true);  // and send it
+}
+```
+
+An outcome converts to true when it is Planned or Sent. Actions never throw; an error inside the library comes back as
+`Result::Failed` with its reason. [Actions](actions.md) lists every action and the button it matches.
+
+After sending, keep stepping: the order runs when the server schedules it, and the next view shows the result.
+
+## Jumps that take you along
+
+`Jump(ship, follow, all, send)` matches the jump dialog. With `follow`, the player goes to the star jumped to, and the
+outcome says so (`VisitsTarget`, `TargetStar`); the program then visits that star itself:
+
+```cpp
+hslabs::Outcome jump = client->Jump(ship.Id, /*follow=*/true, /*all=*/false, true);
+if (jump && jump.VisitsTarget) client->VisitStar(jump.TargetStar, true);
+```
+
+## Visit another star
+
+`VisitStar(star, send)` does what picking a star on the map does: the client leaves the star it is in and opens the
+other. Step until `State()` shows the new star and `InTransition` is false, then read it.
+
+## Narrow what may be sent
+
+`hslabs::SetSendGate` sees every message before it goes out and can refuse it. Use it to make sure a program cannot
+send more than you intend, for example only moves:
+
+```cpp
+hslabs::SetSendGate([](const hslabs::OutgoingMessage &message) {
+    if (message.Command.empty()) return true;               // not an order: keep-alives, the login, visits
+    return message.Command == "SetStaticObjectWaypoint" || message.Command == "FleetDepartNow";
+});
+```
+
+The gate can only refuse, never add. It runs on the connection's thread, so keep it quick and do not call the client
+from it. A refused order is logged.
+
+## The log
+
+The SDK and the game's client write log lines to standard output. To take them yourself, use the C API's
+`hslabs_set_log` from C++ too: it is the same library.
+
+## Errors
+
+| Call | On failure |
+|---|---|
+| `Start`, `Open`, `LinkDevice` | throw `std::runtime_error` with the reason |
+| `ReadStar`, `ReadPlayer` | return none when not in a star; throw on an error inside the library |
+| actions, `Connect`, `VisitStar` | never throw; the outcome says what happened |
+
+The full example is `examples/star_summary.cpp`.

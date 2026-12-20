@@ -1,0 +1,82 @@
+# The unstable tier
+
+The unstable tier is for programs that need more than a player's buttons and views: recording sessions, replaying them,
+or predicting what a star will do. It reaches into the game's internals, so it changes whenever the game or the SDK
+needs it to. **Nothing in it is promised across releases or game builds.**
+
+Nothing in the unstable tier sends orders. Orders still leave only through the stable actions.
+
+## Opting in
+
+Link the unstable target instead of the stable one:
+
+```cmake
+target_link_libraries(app PRIVATE hslabs::sdk_unstable)
+```
+
+It defines `HSLABS_UNSTABLE`, which the unstable headers require: without it, including one stops the build with a
+message saying what it means. The headers are under `<hslabs/unstable/...>` and their names in `hslabs::unstable::`.
+They are not in the reference; each header documents itself.
+
+## Events
+
+`<hslabs/unstable/events.hpp>` tells your program what happens in a star at the moment the game's own logic does it,
+rather than by comparing one view with the next.
+
+| Listener | Called when |
+|---|---|
+| `events::OnShipArrived` | a ship enters a star: jumped in, built, spawned (a drone, a carrier's or a spawner's ships) or placed by the star |
+| `events::OnShipLeft` | a ship leaves a star: destroyed in combat, expired, jumped away, disbanded or removed by the star |
+| `events::OnOrderRun` | the star comes to an order due in its tick: it runs it, or skips it as no longer possible |
+
+```cpp
+#include <hslabs/unstable/events.hpp>
+
+namespace events = hslabs::unstable::events;
+
+events::OnShipLeft([](const events::ShipLeft &ship) {
+    if (ship.How == events::Departure::Destroyed && ship.Owner == 0)
+        std::cout << ship.Type << " destroyed, credited to player " << ship.LastDamager << "\n";
+});
+```
+
+What to know:
+
+- Listeners run **during the star's tick**, on the thread ticking it, in the game's order. Record and read there; do
+  not act. An action, visit or send made inside a listener is refused (`events::Dispatching()` says whether you are
+  inside one).
+- Each event names its star. Events come from **every** star the process ticks, including copies of a star your own
+  program ticks offline, so check `Star` when you care about one.
+- A ship's credit (`LastDamager`) is the player the game credits with destroying it. When the damage that finished it
+  named no player, as an Immolation's does, the credit is 0, as it is in the game.
+- The ships a star already holds when it opens are not arrivals.
+- Orders include the server's own, such as `AddLogEntry`, the star's log.
+- Setting an empty listener stops the calls.
+
+## Message taps
+
+`<hslabs/unstable/taps.hpp>` gives every message's plain bytes, sent and received, as the client encrypts and decrypts
+them: for recording a session to replay later.
+
+```cpp
+#include <hslabs/unstable/taps.hpp>
+
+namespace taps = hslabs::unstable::taps;
+
+auto previous = taps::OnMessage([](const taps::Message &message) {
+    // message.FromServer, message.Type, message.Plain (the type, then the body), message.WireBytes
+});
+```
+
+Messages that carry a login (the login itself, the handshake, a new account and the device link) come with their type
+and size only, and `Withheld` set: their bytes never reach a program. Sent messages reach the taps only after the send
+gate let them through. `OnMessage` returns the listener it replaced.
+
+The bytes are in the game build's own format: decode them with the game's own message classes, through the runtime.
+
+## The runtime
+
+`<hslabs/unstable/game.hpp>` is the SDK's access to the game's runtime: classes, methods and fields by name (through
+the name index), objects, lists and strings, calls into the game's code, and hooks on its methods. The views and
+actions are built on it. Use it to read what the views do not cover, or to load and tick a star offline. Read the
+header before using it: the runtime has rules about threads and garbage collection that it explains.
