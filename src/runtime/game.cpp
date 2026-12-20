@@ -291,6 +291,16 @@ std::string NameOfCode(uintptr_t address) {
     return std::string(text) + " " + after->second + "+" + std::to_string(va - after->first);
 }
 
+uintptr_t CodeStart(uintptr_t address) {
+    if (!base || address < Base()) return 0;
+    uintptr_t va = address - Base();
+    auto after = std::upper_bound(index.code.begin(), index.code.end(), std::make_pair(va, std::string("\xff")));
+    if (after == index.code.begin()) return 0;
+    --after;
+    if (va - after->first > 0x4000) return 0;
+    return Base() + after->first;
+}
+
 // By the thread's real mode, not by depth: inside an Entered a thread is in native mode again in a Blocking, or when
 // the game's code it called calls out of managed code (a P/Invoke: Thread.Sleep, the collector) and back to ours.
 Entered::Entered() {

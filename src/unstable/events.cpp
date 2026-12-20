@@ -18,12 +18,24 @@ const game::MethodName RemoveFleet{names::LogicSolarSystem, "RemoveFleet", 4};
 const game::MethodName DestroyFromCombat{objects::LogicCapitalShip, "DestroyFromCombat", 0};
 const game::MethodName DestroyFleet{objects::LogicCapitalShip, "DestroyFleet", 1};
 const game::FieldName LastDamager{objects::LogicCapitalShip, "LastDamagerPlayerId"};
+const game::FieldName Loading{names::LogicSolarSystem, "m_loading"};
+const game::MethodName AddShip{names::LogicSolarSystem, "AddShip", 4};
+const game::MethodName SpawnShip{names::LogicSolarSystem, "SpawnShip", 11};
+const game::ClassName ProductionComponent{"Logic", "Logic", "LogicShipProductionComponent"};
+const game::MethodName ProduceShip{ProductionComponent, "ProduceShip", 3};
+const game::ClassName IncomingJump{"Logic", "Logic", "LogicAddIncomingJumpFleetCommand"};
+const game::MethodName ExecuteIncomingJump{IncomingJump, "ExecuteForSolarSystem", 1};
+const game::ClassName AddFlagshipCommand{"Logic", "Logic", "LogicCommandAddFlagship"};
+const game::MethodName ExecuteAddFlagship{AddFlagshipCommand, "ExecuteForSolarSystem", 1};
+const game::ClassName QuantumStarData{"Logic", "Logic", "LogicQuantumStarInstanceData"};
+const game::MethodName SetFlagshipStatus{QuantumStarData, "SetFlagshipStatus", 4};
 
-void *originalRemoveFleet, *originalDestroyFromCombat, *originalDestroyFleet;
+void *originalRemoveFleet, *originalDestroyFromCombat, *originalDestroyFleet, *originalAddShip;
 
 std::mutex lock;
 std::function<void(const ShipLeft &)> shipLeft;
-bool hooked = false;
+std::function<void(const ShipArrived &)> shipArrived;
+bool hooked = false, hookedArrivals = false;
 
 thread_local int dispatching = 0;
 // The ship this thread's DestroyFromCombat or DestroyFleet was last called for: its removal, if it comes, is that.
@@ -32,6 +44,18 @@ thread_local Object *destroyedOtherwise = nullptr;
 // Its LastDamagerPlayerId as DestroyFleet began: the method clears it on awarding a Quantum Star's influence.
 thread_local Object *creditedShip = nullptr;
 thread_local int64_t credited = 0;
+
+template <typename Event>
+void Dispatch(const std::function<void(const Event &)> &listener, const Event &event) {
+    dispatching++;
+    try {
+        listener(event);
+    } catch (...) {
+        dispatching--;
+        throw;
+    }
+    dispatching--;
+}
 
 Departure HowItLeft(Object *ship, bool fromJumpingAway, bool fromDisband) {
     Departure how = Departure::Removed;
@@ -72,20 +96,56 @@ void RemoveFleetHook(Object *system, Object *ship, bool decreasePlayerFleetSize,
             left.LastDamager = LastDamager.Read<int64_t>(ship);
             if (creditedHere != 0) left.LastDamager = creditedHere;
             left.How = how;
-            dispatching++;
-            try {
-                listener(left);
-            } catch (...) {
-                dispatching--;
-                throw;
-            }
-            dispatching--;
+            Dispatch(listener, left);
         }
     } catch (const std::exception &error) {
         log::Line(std::string("LOCAL: the listener for a ship leaving failed: ") + error.what());
     }
     [[clang::musttail]] return reinterpret_cast<void (*)(Object *, Object *, bool, bool, bool)>(originalRemoveFleet)(
         system, ship, decreasePlayerFleetSize, fromJumpingAway, fromDisband);
+}
+
+// How a ship came, by the method that called AddShip.
+Arrival HowItCame(uintptr_t caller) {
+    static const uintptr_t jumpedIn[] = {(uintptr_t)ExecuteIncomingJump.Code(), (uintptr_t)ExecuteAddFlagship.Code(),
+                                         (uintptr_t)SetFlagshipStatus.Code()};
+    static const uintptr_t built = (uintptr_t)ProduceShip.Code(), spawned = (uintptr_t)SpawnShip.Code();
+    uintptr_t start = game::CodeStart(caller);
+    for (uintptr_t code : jumpedIn) {
+        if (start == code) return Arrival::JumpedIn;
+    }
+    if (start == built) return Arrival::Built;
+    if (start == spawned) return Arrival::Spawned;
+    return Arrival::Placed;
+}
+
+void AddShipHook(Object *system, Object *ship, bool duringLoad, Object *dockWith, uint8_t dockAngle) {
+    auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+    bool known = system && ship && objects::ShipSystem(ship) == system;
+    reinterpret_cast<void (*)(Object *, Object *, bool, Object *, uint8_t)>(originalAddShip)(system, ship, duringLoad,
+                                                                                             dockWith, dockAngle);
+    try {
+        std::function<void(const ShipArrived &)> listener;
+        {
+            std::lock_guard guard(lock);
+            listener = shipArrived;
+        }
+        // Added now, not already there, and not as the star loads.
+        if (!listener || !system || !ship || known || duringLoad || Loading.Read<bool>(system)) return;
+        if (objects::ShipSystem(ship) != system) return;
+        ShipArrived came;
+        came.System = system;
+        came.Star = names::SolarSystemId.Read<int64_t>(system);
+        came.Subtick = names::CurrentSubtick(system);
+        came.Ship = objects::ObjectId(ship);
+        came.Owner = objects::Owner(ship);
+        came.Type = objects::NameOfData(objects::ShipData(ship)).value_or("");
+        came.Drone = objects::IsDrone(ship);
+        came.How = HowItCame(caller);
+        Dispatch(listener, came);
+    } catch (const std::exception &error) {
+        log::Line(std::string("LOCAL: the listener for a ship arriving failed: ") + error.what());
+    }
 }
 
 void DestroyFromCombatHook(Object *ship) {
@@ -111,6 +171,15 @@ void OnShipLeft(std::function<void(const ShipLeft &)> listener) {
         hooked = true;
     }
     shipLeft = std::move(listener);
+}
+
+void OnShipArrived(std::function<void(const ShipArrived &)> listener) {
+    std::lock_guard guard(lock);
+    if (!hookedArrivals && listener) {
+        game::HookAddress(AddShip, (void *)AddShipHook, &originalAddShip);
+        hookedArrivals = true;
+    }
+    shipArrived = std::move(listener);
 }
 
 bool Dispatching() { return dispatching > 0; }

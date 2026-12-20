@@ -101,6 +101,9 @@ std::vector<std::string> MissingNames();
 void Collect();
 // The name of the method holding a code address, for reports ("?" when unknown).
 std::string NameOfCode(uintptr_t address);
+// The start of the game's method holding a code address, as a MethodName's Code() gives it; 0 when it is none of the
+// game's methods. A hook tells its caller by its return address this way.
+uintptr_t CodeStart(uintptr_t address);
 // The library's load address.
 uintptr_t Base();
 
