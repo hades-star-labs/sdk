@@ -1,6 +1,7 @@
 #include <hslabs/unstable/events.hpp>
 
 #include <hslabs/common/log.hpp>
+#include <hslabs/unstable/client/held_orders.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
 
@@ -18,6 +19,11 @@ const game::MethodName RemoveFleet{names::LogicSolarSystem, "RemoveFleet", 4};
 const game::MethodName DestroyFromCombat{objects::LogicCapitalShip, "DestroyFromCombat", 0};
 const game::MethodName DestroyFleet{objects::LogicCapitalShip, "DestroyFleet", 1};
 const game::FieldName LastDamager{objects::LogicCapitalShip, "LastDamagerPlayerId"};
+const game::ClassName CommandManager{"Logic", "Logic", "LogicCommandManager"};
+const game::MethodName ExecuteCommand{CommandManager, "ExecuteCommand", 2};
+const game::FieldName ManagerSystem{CommandManager, "m_solarSystem"};
+const game::FieldName CommandPlayer{names::LogicCommand, "m_playerId"};
+const game::MethodName TargetObject{names::LogicCommand, "client_GetFutureCommandTargetObjectId", 0};
 const game::FieldName Loading{names::LogicSolarSystem, "m_loading"};
 const game::MethodName AddShip{names::LogicSolarSystem, "AddShip", 4};
 const game::MethodName SpawnShip{names::LogicSolarSystem, "SpawnShip", 11};
@@ -30,12 +36,13 @@ const game::MethodName ExecuteAddFlagship{AddFlagshipCommand, "ExecuteForSolarSy
 const game::ClassName QuantumStarData{"Logic", "Logic", "LogicQuantumStarInstanceData"};
 const game::MethodName SetFlagshipStatus{QuantumStarData, "SetFlagshipStatus", 4};
 
-void *originalRemoveFleet, *originalDestroyFromCombat, *originalDestroyFleet, *originalAddShip;
+void *originalRemoveFleet, *originalDestroyFromCombat, *originalDestroyFleet, *originalAddShip, *originalExecuteCommand;
 
 std::mutex lock;
 std::function<void(const ShipLeft &)> shipLeft;
 std::function<void(const ShipArrived &)> shipArrived;
-bool hooked = false, hookedArrivals = false;
+std::function<void(const OrderRun &)> orderRun;
+bool hooked = false, hookedArrivals = false, hookedOrders = false;
 
 thread_local int dispatching = 0;
 // The ship this thread's DestroyFromCombat or DestroyFleet was last called for: its removal, if it comes, is that.
@@ -148,6 +155,38 @@ void AddShipHook(Object *system, Object *ship, bool duringLoad, Object *dockWith
     }
 }
 
+bool ExecuteCommandHook(Object *manager, Object *command, int subtick) {
+    std::function<void(const OrderRun &)> listener;
+    {
+        std::lock_guard guard(lock);
+        listener = orderRun;
+    }
+    OrderRun order;
+    try {
+        if (listener && manager && command) {
+            order.System = ManagerSystem.Read<Object *>(manager);
+            order.Star = order.System ? names::SolarSystemId.Read<int64_t>(order.System) : 0;
+            order.Subtick = subtick;
+            order.Player = CommandPlayer.Read<int64_t>(command);
+            order.Command = held_orders::CommandName(command);
+            order.Target = game::CallVirtual<int>(command, TargetObject);
+        }
+    } catch (const std::exception &error) {
+        log::Line(std::string("LOCAL: reading an order for its listener failed: ") + error.what());
+        listener = nullptr;
+    }
+    bool ran = reinterpret_cast<bool (*)(Object *, Object *, int)>(originalExecuteCommand)(manager, command, subtick);
+    if (listener && order.System) {
+        try {
+            order.Ran = ran;
+            Dispatch(listener, order);
+        } catch (const std::exception &error) {
+            log::Line(std::string("LOCAL: the listener for an order failed: ") + error.what());
+        }
+    }
+    return ran;
+}
+
 void DestroyFromCombatHook(Object *ship) {
     destroyedInCombat = ship;
     [[clang::musttail]] return reinterpret_cast<void (*)(Object *)>(originalDestroyFromCombat)(ship);
@@ -180,6 +219,15 @@ void OnShipArrived(std::function<void(const ShipArrived &)> listener) {
         hookedArrivals = true;
     }
     shipArrived = std::move(listener);
+}
+
+void OnOrderRun(std::function<void(const OrderRun &)> listener) {
+    std::lock_guard guard(lock);
+    if (!hookedOrders && listener) {
+        game::HookAddress(ExecuteCommand, (void *)ExecuteCommandHook, &originalExecuteCommand);
+        hookedOrders = true;
+    }
+    orderRun = std::move(listener);
 }
 
 bool Dispatching() { return dispatching > 0; }

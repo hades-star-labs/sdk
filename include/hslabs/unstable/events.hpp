@@ -67,6 +67,21 @@ void OnShipArrived(std::function<void(const ShipArrived &)> listener);
 /// Sets the listener for ships leaving, hooking the game's methods the first time; an empty one stops the calls.
 void OnShipLeft(std::function<void(const ShipLeft &)> listener);
 
+/// An order the star came to, as its tick ran it or skipped it: LogicCommandManager.ExecuteCommand checks each order
+/// scheduled for the tick (IsValidCommandForSolarSystem) and runs it, or skips it as no longer possible.
+struct OrderRun {
+    game::Object *System = nullptr;  ///< the star, live or a copy
+    int64_t Star = 0;                ///< the star's id
+    int Subtick = 0;                 ///< the star's clock
+    int64_t Player = 0;              ///< the player who sent it
+    std::string Command;             ///< its type, as held_orders names it, such as "SetStaticObjectWaypoint"
+    int Target = -1;                 ///< the object it acts on (client_GetFutureCommandTargetObjectId), or -1
+    bool Ran = false;                ///< run; false for skipped
+};
+
+/// Sets the listener for orders run or skipped, hooking the game's method the first time; an empty one stops the calls.
+void OnOrderRun(std::function<void(const OrderRun &)> listener);
+
 /// Whether this thread is inside an event's listener, where actions are refused.
 bool Dispatching();
 
