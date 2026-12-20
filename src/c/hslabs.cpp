@@ -6,6 +6,7 @@
 #include <exception>
 #include <string>
 #include <utility>
+#include <vector>
 
 struct hslabs_star_view {
     hslabs::views::StarView Star;
@@ -75,6 +76,30 @@ hslabs_result hslabs_activate_module(hslabs_client *handle, int ship, int slot, 
 
 hslabs_result hslabs_jump(hslabs_client *handle, int ship, int follow, int all, int send, hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.Jump(ship, follow, all, send); });
+}
+
+hslabs_result hslabs_scan_sector(hslabs_client *handle, int q, int r, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.ScanSector(q, r, send); });
+}
+
+hslabs_result hslabs_scan_sector_with(hslabs_client *handle, int scanner, int q, int r, int send,
+                                      hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.ScanSectorWith(scanner, q, r, send); });
+}
+
+hslabs_result hslabs_finish_scan_now(hslabs_client *handle, int scanner, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.FinishScanNow(scanner, send); });
+}
+
+hslabs_result hslabs_claim_research(hslabs_client *handle, int station, int slot, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.ClaimResearch(station, slot, send); });
+}
+
+hslabs_result hslabs_set_miner_program(hslabs_client *handle, int miner, const int *sectors, int count, int send,
+                                       hslabs_outcome *outcome) {
+    std::vector<std::pair<int, int>> program;
+    for (int i = 0; sectors && i < count; i++) program.emplace_back(sectors[2 * i], sectors[2 * i + 1]);
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SetMinerProgram(miner, program, send); });
 }
 
 hslabs_result hslabs_load_shipment(hslabs_client *handle, int transport, int shipment, int send,

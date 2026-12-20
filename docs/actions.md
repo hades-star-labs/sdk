@@ -61,6 +61,31 @@ These match the artifact dialog of a Quantum Star gate or an Artifact Storage St
 | `DepositTransferHydrogen` | deposit hydrogen for Quantum Transfer: the amount the dialog offers | your station |
 | `SetQuantumTransfer` | turn Quantum Transfer on or off | your station; on or off |
 
+## Scanning sectors
+
+These match the explore buttons of a Yellow Star's sectors. A sector is named by the game's hex coordinates (q, r).
+The outcome gives what the scan costs in credits, how many seconds it takes and the scanner, or the crystals to
+finish it at once.
+
+| Action | In the game | Arguments |
+|---|---|---|
+| `ScanSector` | a sector's explore button: the scanner the game finds beside it scans it | the sector |
+| `ScanSectorWith` | a scanner's explore button, then the sector picked | your scanner; the sector |
+| `FinishScanNow` | finish a scan at once, for crystals | your scanner |
+
+The game refuses a scanner that is busy, a sector already explored and a sector the scanner is not the one to reveal.
+When the credits or crystals are short, the game offers to sell some; the action refuses instead.
+
+## Research and Miners
+
+| Action | In the game | Arguments |
+|---|---|---|
+| `ClaimResearch` | the research screen's claim all, or a finished item's view results | your research station; -1 for all, or the item's slot |
+| `SetMinerProgram` | a Miner's program: its sectors picked in order, then program | the Miner; its sectors (q, r) in order |
+
+A Miner's program has exactly as many sectors as the Miner can be given: the game shows the program button only then.
+It takes no sector twice, not the star's own, none with Cerberus and none unexplored.
+
 ## What is not here
 
 Only buttons that send something to the server are actions. What happens only on the screen, such as zooming,

@@ -41,6 +41,10 @@ inline hslabs_result Fill(hslabs_outcome *to, const Outcome &from) {
         to->target_star = from.TargetStar;
         CopyText(to->reason, from.Reason);
         CopyText(to->reason_id, from.ReasonId.value_or(""));
+        to->credits = from.Credits;
+        to->crystals = from.Crystals;
+        to->seconds = from.Seconds;
+        to->scanner = from.Scanner;
     }
     return static_cast<hslabs_result>(from.Status);
 }

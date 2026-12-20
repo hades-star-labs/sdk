@@ -6,7 +6,10 @@
 #include <hslabs/unstable/actions/artifact_storage.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/module.hpp>
+#include <hslabs/unstable/actions/miner_program.hpp>
 #include <hslabs/unstable/actions/move.hpp>
+#include <hslabs/unstable/actions/research.hpp>
+#include <hslabs/unstable/actions/scan.hpp>
 #include <hslabs/unstable/actions/shipments.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
@@ -424,6 +427,75 @@ Outcome Client::Jump(int ship, bool follow, bool all, bool send) {
         outcome.VisitsTarget = plan.VisitsTarget;
         outcome.TargetStar = plan.Target;
         return Conclude(plan, send, outcome, [&] { return client::SendCommand(here.App, plan.Command.Get()); });
+    });
+}
+
+namespace {
+
+const game::ClassName HexGridMap{"Logic", "Logic", "LogicHexGridMap"};
+const game::MethodName GetSector{HexGridMap, "GetSector", 2};
+const game::FieldName HexGrid{names::LogicSolarSystem, "HexGrid"};
+
+Object *SectorOf(const Here &here, int q, int r) {
+    return game::Run<Object *>(GetSector, HexGrid.Read<Object *>(here.System), q, r);
+}
+
+Outcome NoSector(int q, int r) {
+    return Finish(Result::NotFound, "no sector " + std::to_string(q) + "," + std::to_string(r) + " in the star");
+}
+
+Outcome ScanOrder(const Here &here, const actions::PlannedScanOrder &plan, bool send) {
+    Outcome outcome;
+    outcome.Credits = plan.Credits;
+    outcome.Crystals = plan.Crystals;
+    outcome.Seconds = plan.Seconds;
+    outcome.Scanner = plan.Scanner;
+    return Conclude(plan, send, outcome, [&] { return client::SendCommand(here.App, plan.Command.Get()); });
+}
+
+}  // namespace
+
+Outcome Client::ScanSector(int q, int r, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *sector = SectorOf(here, q, r);
+        if (!sector) return NoSector(q, r);
+        return ScanOrder(here, actions::PlanScanSector(here.Player, here.System, sector), send);
+    });
+}
+
+Outcome Client::ScanSectorWith(int scanner, int q, int r, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, scanner);
+        if (!found) return NotFound("scanner", scanner);
+        Object *sector = SectorOf(here, q, r);
+        if (!sector) return NoSector(q, r);
+        return ScanOrder(here, actions::PlanScanSector(here.Player, here.System, sector, found), send);
+    });
+}
+
+Outcome Client::FinishScanNow(int scanner, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, scanner);
+        if (!found) return NotFound("scanner", scanner);
+        return ScanOrder(here, actions::PlanFinishScanNow(here.Player, here.System, found), send);
+    });
+}
+
+Outcome Client::ClaimResearch(int station, int slot, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, station);
+        if (!found) return NotFound("station", station);
+        actions::PlannedOrder plan = actions::PlanClaimResearch(here.Player, here.System, found, slot);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SetMinerProgram(int miner, const std::vector<std::pair<int, int>> &sectors, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, miner);
+        if (!found) return NotFound("ship", miner);
+        actions::PlannedOrder plan = actions::PlanSetMinerProgram(here.Player, here.System, found, sectors);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }
 

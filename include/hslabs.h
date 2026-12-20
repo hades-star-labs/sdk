@@ -44,6 +44,10 @@ typedef struct hslabs_outcome {
     int64_t target_star;    /**< a jump: the star it jumps to */
     char reason[512];       /**< why it was refused, in the game's words when it has them */
     char reason_id[128];    /**< the game's text id for the refusal (TID_...), or empty */
+    int credits;            /**< what it costs in credits */
+    int crystals;           /**< what it costs in crystals */
+    int seconds;            /**< a scan: how long it takes */
+    int scanner;            /**< a scan: the scanner's object id */
 } hslabs_outcome;
 
 /** How the trade dialog sorts the shipments offered (Load All and Load Similar follow its order). */
@@ -154,6 +158,23 @@ hslabs_result hslabs_activate_module(hslabs_client *client, int ship, int slot, 
 
 /** Jumps the ship through the gate it is docked at; follow and all: the jump dialog's toggles. */
 hslabs_result hslabs_jump(hslabs_client *client, int ship, int follow, int all, int send, hslabs_outcome *outcome);
+
+/** A Yellow Star's sectors, by the game's hex coordinates (q, r): scanned with the scanner the game finds beside the
+ * sector, as its own button does, or with a given scanner, as the scanner's explore button does; and a scan finished at
+ * once for crystals. The outcome gives the credits, seconds or crystals and the scanner. */
+hslabs_result hslabs_scan_sector(hslabs_client *client, int q, int r, int send, hslabs_outcome *outcome);
+hslabs_result hslabs_scan_sector_with(hslabs_client *client, int scanner, int q, int r, int send,
+                                      hslabs_outcome *outcome);
+hslabs_result hslabs_finish_scan_now(hslabs_client *client, int scanner, int send, hslabs_outcome *outcome);
+
+/** Collects what the player's research station has finished: every item when `slot` is -1 ("claim all"), or the item
+ * in `slot` ("view results"). */
+hslabs_result hslabs_claim_research(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome);
+
+/** Programs the player's Miner: `sectors` holds `count` sectors as q, r pairs (2 * count ints), in the order it clears
+ * them; exactly as many as the Miner can be given, each explored, none twice, not the star's own, none with Cerberus. */
+hslabs_result hslabs_set_miner_program(hslabs_client *client, int miner, const int *sectors, int count, int send,
+                                       hslabs_outcome *outcome);
 
 /** The trade dialog of a transport docked at a planet, moon or station. */
 hslabs_result hslabs_load_shipment(hslabs_client *client, int transport, int shipment, int send,

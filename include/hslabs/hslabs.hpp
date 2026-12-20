@@ -17,6 +17,8 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
+#include <utility>
 
 namespace hslabs {
 
@@ -39,6 +41,10 @@ struct Outcome {
     int Ships = 0;                        ///< a jump: how many ships jump
     bool VisitsTarget = false;            ///< a jump with follow: the program then visits the star jumped to
     int64_t TargetStar = 0;               ///< a jump: the star it jumps to
+    int Credits = 0;                      ///< what it costs in credits
+    int Crystals = 0;                     ///< what it costs in crystals
+    int Seconds = 0;                      ///< a scan: how long it takes
+    int Scanner = 0;                      ///< a scan: the scanner's object id
     std::string Reason;                   ///< why it was refused or failed, in the game's words when it has them
     std::optional<std::string> ReasonId;  ///< the game's text id for the refusal (TID_...), when it gives one
 
@@ -168,6 +174,20 @@ public:
     Outcome DepositTransferHydrogen(int station, bool send);
     /// Turns Quantum Transfer on or off at the player's own station.
     Outcome SetQuantumTransfer(int station, bool enabled, bool send);
+    /// Scans the sector at the game's hex coordinates (`q`, `r`) with the scanner the game finds for it, as the
+    /// sector's own button does. Refused when no idle scanner of the player's is beside it, or the credits are short.
+    Outcome ScanSector(int q, int r, bool send);
+    /// Scans the sector with the player's scanner (its object id), as the scanner's explore button does. Refused when
+    /// the scanner is busy, the sector explored, or the scanner not the one the game would reveal it with.
+    Outcome ScanSectorWith(int scanner, int q, int r, bool send);
+    /// Finishes at once, for crystals, the scan the player's scanner is making. Refused when the crystals are short.
+    Outcome FinishScanNow(int scanner, bool send);
+    /// Collects what the player's research station has finished: every item when `slot` is -1, as "claim all" does,
+    /// or the item in `slot`, as its "view results" does. Refused when nothing there is ready.
+    Outcome ClaimResearch(int station, int slot, bool send);
+    /// Programs the player's Miner: the sectors (q, r) in the order it clears them, exactly as many as it can be given,
+    /// each explored, none twice, not the star's own and not one with Cerberus, as the program screen takes them.
+    Outcome SetMinerProgram(int miner, const std::vector<std::pair<int, int>> &sectors, bool send);
     /// Swaps the places of two artifacts (their shipment ids) stored in the storage the player manages, as dragging
     /// one onto the other does.
     Outcome SwapStoredArtifacts(int storage, int artifact, int other, bool send);

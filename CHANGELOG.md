@@ -3,6 +3,13 @@
 The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versioned by its API
 ([semver](https://semver.org/)): the stable tier (`hslabs::`, `hslabs.h`) is covered, the unstable tier is not.
 
+## [Unreleased]
+
+### Added
+- Actions for scanning a Yellow Star's sectors and finishing a scan at once, collecting research, and programming a
+  Miner.
+- An action's outcome gives what it costs in credits and crystals, and a scan's time and scanner.
+
 ## [0.1.0] - 2026-12-21
 
 The first release, checked against game build 66253 (6.625).
