@@ -1,4 +1,5 @@
 #include <hslabs/unstable/client/client.hpp>
+#include <hslabs/unstable/events.hpp>
 
 #include <hslabs/unstable/callbacks_glue.hpp>
 #include <hslabs/common/dotnet_format.hpp>
@@ -165,6 +166,11 @@ void Leave(game::Object *app) {
 
 bool SendCommand(game::Object *app, game::Object *command) {
     static const game::MethodName SendClientCommand{names::ClientApplication, "SendClientCommand", 2};
+    // Orders are sent in the program's step, as the UI's input is handled, never from an event's listener.
+    if (events::Dispatching()) {
+        log::Line("LOCAL: an order was sent from an event's listener: not sent");
+        return false;
+    }
     return game::Run<bool>(SendClientCommand, app, command, false);
 }
 

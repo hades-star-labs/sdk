@@ -10,6 +10,7 @@
 #include <hslabs/unstable/actions/shipments.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
+#include <hslabs/unstable/events.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
 #include <hslabs/unstable/views/star_views.hpp>
@@ -59,6 +60,8 @@ void Restore(Client::Impl &impl) {
     names::ApplicationInstance.Write(nullptr, impl.PreviousApp.Get());
 }
 
+const char *const InListener = "actions are made in the program's step, not in an event's listener";
+
 // What every action starts from: the client's star and player now.
 struct Here {
     Object *App = nullptr, *System = nullptr, *Player = nullptr;
@@ -67,6 +70,7 @@ struct Here {
 // Runs a call with the client's star and player, turning anything thrown into Failed.
 template <typename Body>
 Outcome Act(const Client::Impl &impl, Body body) {
+    if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
     try {
         Here here;
         here.App = impl.App.Get();
@@ -321,6 +325,7 @@ Connection Client::State() const {
 }
 
 Outcome Client::VisitStar(int64_t star, bool send) {
+    if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
     try {
         Object *app = impl_->App.Get();
         if (!app) return Finish(Result::NoStar, "no client");
