@@ -18,3 +18,16 @@ jobs:
         run: tools/check-repo.sh
       - name: No secrets
         run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --verbose
+
+  build:
+    # The build image is an Android userland for arm64, so the job runs on an arm64 runner. No game files: the library,
+    # the tool and the examples are built, the reference is made, and the C header is checked as C.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: make build
+      - name: Reference
+        run: make docs
+      - name: C header
+        run: make check

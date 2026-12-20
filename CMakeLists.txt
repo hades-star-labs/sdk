@@ -1,0 +1,64 @@
+# The hslabs SDK. Builds for Android arm64 (bionic), where the game's library runs: in this repository's build image
+# (docker/build), or any toolchain for that target.
+#
+#   add_subdirectory(sdk) or FetchContent    then    target_link_libraries(app PRIVATE hslabs::sdk)
+#   find_package(hslabs) after an install    the same target
+cmake_minimum_required(VERSION 3.24)
+project(hslabs VERSION 0.1.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+option(HSLABS_TOOLS "Build hslabs-selfcheck" ${PROJECT_IS_TOP_LEVEL})
+option(HSLABS_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
+
+find_package(OpenSSL REQUIRED COMPONENTS Crypto)
+
+file(GLOB_RECURSE HSLABS_SOURCES CONFIGURE_DEPENDS src/*.cpp)
+add_library(hslabs_objects STATIC ${HSLABS_SOURCES} third_party/and64inlinehook/And64InlineHook.cpp)
+target_include_directories(hslabs_objects
+    PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>
+    PRIVATE third_party/and64inlinehook)
+target_link_libraries(hslabs_objects PUBLIC OpenSSL::Crypto ${CMAKE_DL_LIBS})
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(hslabs_objects PRIVATE -Wall -Wextra -Wno-unused-parameter)
+    # Third-party code builds as published, without the warnings.
+    set_source_files_properties(third_party/and64inlinehook/And64InlineHook.cpp PROPERTIES COMPILE_OPTIONS -w)
+endif()
+
+# A program takes every object: the game's library finds Android's log functions in the program (-rdynamic), and
+# nothing in the program names them.
+add_library(hslabs INTERFACE)
+target_link_libraries(hslabs INTERFACE "$<LINK_LIBRARY:WHOLE_ARCHIVE,hslabs_objects>")
+target_link_options(hslabs INTERFACE -rdynamic)
+add_library(hslabs::sdk ALIAS hslabs)
+set_target_properties(hslabs PROPERTIES EXPORT_NAME sdk)
+
+if(HSLABS_TOOLS)
+    add_executable(hslabs-selfcheck tools/selfcheck/hslabs_selfcheck.cpp)
+    target_link_libraries(hslabs-selfcheck PRIVATE hslabs::sdk)
+endif()
+
+if(HSLABS_EXAMPLES)
+    foreach(example link_device print_star move_ship)
+        add_executable(${example} examples/${example}.c)
+        set_target_properties(${example} PROPERTIES LINKER_LANGUAGE CXX)
+        target_link_libraries(${example} PRIVATE hslabs::sdk)
+        target_compile_options(${example} PRIVATE -Wall -Wextra -Wpedantic)
+    endforeach()
+endif()
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+install(TARGETS hslabs hslabs_objects EXPORT hslabsTargets)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(EXPORT hslabsTargets NAMESPACE hslabs:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/hslabs)
+file(WRITE ${PROJECT_BINARY_DIR}/hslabsConfig.cmake.in
+    "@PACKAGE_INIT@\ninclude(CMakeFindDependencyMacro)\nfind_dependency(OpenSSL COMPONENTS Crypto)\n"
+    "include(\"\${CMAKE_CURRENT_LIST_DIR}/hslabsTargets.cmake\")\n")
+configure_package_config_file(${PROJECT_BINARY_DIR}/hslabsConfig.cmake.in ${PROJECT_BINARY_DIR}/hslabsConfig.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/hslabs)
+write_basic_package_version_file(${PROJECT_BINARY_DIR}/hslabsConfigVersion.cmake COMPATIBILITY SameMinorVersion)
+install(FILES ${PROJECT_BINARY_DIR}/hslabsConfig.cmake ${PROJECT_BINARY_DIR}/hslabsConfigVersion.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/hslabs)

@@ -1,0 +1,18 @@
+# The reference, from the public headers' own comments: make docs, into build/docs.
+PROJECT_NAME           = "hslabs SDK"
+PROJECT_BRIEF          = "Play Hades' Star as its own client does: connect, read, and send what the UI sends"
+OUTPUT_DIRECTORY       = build/docs
+INPUT                  = include README.md docs/getting-started.md COMPATIBILITY.md
+EXCLUDE                = include/hslabs/unstable
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.hpp *.md
+USE_MDFILE_AS_MAINPAGE = README.md
+JAVADOC_AUTOBRIEF      = YES
+EXTRACT_ALL            = NO
+GENERATE_LATEX         = NO
+GENERATE_HTML          = YES
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_NO_PARAMDOC       = NO
+WARN_AS_ERROR          = FAIL_ON_WARNINGS

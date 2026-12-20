@@ -1,0 +1,24 @@
+// Game names several parts of the library share, and small reads on them.
+#pragma once
+
+#include <hslabs/unstable/game.hpp>
+
+namespace hslabs::names {
+
+extern const game::ClassName ClientApplication;
+extern const game::FieldName ApplicationInstance;  // ClientApplication.Instance
+extern const game::FieldName CurrentSolarSystem;   // ClientApplication.CurrentSolarSystem
+extern const game::FieldName LocalPlayer;          // ClientApplication.m_localPlayer
+extern const game::ClassName LogicSolarSystem;
+extern const game::FieldName SolarSystemId;  // LogicSolarSystem.SolarSystemID
+extern const game::ClassName LogicPlayer;
+extern const game::ClassName LogicHumanPlayer;
+extern const game::ClassName LogicCommand;
+extern const game::ClassName LogicCallbacks;
+extern const game::FieldName CallbacksInstance;  // LogicCallbacks.Instance
+
+int64_t PlayerId(game::Object *player);
+int64_t HomeSolarSystemId(game::Object *player);
+int CurrentSubtick(game::Object *system);
+
+}  // namespace hslabs::names

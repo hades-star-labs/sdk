@@ -1,0 +1,122 @@
+// The game's own client, headless: ClientApplication (client_lib) and Logic run with no screen. Making a client and
+// its account store, connecting and logging in as the game's standalone build does, linking a device from a code,
+// sending messages and commands, leaving, and the ticker that drives the client as the game's front end does each
+// frame. What a login may send is up to the program (callbacks_glue::GateSending).
+#pragma once
+
+#include <hslabs/client/callbacks.hpp>
+#include <hslabs/unstable/game.hpp>
+#include <hslabs/common/log.hpp>
+#include <hslabs/client/messages.hpp>
+#include <hslabs/client/outcomes.hpp>
+
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <functional>
+#include <optional>
+#include <string>
+
+namespace hslabs::client {
+
+using Clock = std::chrono::steady_clock;
+using Seconds = std::chrono::duration<double>;
+
+/// onServerConnectionLost's reason for a failed social login; the game's own codes are listed in Describe.
+inline constexpr int SocialLoginFailed = -3;
+
+/// ClientApplication.ConnectToGameServer, with this program's code in place of the game's two callbacks, which the
+/// client calls on its connection thread. One connection at a time: EndConnection drops them.
+void ConnectToGameServer(game::Object *app, std::function<void()> onSocialLoginFailed,
+                         std::function<void(int)> onConnected);
+void EndConnection();
+
+/// A login refusal no retry cures: an account the server does not know, a client version it will not take, a ban.
+bool IsRefusal(std::optional<int> reason);
+/// A reason connecting again would not help, or would take the account from whoever is playing it.
+bool IsFinal(std::optional<int> reason);
+/// Maintenance, as a login result or a disconnect reason (100 plus 7).
+bool IsMaintenance(std::optional<int> reason);
+/// Login result codes (LogicMessageLoginResult.ResultCodes), 100 plus a LogicMessageDisconnectForReason reason, and
+/// network failures, as the game's connection dialog reads them.
+std::string Describe(std::optional<int> reason);
+
+/// A client whose data tables and account files are in the folder `state`.
+game::Object *NewApp(const std::string &state);
+/// The account store of a folder (its login.info), and whether it holds an account.
+game::Object *NewAccounts(const std::string &folder);
+bool HasAccount(game::Object *accounts);
+/// The account's password as login.info holds it, for a program to keep out of what it records.
+std::string Password(game::Object *accounts);
+game::Object *NewMessage(const messages::MessageClass &type);
+/// ClientApplication.SendMessageToServer.
+void Send(game::Object *app, game::Object *message);
+/// ClientApplication.SendClientCommand: the client's own checks, then the command to the server.
+bool SendCommand(game::Object *app, game::Object *command);
+/// The login message for the store's account on a server (LoginFlow_NonSteamStandalone).
+game::Object *LoginRequest(game::Object *accounts, int serverIndex);
+/// Connects; `connected` sends the first message once the connection is up.
+void Connect(game::Object *app, Callbacks &callbacks, std::function<void(int)> connected);
+/// Connects, then logs in as the game's standalone build does once connected
+/// (LoginFlow_NonSteamStandalone.OnConnectionToServerSucceeded).
+void ConnectAndLogIn(game::Object *app, game::Object *accounts, Callbacks &callbacks);
+/// The game's goodbye when it closes itself after inactivity (Game.UpdateInactivityTimer), then the connection
+/// thread's end. The game never says goodbye once the server has ended the login (Game.OnLostConnection sets
+/// m_connectionLost), so callers skip Leave when the callbacks hold a LostReason.
+void ShutDown(game::Object *app);
+void Leave(game::Object *app);
+/// Writes <state>/login.info from a Link Device code the game shows on the account, linking from a spare account kept
+/// in <state>/spare. Gives up when `stop` is set. Returns 0 once linked.
+int Link(const std::string &state, const std::string &code, Callbacks &callbacks, const std::atomic<bool> &stop);
+
+/// The client's account store, its platform setting and the game's value for Android, which the client runs as.
+extern const game::FieldName CurrentAccountProvider;
+extern const game::FieldName AppPlatform;
+extern const game::MethodName PlatformAndroid;
+extern const game::MethodName Update;
+
+inline constexpr Seconds StallLimit = std::chrono::seconds(5);
+
+/// Calls ClientApplication.Update as the game's front end does each frame, with the seconds since the last call. Each
+/// call handles at most one message from the server, ticks the star up to the server's latest checkpoint and sends the
+/// checksum the server asks for each turn. After each, `afterUpdate` (a program's own work on the client's thread),
+/// then the commands' outcomes (outcomes::Check).
+class Ticker {
+public:
+    /// A ticker for the client `app`, calling `afterUpdate` after each update.
+    explicit Ticker(game::Object *app, std::function<void(game::Object *app)> afterUpdate = {})
+        : app_(app), afterUpdate_(std::move(afterUpdate)) {}
+
+    /// The time since the ticker was made.
+    Seconds Elapsed() const { return Clock::now() - start_; }
+
+    /// One frame: the update, then `afterUpdate` and the outcomes.
+    void Step() {
+        auto now = Clock::now();
+        Seconds gap = now - last_;
+        if (stepped_ && gap > StallLimit) {
+            char text[64];
+            std::snprintf(text, sizeof text, "%.1f", gap.count());
+            log::Line(std::string("LOCAL: the client stalled for ") + text + " s");
+        }
+        last_ = now;
+        stepped_ = true;
+        try {
+            game::Invoke([&] { Update.As<void>()[app_]((float)gap.count()); });
+            if (afterUpdate_) afterUpdate_(app_.Get());
+            outcomes::Check();
+        } catch (const std::exception &error) {
+            if (++errors_ <= 20) log::Line(std::string("error in the client's update: ") + error.what());
+        }
+    }
+
+private:
+    game::Ref app_;
+    std::function<void(game::Object *)> afterUpdate_;
+    Clock::time_point start_ = Clock::now();
+    Clock::time_point last_ = start_;
+    bool stepped_ = false;
+    int errors_ = 0;
+};
+
+}  // namespace hslabs::client
