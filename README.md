@@ -11,14 +11,17 @@ game build 66253 (`COMPATIBILITY.md`).
 
 - **Plays as the game's own client does.** The SDK runs the game's own client code from your copy of the game: it
   connects, logs in and keeps each star in step with the server exactly as the game does.
-- **Actions**: one for each button that sends something: move a ship, jump, activate a module, load and unload
-  shipments and artifacts. Each runs the game's own checks first, so you can try an order without sending it and see
-  the game's reason when it would be refused.
-- **Views**: plain snapshots of the star, its ships, their modules and cargo, and the player, with whether each
-  module's button can be pressed now.
+- **Actions**: one for each button that sends something: move ships and set their routes, jump, activate modules and
+  link Chain Rays, refit ships, program Miners, scan sectors, load and unload shipments and artifacts, buy, upgrade
+  and finish buildings, repair ships, manage research and warp lanes. Each runs the game's own checks first, so you
+  can try an order without sending it, see what it would cost, and see the game's reason when it would be refused.
+  Each is checked against the game's own UI code, which sends the same order (`docs/actions.md`).
+- **Views**: plain snapshots of the star, its ships, their modules, cargo and Miner programs, its sectors, and the
+  player, with whether each module's button can be pressed now.
 - **A send gate** to narrow what a program may send, and a log you can take over.
 - **An unstable tier**, opt-in, for programs that record, replay or predict: events raised from inside the game's
-  logic (ships arriving and leaving, orders run or skipped), every message's bytes, and the game's runtime itself.
+  logic (ships arriving and leaving, orders run or skipped), every message's bytes, a forecast (a copy of a star given
+  orders and played on, never reaching the server), and the game's runtime itself.
 
 ```cpp
 #include <hslabs/hslabs.hpp>
@@ -44,7 +47,7 @@ else std::cout << "the game says no: " << plan.Reason << "\n";
 | [Using the C API](docs/c-guide.md) | the same in C, and notes for bindings in other languages |
 | [Actions](docs/actions.md) | every action and the button it matches |
 | [Views](docs/views.md) | what the views hold |
-| [The unstable tier](docs/unstable.md) | events, message taps and the runtime |
+| [The unstable tier](docs/unstable.md) | events, message taps, forecasts and the runtime |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and what they mean |
 
 `make docs` builds the reference for every type and function into `build/docs`, with these guides.
@@ -52,7 +55,8 @@ else std::cout << "the game says no: " << plan.Reason << "\n";
 ## Building
 
 Everything builds and runs in Docker on an arm64 host; nothing runs on the host itself. `examples/` holds small
-programs: in C, link an account, print the star and move a ship; in C++, sum up the star.
+programs: in C, link an account, print the star and move a ship; in C++, sum up the star, and plan the upkeep of
+your star (repairs and building upgrades, with their costs) without sending anything.
 
 ```
 make build                      the library, hslabs-selfcheck and the examples, into build/

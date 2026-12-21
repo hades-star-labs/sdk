@@ -123,7 +123,9 @@ if (plan.Status == hslabs::Result::Refused) {
 ```
 
 An outcome converts to true when it is Planned or Sent. Actions never throw; an error inside the library comes back as
-`Result::Failed` with its reason. [Actions](actions.md) lists every action and the button it matches.
+`Result::Failed` with its reason. An outcome also says what the order costs, in the currency it costs:
+`HydrogenFP3`, `Credits` or `Crystals`. [Actions](actions.md) lists every action and the button it matches;
+`examples/plan_upkeep.cpp` plans repairs and building upgrades and prints their costs.
 
 After sending, keep stepping: the order runs when the server schedules it, and the next view shows the result.
 

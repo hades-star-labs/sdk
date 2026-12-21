@@ -74,6 +74,27 @@ gate let them through. `OnMessage` returns the listener it replaced.
 
 The bytes are in the game build's own format: decode them with the game's own message classes, through the runtime.
 
+## Forecasts
+
+`<hslabs/unstable/forecast.hpp>` plays a star on ahead of the server: a copy of the star, given orders as the server
+would take them, ticked by the game's own logic. Nothing that runs on a copy reaches the client's star or the server.
+
+```cpp
+#include <hslabs/unstable/forecast.hpp>
+
+namespace forecast = hslabs::unstable::forecast;
+
+game::Handle copy(forecast::Copy(system));               // the star now, with its server-only fields
+auto plan = actions::PlanUpgradeBuilding(player, copy.Get(), building);
+if (plan) forecast::Schedule(copy.Get(), player, plan.Command.Get());   // none when taken, else the game's text id
+forecast::Tick(copy.Get(), 20 * 60);                      // a minute of the star's clock
+// read the copy with the views, as the star itself
+```
+
+The actions plan on a copy as on the star. A copy holds the star, not the player: the player's credits, hydrogen and
+crystals stay as they are now, since on the client only the server spends them, and the orders sent and not yet run
+by the server are not in the copy.
+
 ## The runtime
 
 `<hslabs/unstable/game.hpp>` is the SDK's access to the game's runtime: classes, methods and fields by name (through

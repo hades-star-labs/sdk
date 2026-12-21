@@ -74,6 +74,8 @@ One login per account: when the SDK logs in, the game on your phone is logged ou
 
 logs in, waits for your star, prints its ships and objects, and leaves. `build/star_summary` does the same in C++ and
 lists your ships with their modules that are ready. `build/move_ship` plans a move and, with `--send`, sends it.
+`build/plan_upkeep` plans repairing your damaged ships and upgrading your buildings, and prints what each would cost
+or why the game refuses it, sending nothing.
 
 ## Where next
 

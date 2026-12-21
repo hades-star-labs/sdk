@@ -15,6 +15,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - An action's outcome gives what it costs in credits and crystals, and a scan's time and scanner.
 - Actions for unlinking a warp lane and relinking all that have lapsed, upgrading a building, finishing a building's
   work at once and cancelling its construction, and repairing a ship at once.
+- An example that plans repairs and building upgrades and prints their costs, sending nothing; the README and
+  guides list the actions, views and forecasts as they now are.
 - A forecast in the unstable tier: a copy of a star, given orders as the server would take them and played on by
   its own logic, without reaching the server.
 - Actions for buying a building, a warp lane hub's pair included, and linking a Chain Ray to another ship's weapon
