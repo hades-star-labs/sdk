@@ -8,6 +8,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ### Added
 - Actions for scanning a Yellow Star's sectors and finishing a scan at once, collecting research, and programming a
   Miner.
+- Actions for linking warp lane hubs and refitting a ship from a saved design, and the designs offered for a ship.
 - An action's outcome gives what it costs in credits and crystals, and a scan's time and scanner.
 
 ## [0.1.0] - 2026-12-21

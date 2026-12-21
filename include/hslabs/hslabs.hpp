@@ -188,6 +188,15 @@ public:
     /// Programs the player's Miner: the sectors (q, r) in the order it clears them, exactly as many as it can be given,
     /// each explored, none twice, not the star's own and not one with Cerberus, as the program screen takes them.
     Outcome SetMinerProgram(int miner, const std::vector<std::pair<int, int>> &sectors, bool send);
+    /// Links the player's warp lane hub to another of the player's hubs, as the hub's link button does; the outcome
+    /// gives the hydrogen it costs. Refused as the game refuses, and when the hydrogen is short.
+    Outcome LinkWarpLanes(int hub, int other, bool send);
+    /// The player's saved designs the replace loadout list offers for the ship: their indexes in the player's design
+    /// library.
+    std::vector<int> DesignsForShip(int ship);
+    /// Refits the player's ship from one of the designs DesignsForShip gives, as picking it in the replace loadout
+    /// list does. Refused where the game offers no refit, and by the game's checks.
+    Outcome RefitFromDesign(int ship, int design, bool send);
     /// Swaps the places of two artifacts (their shipment ids) stored in the storage the player manages, as dragging
     /// one onto the other does.
     Outcome SwapStoredArtifacts(int storage, int artifact, int other, bool send);

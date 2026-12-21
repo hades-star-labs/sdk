@@ -5,12 +5,14 @@
 
 #include <hslabs/unstable/actions/artifact_storage.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
+#include <hslabs/unstable/actions/lane_link.hpp>
 #include <hslabs/unstable/actions/module.hpp>
 #include <hslabs/unstable/actions/miner_program.hpp>
 #include <hslabs/unstable/actions/move.hpp>
 #include <hslabs/unstable/actions/research.hpp>
 #include <hslabs/unstable/actions/scan.hpp>
 #include <hslabs/unstable/actions/shipments.hpp>
+#include <hslabs/unstable/actions/ship_design.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/events.hpp>
@@ -495,6 +497,36 @@ Outcome Client::SetMinerProgram(int miner, const std::vector<std::pair<int, int>
         Object *found = ShipOf(here, miner);
         if (!found) return NotFound("ship", miner);
         actions::PlannedOrder plan = actions::PlanSetMinerProgram(here.Player, here.System, found, sectors);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::LinkWarpLanes(int hub, int other, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *from = ObjectOf(here, hub);
+        if (!from) return NotFound("hub", hub);
+        Object *to = ObjectOf(here, other);
+        if (!to) return NotFound("hub", other);
+        actions::PlannedOrder plan = actions::PlanLinkWarpLanes(here.Player, here.System, from, to);
+        return Conclude(plan, send, Costing(plan.HydrogenFP3),
+                        [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+std::vector<int> Client::DesignsForShip(int ship) {
+    std::vector<int> designs;
+    Act(*impl_, [&](const Here &here) {
+        if (Object *found = ShipOf(here, ship)) designs = actions::DesignsForShip(here.Player, found);
+        return Outcome{};
+    });
+    return designs;
+}
+
+Outcome Client::RefitFromDesign(int ship, int design, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanRefitFromDesign(here.Player, here.System, found, design);
         return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }

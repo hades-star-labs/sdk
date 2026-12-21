@@ -1,5 +1,5 @@
 // An order an action plans, as the UI would send it, or why it would send none: what the actions with no more to say
-// than that share (the research station's collect, a Miner's program).
+// than that share (the research station's collect, a Miner's program, a warp lane's link, a ship's refit).
 #pragma once
 
 #include <hslabs/unstable/tier.hpp>
@@ -14,6 +14,7 @@ namespace hslabs::unstable::actions {
 /// The order the UI would send, or why it would send none.
 struct PlannedOrder {
     game::Handle Command;                 ///< the game's command; empty when refused
+    int HydrogenFP3 = 0;                  ///< what it costs, in thousandths of hydrogen, when it costs any
     std::string Refusal;                  ///< why there is no order, in the game's words when it has them
     std::optional<std::string> ReasonId;  ///< the game's text id for the refusal (TID_...), when it gives one
 

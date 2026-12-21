@@ -102,6 +102,21 @@ hslabs_result hslabs_set_miner_program(hslabs_client *handle, int miner, const i
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.SetMinerProgram(miner, program, send); });
 }
 
+hslabs_result hslabs_link_warp_lanes(hslabs_client *handle, int hub, int other, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.LinkWarpLanes(hub, other, send); });
+}
+
+int hslabs_designs_for_ship(hslabs_client *handle, int ship, int *designs, int capacity) {
+    if (!handle) return -1;
+    std::vector<int> found = handle->Self->DesignsForShip(ship);
+    for (int i = 0; designs && i < capacity && i < (int)found.size(); i++) designs[i] = found[i];
+    return (int)found.size();
+}
+
+hslabs_result hslabs_refit_from_design(hslabs_client *handle, int ship, int design, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RefitFromDesign(ship, design, send); });
+}
+
 hslabs_result hslabs_load_shipment(hslabs_client *handle, int transport, int shipment, int send,
                                    hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.LoadShipment(transport, shipment, send); });

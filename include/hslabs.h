@@ -176,6 +176,16 @@ hslabs_result hslabs_claim_research(hslabs_client *client, int station, int slot
 hslabs_result hslabs_set_miner_program(hslabs_client *client, int miner, const int *sectors, int count, int send,
                                        hslabs_outcome *outcome);
 
+/** Links the player's warp lane hub to another of the player's hubs; the outcome gives the hydrogen it costs. */
+hslabs_result hslabs_link_warp_lanes(hslabs_client *client, int hub, int other, int send, hslabs_outcome *outcome);
+
+/** The player's saved designs the replace loadout list offers for the ship, as indexes in the player's design library:
+ * up to `capacity` of them written to `designs`. Returns how many there are, or -1 with no client. */
+int hslabs_designs_for_ship(hslabs_client *client, int ship, int *designs, int capacity);
+
+/** Refits the player's ship from one of the designs hslabs_designs_for_ship gives. */
+hslabs_result hslabs_refit_from_design(hslabs_client *client, int ship, int design, int send, hslabs_outcome *outcome);
+
 /** The trade dialog of a transport docked at a planet, moon or station. */
 hslabs_result hslabs_load_shipment(hslabs_client *client, int transport, int shipment, int send,
                                    hslabs_outcome *outcome);

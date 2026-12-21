@@ -86,6 +86,18 @@ When the credits or crystals are short, the game offers to sell some; the action
 A Miner's program has exactly as many sectors as the Miner can be given: the game shows the program button only then.
 It takes no sector twice, not the star's own, none with Cerberus and none unexplored.
 
+## Warp lanes and refits
+
+| Action | In the game | Arguments |
+|---|---|---|
+| `LinkWarpLanes` | a hub's link button, then the other hub picked | your hub; the other hub |
+| `DesignsForShip` | the designs the replace loadout list offers for the ship (sends nothing) | the ship |
+| `RefitFromDesign` | the replace loadout list: a saved design picked | the ship; the design, as `DesignsForShip` gives it |
+
+A link needs two hubs of yours, neither one active, and the hydrogen it costs, which the outcome gives. Where the
+hydrogen is short the game offers to sell some; the action refuses instead. A refit is offered only where the game
+allows one: your own ship in your own Yellow Star, not about to jump.
+
 ## What is not here
 
 Only buttons that send something to the server are actions. What happens only on the screen, such as zooming,
