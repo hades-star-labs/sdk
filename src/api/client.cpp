@@ -522,6 +522,17 @@ std::vector<int> Client::DesignsForShip(int ship) {
     return designs;
 }
 
+int Client::QuantumStarJumpCost(int ship, int redStarLevel) {
+    int cost = -1;
+    Act(*impl_, [&](const Here &here) {
+        if (Object *found = ShipOf(here, ship)) {
+            cost = actions::QuantumStarJumpCost(objects::DataIndex(objects::ShipData(found)), redStarLevel);
+        }
+        return Outcome{};
+    });
+    return cost;
+}
+
 Outcome Client::RefitFromDesign(int ship, int design, bool send) {
     return Act(*impl_, [&](const Here &here) {
         Object *found = ShipOf(here, ship);

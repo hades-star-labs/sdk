@@ -197,6 +197,9 @@ public:
     /// Refits the player's ship from one of the designs DesignsForShip gives, as picking it in the replace loadout
     /// list does. Refused where the game offers no refit, and by the game's checks.
     Outcome RefitFromDesign(int ship, int design, bool send);
+    /// What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red
+    /// Star level (1 + their highest Red Star), as the game reckons it; -1 for no such ship.
+    int QuantumStarJumpCost(int ship, int redStarLevel);
     /// Swaps the places of two artifacts (their shipment ids) stored in the storage the player manages, as dragging
     /// one onto the other does.
     Outcome SwapStoredArtifacts(int storage, int artifact, int other, bool send);

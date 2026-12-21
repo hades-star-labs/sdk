@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace hslabs::views {
@@ -59,6 +60,28 @@ struct WaypointView {
     Point Position;     ///< where it is
 };
 
+/// A sector of the star's hex grid, by the game's axial coordinates.
+struct SectorView {
+    int Q = 0;                ///< its column (LogicSector.q)
+    int R = 0;                ///< its row (LogicSector.r)
+    Point Center;             ///< its middle
+    bool Explored = false;    ///< the player has revealed it (IsVisibleByPlayer)
+    bool Cerberus = false;    ///< Cerberus holds it (HasCerberus)
+    int ScannedBy = -1;       ///< the player's scanner revealing it now, or -1
+    int ScanSecondsLeft = 0;  ///< when one is: the seconds until it is revealed
+};
+
+/// What a Miner is doing (its LogicMiningComponent).
+struct MinerView {
+    bool Mining = false;                              ///< mining a field now
+    std::optional<std::pair<int, int>> MiningSector;  ///< the sector it mines in, when mining
+    int TargetField = -1;                             ///< the asteroid field it last made for, or -1
+    int HydrogenFP3 = 0;                              ///< hydrogen aboard, in thousandths
+    int CapacityFP3 = 0;                              ///< its hold, in thousandths
+    std::vector<std::pair<int, int>> Program;         ///< the sectors of its program, in order
+    int ProgramLength = 0;                            ///< how many sectors a program of it takes
+};
+
 /// A ship of the star.
 struct ShipView {
     int Id = 0;                       ///< its object id in the star, as the actions take it
@@ -75,6 +98,7 @@ struct ShipView {
     std::vector<WaypointView> Route;  ///< with the orders in flight, as the move helper predicts it
     std::vector<ShipmentView> Cargo;  ///< m_lstCarriedJobs
     std::vector<ModuleView> Modules;  ///< its modules, by slot
+    std::optional<MinerView> Miner;   ///< for a Miner: what it is doing
 };
 
 /// A planet, moon, station, building or other object of the star that is not a ship.
@@ -96,6 +120,7 @@ struct StarView {
     int Subtick = 0;                  ///< the star's clock when read (m_currentSubtick)
     std::vector<ShipView> Ships;      ///< its ships, every player's
     std::vector<ObjectView> Objects;  ///< everything else in it
+    std::vector<SectorView> Sectors;  ///< its hex grid's sectors, as the player knows them
 };
 
 /// The player logged in.

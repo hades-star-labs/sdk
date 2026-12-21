@@ -166,4 +166,21 @@ JumpResult Jump(Object *app, Object *player, Object *ship, const JumpOptions &op
     return result;
 }
 
+int QuantumStarJumpCost(int shipDataIndex, int redStarLevel) {
+    static const game::ClassName DataTables{"Logic", "Logic", "LogicDataTables"};
+    static const game::MethodName RegularRedStarGenData{DataTables, "GetRegularRedStarGenData", 0};
+    static const game::ClassName GenData{"Logic", "Logic", "LogicSolarSystemGenData"};
+    // Declared on LogicData, which the gen data extends.
+    static const game::ClassName LogicData{"Logic", "Logic", "LogicData"};
+    static const game::MethodName NumLevels{LogicData, "get_NumLevels", 0};
+    static const game::FieldName CostsT{GenData, "QSJumpCosts_T"};
+    static const game::FieldName CostsM{GenData, "QSJumpCosts_M"};
+    static const game::FieldName CostsB{GenData, "QSJumpCosts_B"};
+    Object *gen = game::Run<Object *>(RegularRedStarGenData, Tables());
+    int levels = game::Run<int>(NumLevels, gen);
+    int level = redStarLevel < 1 ? 1 : redStarLevel > levels ? levels - 1 : redStarLevel;
+    const game::FieldName &costs = shipDataIndex == 0 ? CostsT : shipDataIndex == 1 ? CostsM : CostsB;
+    return ListAt(costs.Read<game::List<int> *>(gen), level, "Quantum Star jump costs");
+}
+
 }  // namespace hslabs::unstable::actions

@@ -5,14 +5,14 @@ to another thread, compare it with a later one. Reading a view sends nothing.
 
 | Read with | View | Holds |
 |---|---|---|
-| `ReadStar` / `hslabs_read_star` | `StarView` | the star's id, type, owner and tick, its ships and its other objects |
+| `ReadStar` / `hslabs_read_star` | `StarView` | the star's id, type, owner and tick, its ships, its other objects and its sectors |
 | `ReadPlayer` / `hslabs_read_player` | `PlayerView` | the player's id, own star, credits and hydrogen |
 
 Both return none (C: `HSLABS_NO_STAR`) when the client is not in a star.
 
 ## The star
 
-`StarView` has `Ships` and `Objects`, each with the id the actions take.
+`StarView` has `Ships` and `Objects`, each with the id the actions take, and `Sectors`.
 
 **A ship** (`ShipView`) says whose it is (`Owner`), what it is (`Type`, such as "Transport", and `Level`), where it is,
 its hull (`HP` of `MaxHP`), where it is docked (`DockedAt`, -1 for none), and whether it is travelling or waiting to
@@ -22,11 +22,18 @@ depart. It also lists:
   predicts them;
 - `Cargo`: the shipments and artifacts aboard;
 - `Modules`: each fitted module, by slot, with its level, cooldown and, for your own ships, whether its button can be
-  pressed now and why not.
+  pressed now and why not;
+- `Miner`, for a Miner: whether it is mining and in which sector, the asteroid field it last made for, the hydrogen
+  aboard against its hold, and its program: the sectors in order, and how many a program of it takes
+  (C: `hslabs_star_ship_miner`, `hslabs_star_ship_program`).
 
 **An object** (`ObjectView`) is a planet, moon, station, gate or other building. It has its owner, its game class (such
 as "LogicPlanet") and data type, its position, the `Shipments` offered there and, for a building that stores artifacts,
 its `Storage`.
+
+**A sector** (`SectorView`) is one hex of the star's grid, by the game's axial coordinates (`Q`, `R`), the ones the
+scan and Miner actions take. It gives its middle (`Center`), whether you have explored it, whether Cerberus holds it,
+and, while one of your scanners reveals it, that scanner (`ScannedBy`) and the seconds left (C: `hslabs_star_sector`).
 
 **A shipment** (`ShipmentView`) gives its shipment id, where it is bound (`Destination`), what it pays (`Reward`), the
 hold it takes (`Slots`), and for an artifact its level.

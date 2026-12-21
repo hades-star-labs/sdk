@@ -198,6 +198,52 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     star->subtick = view->Star.Subtick;
     star->ship_count = int(view->Star.Ships.size());
     star->object_count = int(view->Star.Objects.size());
+    star->sector_count = int(view->Star.Sectors.size());
+}
+
+int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out) {
+    if (!view || !out || !InRange(view->Star.Sectors, sector)) return -1;
+    const views::SectorView &from = view->Star.Sectors[sector];
+    *out = hslabs_sector{from.Q,
+                         from.R,
+                         int(from.Center.X),
+                         int(from.Center.Y),
+                         from.Explored ? 1 : 0,
+                         from.Cerberus ? 1 : 0,
+                         from.ScannedBy,
+                         from.ScanSecondsLeft};
+    return 0;
+}
+
+int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out) {
+    if (!view || !out || !InRange(view->Star.Ships, ship) || !view->Star.Ships[ship].Miner) return -1;
+    const views::MinerView &from = *view->Star.Ships[ship].Miner;
+    *out = hslabs_miner{};
+    out->mining = from.Mining ? 1 : 0;
+    if (from.MiningSector) {
+        out->mining_q = from.MiningSector->first;
+        out->mining_r = from.MiningSector->second;
+    }
+    out->target_field = from.TargetField;
+    out->hydrogen_fp3 = from.HydrogenFP3;
+    out->capacity_fp3 = from.CapacityFP3;
+    out->program_count = int(from.Program.size());
+    out->program_length = from.ProgramLength;
+    return 0;
+}
+
+int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, int *q, int *r) {
+    if (!view || !q || !r || !InRange(view->Star.Ships, ship) || !view->Star.Ships[ship].Miner ||
+        !InRange(view->Star.Ships[ship].Miner->Program, index)) {
+        return -1;
+    }
+    *q = view->Star.Ships[ship].Miner->Program[index].first;
+    *r = view->Star.Ships[ship].Miner->Program[index].second;
+    return 0;
+}
+
+int hslabs_quantum_star_jump_cost(hslabs_client *handle, int ship, int red_star_level) {
+    return handle ? handle->Self->QuantumStarJumpCost(ship, red_star_level) : -1;
 }
 
 int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
@@ -219,6 +265,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->waypoint_count = int(from.Route.size());
     out->cargo_count = int(from.Cargo.size());
     out->module_count = int(from.Modules.size());
+    out->miner = from.Miner ? 1 : 0;
     return 0;
 }
 

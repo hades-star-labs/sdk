@@ -9,6 +9,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - Actions for scanning a Yellow Star's sectors and finishing a scan at once, collecting research, and programming a
   Miner.
 - Actions for linking warp lane hubs and refitting a ship from a saved design, and the designs offered for a ship.
+- The star view gives the star's sectors, explored, held by Cerberus or being scanned, and each Miner's work, hold and
+  program.
+- What a jump to the corporation's Quantum Star costs a ship, for a player of a given Red Star level.
 - An action's outcome gives what it costs in credits and crystals, and a scan's time and scanner.
 
 ## [0.1.0] - 2026-12-21

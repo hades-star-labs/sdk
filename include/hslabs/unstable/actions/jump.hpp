@@ -45,6 +45,12 @@ struct PlannedJump {
 /// centre, and a corporation flagship's jump away from a star.
 PlannedJump PlanJump(game::Object *player, game::Object *ship, const JumpOptions &options = {});
 
+/// What a jump to the corporation's Quantum Star costs a ship, in whole hydrogen, for a player of the given Red Star
+/// level (LogicPlayerInfo.RSLevel: 1 + their highest Red Star), as LogicCommandActivateStargate
+/// .GetCorpStarJumpCostForShip reckons it: the level kept within 1 and the table's levels less 1, then the Red Star
+/// table's QSJumpCosts_T, _M or _B by the ship's data index (0, 1, other) at that index.
+int QuantumStarJumpCost(int shipDataIndex, int redStarLevel);
+
 /// A jump planned and, when the game's checks took it, sent.
 struct JumpResult {
     PlannedJump Plan;   ///< the order as planned, or why there is none

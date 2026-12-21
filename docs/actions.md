@@ -98,6 +98,12 @@ A link needs two hubs of yours, neither one active, and the hydrogen it costs, w
 hydrogen is short the game offers to sell some; the action refuses instead. A refit is offered only where the game
 allows one: your own ship in your own Yellow Star, not about to jump.
 
+## Costs
+
+`QuantumStarJumpCost` (C: `hslabs_quantum_star_jump_cost`) gives what a jump to the corporation's Quantum Star costs
+a ship, in whole hydrogen, for a player of a given Red Star level (1 + their highest Red Star), as the game reckons it.
+It sends nothing; a jump you make gives its own cost in its outcome.
+
 ## What is not here
 
 Only buttons that send something to the server are actions. What happens only on the screen, such as zooming,

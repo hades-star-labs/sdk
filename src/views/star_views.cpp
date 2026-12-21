@@ -28,6 +28,80 @@ const game::FieldName StoredArtifacts{ArtifactStorage, "m_lstStoredArtifacts"};
 const game::ClassName StoredArtifact{ArtifactStorage, "StoredArtifact"};
 const game::FieldName StoredItem{StoredArtifact, "TransportItem"};
 const game::FieldName PickupDisabled{StoredArtifact, "DisablePickup"};
+const game::FieldName HexGrid{names::LogicSolarSystem, "HexGrid"};
+const game::ClassName HexGridMap{"Logic", "Logic", "LogicHexGridMap"};
+const game::FieldName GridSectors{HexGridMap, "Sectors"};
+const game::ClassName Sector{"Logic", "Logic", "LogicSector"};
+const game::FieldName SectorQ{Sector, "q"};
+const game::FieldName SectorR{Sector, "r"};
+const game::MethodName CenterPosition{Sector, "GetCenterPosition", 1};
+const game::MethodName HasCerberus{Sector, "HasCerberus", 0};
+const game::MethodName IsVisibleByPlayer{Sector, "IsVisibleByPlayer", 1};
+const game::ClassName ScannerComponent{"Logic", "Logic", "LogicSectorScannerComponent"};
+const game::FieldName ScanningQ{ScannerComponent, "m_sectorQ"};
+const game::FieldName ScanningR{ScannerComponent, "m_sectorR"};
+const game::FieldName TicksForScout{ScannerComponent, "m_ticksRemainingForScout"};
+const game::FieldName MiningSector{LogicMiningComponent, "m_miningSector"};
+const game::FieldName LastAsteroidFieldId{LogicMiningComponent, "m_lastAsteroidFieldId"};
+const game::FieldName CarriedHydrogenFP3{LogicMiningComponent, "CarriedHydrogenFP3"};
+const game::FieldName AllowedMiningSectors{LogicMiningComponent, "AllowedMiningSectors"};
+const game::MethodName GetIsMining{LogicMiningComponent, "get_IsMining", 0};
+const game::MethodName HydrogenCapacityFP3{LogicMiningComponent, "GetTotalHydroCapacityFP3", 0};
+const game::MethodName MaxMiningSectors{LogicMiningComponent, "GetMaxMiningSectorsToClear", 0};
+const game::ClassName LogicTime{"Logic", "Logic", "LogicTime"};
+const game::FieldName TicksPerSecond{LogicTime, "TicksPerSecond"};
+
+Point PointOf(Vector2 position);
+
+std::optional<MinerView> ReadMiner(Object *ship) {
+    Object *mining = Component(ship, LogicMiningComponent);
+    if (!mining) return std::nullopt;
+    MinerView view;
+    view.Mining = game::Run<bool>(GetIsMining, mining);
+    if (Object *sector = view.Mining ? MiningSector.Read<Object *>(mining) : nullptr) {
+        view.MiningSector = std::pair{SectorQ.Read<int>(sector), SectorR.Read<int>(sector)};
+    }
+    view.TargetField = LastAsteroidFieldId.Read<int>(mining);
+    view.HydrogenFP3 = CarriedHydrogenFP3.Read<int>(mining);
+    view.CapacityFP3 = game::Run<int>(HydrogenCapacityFP3, mining);
+    auto *program = AllowedMiningSectors.Read<game::List<int> *>(mining);
+    for (int i = 0; program && i + 1 < program->size; i += 2) {
+        view.Program.emplace_back(program->items->m_Items[i], program->items->m_Items[i + 1]);
+    }
+    view.ProgramLength = game::Run<int>(MaxMiningSectors, mining);
+    return view;
+}
+
+std::vector<SectorView> ReadSectors(Object *system, Object *player) {
+    std::vector<SectorView> sectors;
+    Object *grid = HexGrid.Read<Object *>(system);
+    auto *list = grid ? GridSectors.Read<game::List<Object *> *>(grid) : nullptr;
+    if (!list) return sectors;
+    int64_t playerId = player ? names::PlayerId(player) : 0;
+    for (const auto &stored : ListItems(list, "sectors")) {
+        Object *sector = stored.Get();
+        if (!sector) continue;
+        SectorView view;
+        view.Q = SectorQ.Read<int>(sector);
+        view.R = SectorR.Read<int>(sector);
+        view.Center = PointOf(game::Run<Vector2>(CenterPosition, sector, grid));
+        view.Explored = player && game::Run<bool>(IsVisibleByPlayer, sector, playerId);
+        view.Cerberus = game::Run<bool>(HasCerberus, sector);
+        sectors.push_back(view);
+    }
+    // The player's scanners at work, each on the sector it reveals.
+    for (const game::Ref &item : StaticObjects(system)) {
+        Object *scanning = Component(item.Get(), ScannerComponent);
+        if (!scanning || Owner(item.Get()) != playerId || TicksForScout.Read<int>(scanning) < 0) continue;
+        for (SectorView &view : sectors) {
+            if (view.Q == ScanningQ.Read<int>(scanning) && view.R == ScanningR.Read<int>(scanning)) {
+                view.ScannedBy = ObjectId(item.Get());
+                view.ScanSecondsLeft = TicksForScout.Read<int>(scanning) / TicksPerSecond.Read<int>(nullptr);
+            }
+        }
+    }
+    return sectors;
+}
 
 Point PointOf(Vector2 position) { return {position.x, position.y}; }
 
@@ -70,6 +144,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
         }
     }
     view.Cargo = ReadShipments(CarriedJobs(ship));
+    view.Miner = ReadMiner(ship);
     bool own = player && view.Owner == names::PlayerId(player);
     int slot = 0;
     for (const game::Ref &ref : SlotModules(ship)) {
@@ -127,6 +202,7 @@ StarView ReadStar(Object *system, Object *player) {
         star.Ships.push_back(ReadShipObject(ship.Get(), player));
     }
     for (const game::Ref &item : StaticObjects(system)) star.Objects.push_back(ReadObject(item.Get()));
+    star.Sectors = ReadSectors(system, player);
     return star;
 }
 

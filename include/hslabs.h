@@ -223,7 +223,32 @@ typedef struct hslabs_star {
     int subtick; /**< the star's clock when read */
     int ship_count;     /**< ships in the view: hslabs_star_ship takes 0 to ship_count - 1 */
     int object_count;   /**< objects other than ships: hslabs_star_object takes 0 to object_count - 1 */
+    int sector_count;   /**< the hex grid's sectors: hslabs_star_sector takes 0 to sector_count - 1 */
 } hslabs_star;
+
+/** A sector of the star's hex grid, by the game's axial coordinates. */
+typedef struct hslabs_sector {
+    int q;                  /**< its column */
+    int r;                  /**< its row */
+    int x;                  /**< its middle, in the game's units */
+    int y;                  /**< its middle, in the game's units */
+    int explored;           /**< the player has revealed it */
+    int cerberus;           /**< Cerberus holds it */
+    int scanned_by;         /**< the player's scanner revealing it now, or -1 */
+    int scan_seconds_left;  /**< when one is: the seconds until it is revealed */
+} hslabs_sector;
+
+/** What a Miner is doing. */
+typedef struct hslabs_miner {
+    int mining;          /**< mining a field now */
+    int mining_q;        /**< when mining: the sector it mines in */
+    int mining_r;        /**< when mining: the sector it mines in */
+    int target_field;    /**< the asteroid field it last made for, or -1 */
+    int hydrogen_fp3;    /**< hydrogen aboard, in thousandths */
+    int capacity_fp3;    /**< its hold, in thousandths */
+    int program_count;   /**< the sectors of its program: hslabs_star_ship_program */
+    int program_length;  /**< how many sectors a program of it takes */
+} hslabs_miner;
 
 /** A ship of the star. */
 typedef struct hslabs_ship {
@@ -242,6 +267,7 @@ typedef struct hslabs_ship {
     int waypoint_count;      /**< its route, with the orders in flight: hslabs_star_ship_waypoint */
     int cargo_count;         /**< shipments and artifacts it carries: hslabs_star_ship_cargo */
     int module_count;        /**< its modules: hslabs_star_ship_module */
+    int miner;               /**< a Miner: hslabs_star_ship_miner reads what it is doing */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -314,6 +340,14 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
 int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *out);
 int hslabs_star_object_shipment(const hslabs_star_view *view, int object, int index, hslabs_shipment *out);
 int hslabs_star_object_stored(const hslabs_star_view *view, int object, int index, hslabs_stored_artifact *out);
+int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out);
+/** -1 also for a ship that is not a Miner. */
+int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out);
+int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, int *q, int *r);
+
+/** What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red Star
+ * level (1 + their highest Red Star), or -1 for no such ship. */
+int hslabs_quantum_star_jump_cost(hslabs_client *client, int ship, int red_star_level);
 
 hslabs_result hslabs_read_player(hslabs_client *client, hslabs_player *player);
 
