@@ -150,6 +150,13 @@ public:
     Outcome CancelDeparture(int ship, bool send);
     /// Activates the module in `slot` of the ship at `target` (an object's or ship's id), or at none (negative).
     Outcome ActivateModule(int ship, int slot, int target, bool send);
+    /// Links the weapon in the slot of the player's ship (a Chain Ray) to the weapon of another ship, as pressing the
+    /// module's button and picking the ship does. Refused as the game refuses the target: an enemy, out of range,
+    /// with no weapon that links, supporting another, or linked by as many as it takes; and when linked already.
+    Outcome LinkWeapon(int ship, int slot, int target, bool send);
+    /// Unlinks the weapon in the slot of the player's ship from the ship it is linked to, as pressing its button
+    /// while it is linked does.
+    Outcome UnlinkWeapon(int ship, int slot, bool send);
     /// Jumps the ship through the gate it is docked at. `follow`: the player goes with it; `all`: every one of the
     /// player's ships docked at the gate jumps.
     Outcome Jump(int ship, bool follow, bool all, bool send);
@@ -206,6 +213,10 @@ public:
     /// Upgrades the player's building a level, as its upgrade button does; the outcome gives the credits it costs.
     /// Refused by the game's checks, and when the credits are short.
     Outcome UpgradeBuilding(int building, bool send);
+    /// Buys a building of the data type (such as "ShortRangeScanner") at a place in the star, in the game's units, as
+    /// the build list and picking the place do; a building bought in pairs (a warp lane hub) takes its second place
+    /// too. The outcome gives the credits it costs. Refused as the build list and the placement refuse.
+    Outcome BuyBuilding(const std::string &type, views::Point at, std::optional<views::Point> second, bool send);
     /// Finishes the construction or upgrade of the player's building at once, as its speed up button does; the outcome
     /// gives the crystals it costs. Refused when nothing is being built there and when the crystals are short.
     Outcome FinishConstructionNow(int building, bool send);

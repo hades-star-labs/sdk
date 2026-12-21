@@ -116,7 +116,7 @@ std::optional<PlannedActivation> CheckBeforeTarget(Object *player, Object *ship,
     if (!module || ModuleShip.Read<Object *>(module) != ship) return Refuse("the module is not on this ship");
     if (!game::RunStatic<bool>(CanControlShip, ship, player)) return Refuse("the player does not control this ship");
     if (WeaponLink.Read<Object *>(module)) {
-        return Refuse("a weapon link is another order, which this action does not make");
+        return Refuse("a weapon link is another order: PlanLinkWeapon or PlanUnlinkWeapon");
     }
     if (game::Run<bool>(IsCorporationFlagship, ship)) {
         return Refuse("a corporation flagship's module is another order, which this action does not make");

@@ -15,6 +15,7 @@
 #include <hslabs/unstable/actions/shipments.hpp>
 #include <hslabs/unstable/actions/ship_design.hpp>
 #include <hslabs/unstable/actions/ship_repair.hpp>
+#include <hslabs/unstable/actions/weapon_link.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/events.hpp>
@@ -407,6 +408,46 @@ Outcome Client::DepartNow(int ship, bool send) { return RouteOrder(*impl_, ship,
 
 Outcome Client::CancelDeparture(int ship, bool send) {
     return RouteOrder(*impl_, ship, send, actions::PlanCancelDeparture);
+}
+
+// A module of the ship by slot, as the actions take it.
+Object *SlotModule(Object *ship, int slot) {
+    game::Refs modules = objects::SlotModules(ship);
+    return slot < 0 || size_t(slot) >= modules.size() ? nullptr : modules[slot].Get();
+}
+
+Outcome Client::LinkWeapon(int ship, int slot, int target, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        Object *module = SlotModule(found, slot);
+        if (!module) return NotFound("module in slot", slot);
+        Object *picked = ShipOf(here, target);
+        if (!picked) return NotFound("ship", target);
+        actions::PlannedOrder plan = actions::PlanLinkWeapon(here.Player, here.System, found, module, picked);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::UnlinkWeapon(int ship, int slot, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        Object *module = SlotModule(found, slot);
+        if (!module) return NotFound("module in slot", slot);
+        actions::PlannedOrder plan = actions::PlanUnlinkWeapon(here.Player, here.System, found, module);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::BuyBuilding(const std::string &type, views::Point at, std::optional<views::Point> second, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        std::optional<objects::Vector2> secondPlace;
+        if (second) secondPlace = objects::Vector2{second->X, second->Y};
+        actions::PlannedOrder plan =
+            actions::PlanBuyBuilding(here.Player, here.System, type, objects::Vector2{at.X, at.Y}, secondPlace);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
 }
 
 Outcome Client::ActivateModule(int ship, int slot, int target, bool send) {

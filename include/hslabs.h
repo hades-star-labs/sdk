@@ -186,6 +186,17 @@ int hslabs_designs_for_ship(hslabs_client *client, int ship, int *designs, int c
 /** Refits the player's ship from one of the designs hslabs_designs_for_ship gives. */
 hslabs_result hslabs_refit_from_design(hslabs_client *client, int ship, int design, int send, hslabs_outcome *outcome);
 
+/** Links the weapon in `slot` of the player's ship (a Chain Ray) to the weapon of the ship `target`. */
+hslabs_result hslabs_link_weapon(hslabs_client *client, int ship, int slot, int target, int send, hslabs_outcome *outcome);
+
+/** Unlinks the weapon in `slot` of the player's ship from the ship it is linked to. */
+hslabs_result hslabs_unlink_weapon(hslabs_client *client, int ship, int slot, int send, hslabs_outcome *outcome);
+
+/** Buys a building of the data type `type` (such as "ShortRangeScanner") at (x, y), in the game's units; one bought in
+ * pairs (a warp lane hub) also at (second_x, second_y) when `pair` is set. The outcome gives the credits it costs. */
+hslabs_result hslabs_buy_building(hslabs_client *client, const char *type, int x, int y, int pair, int second_x,
+                                  int second_y, int send, hslabs_outcome *outcome);
+
 /** Unlinks the player's warp lane hub from the hub it is linked to. */
 hslabs_result hslabs_unlink_warp_lane(hslabs_client *client, int hub, int send, hslabs_outcome *outcome);
 

@@ -24,9 +24,15 @@ A jump with `follow` reports `VisitsTarget` and `TargetStar`; visit that star to
 | Action | In the game | Arguments |
 |---|---|---|
 | `ActivateModule` | a module's button, then its target when it takes one | the ship; the module's slot; the target object or ship, or -1 for none |
+| `LinkWeapon` | a Chain Ray's button, then the ship whose weapon it supports | the ship; the Chain Ray's slot; the other ship |
+| `UnlinkWeapon` | a linked Chain Ray's button | the ship; the Chain Ray's slot |
 
 A module's view says whether its button can be pressed now (`Ready`), and why not (`NotReady`). Planning the action
 gives the same answer for a particular target.
+
+A Chain Ray links rather than activates. The game takes a ship of your side within the Chain Ray's link range whose
+weapon links, that is not supporting another and is not linked by as many as it takes. Pressing it while linked
+unlinks.
 
 ## Shipments
 
@@ -113,13 +119,16 @@ allows one: your own ship in your own Yellow Star, not about to jump.
 
 | Action | In the game | Arguments |
 |---|---|---|
+| `BuyBuilding` | the build list's item, then the place picked (a warp lane hub: both places) | the type, such as "ShortRangeScanner"; the place; a hub's second place |
 | `UpgradeBuilding` | a building's upgrade button, for credits | your building |
 | `FinishConstructionNow` | a building's finish now while it is built or upgraded, for crystals | your building |
 | `CancelConstruction` | a building's cancel while it is built: part of its cost refunded | your building |
 | `RepairShipNow` | a hurt ship's repair now, docked where it heals, for crystals | your ship |
 
 The outcome gives the credits or crystals each one costs. Where they are short the game offers to sell some; the
-action refuses instead. Only a scanner's construction can be cancelled, and not an upgrade.
+action refuses instead. A building is bought where the build list offers it (your own Yellow Star, or your
+corporation's Quantum Star for the types allowed there) and not locked, at a place the game takes; a warp lane hub
+comes in pairs, its second place far enough from the first. Only a scanner's construction can be cancelled, and not an upgrade.
 
 ## Costs
 

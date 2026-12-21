@@ -25,9 +25,115 @@ const game::ClassName StarManager{"Logic", "Logic", "LogicStarManager"};
 const game::FieldName MaxStarLevel{StarManager, "MaxStarLevel"};
 const game::MethodName GetPremiumCurrency{names::LogicHumanPlayer, "get_PremiumCurrency", 0};
 
+const game::ClassName BuyBuilding{"Logic", "Logic", "LogicBuySpaceBuildingCommand"};
+const game::MethodName NewBuyBuilding{BuyBuilding, ".ctor", 4};
+const game::FieldName BuySecondX{BuyBuilding, "m_secondX"};
+const game::FieldName BuySecondY{BuyBuilding, "m_secondY"};
+const game::MethodName BuildingCost{BuyBuilding, "GetBuildingCost", 3};
+const game::MethodName MaxPlanetLevel{BuyBuilding, "GetMaxPlanetLevel", 2};
+const game::MethodName ValidLocation{BuyBuilding, "IsValidBuildingLocation", 7};
+const game::ClassName DataTablesClass{"Logic", "Logic", "LogicDataTables"};
+const game::MethodName BuildingByName{DataTablesClass, "GetSpaceBuildingByName", 1};
+const game::MethodName BlueStarScanner{DataTablesClass, "GetBlueStarScanner", 0};
+const game::ClassName BuildingData{"Logic", "Logic", "LogicSpaceBuildingData"};
+const game::FieldName BuyInPairs{BuildingData, "BuyInPairs"};
+const game::FieldName AllowOnYellowStar{BuildingData, "AllowBuildOnYS"};
+const game::FieldName AllowOnCorpStar{BuildingData, "AllowBuildOnCorpStar"};
+const game::FieldName RequiredPlanetLevel{BuildingData, "RequiredPlanetLevel"};
+const game::MethodName CanBuildForPlayer{names::LogicSolarSystem, "CanBuildBuildingForPlayer", 4};
+const game::MethodName IsCorpStar{names::LogicSolarSystem, "IsCorpStar", 0};
+const game::FieldName StarOwner{names::LogicSolarSystem, "OwnerPlayerId"};
+const game::FieldName QuantumStar{names::LogicSolarSystem, "QuantumStar"};
+const game::FieldName BlueStarAnomaly{names::LogicSolarSystem, "BSAnomaly"};
+const game::ClassName QuantumStarData{"Logic", "Logic", "LogicQuantumStarInstanceData"};
+const game::FieldName QuantumStarAlliance{QuantumStarData, "AllianceID"};
+const game::FieldName PlayerAlliance{names::LogicHumanPlayer, "AllianceId"};
+const game::ClassName EconomyClass{"Logic", "Logic", "LogicEconomyManager"};
+const game::FieldName MaxCreditStorage{EconomyClass, "MaxBCStorage"};
+const game::FieldName MinDistanceBetweenBuildings{GlobalsClass, "MinDistanceBetweenBuildings"};
+
 bool IsBuilding(Object *item) { return item && game::IsA(item, objects::LogicSpaceBuilding); }
 
+// ProductionCategoryContainer.AddSpaceBuildings: the build list offers a type in the player's own Yellow Star, or in
+// their corporation's Quantum Star, where the type allows it.
+bool Offered(Object *player, Object *system, Object *data) {
+    if (objects::IsYellowStar(system)) {
+        return StarOwner.Read<int64_t>(system) == names::PlayerId(player) && AllowOnYellowStar.Read<bool>(data);
+    }
+    Object *quantum = QuantumStar.Read<Object *>(system);
+    return game::Run<bool>(IsCorpStar, system) && quantum &&
+           QuantumStarAlliance.Read<int64_t>(quantum) == PlayerAlliance.Read<int64_t>(player) &&
+           AllowOnCorpStar.Read<bool>(data);
+}
+
+// The game's check of one place for the building (LogicBuySpaceBuildingCommand.IsValidBuildingLocation).
+std::optional<std::string> PlaceRefused(Object *player, Object *system, Object *data, objects::Vector2 at) {
+    game::String *error = game::NewString("");
+    if (game::RunStatic<bool>(ValidLocation, data, system, at.x, at.y, system, names::PlayerId(player), &error)) {
+        return std::nullopt;
+    }
+    std::string tid = error ? game::Text(error) : "";
+    return tid.empty() ? std::string("TID_CMD_FAILED_GENERIC") : tid;
+}
+
 }  // namespace
+
+PlannedOrder PlanBuyBuilding(Object *player, Object *system, const std::string &type, objects::Vector2 at,
+                             std::optional<objects::Vector2> second) {
+    if (!player || !system) return Refuse("no star");
+    Object *data = game::Run<Object *>(BuildingByName, objects::Tables(), game::NewString(type));
+    if (!data) return Refuse("no building type " + type);
+    if (!Offered(player, system, data)) return Refuse("the build list does not offer " + type + " in this star");
+    int64_t playerId = names::PlayerId(player);
+    // The build list's lock: the planet level, then the game's own limits.
+    int required = RequiredPlanetLevel.Read<int>(data);
+    if (game::RunStatic<int>(MaxPlanetLevel, playerId, system) + 1 < required) {
+        PlannedOrder locked = Refuse("", "TID_PRODUCTION_BUILDING_LOCKED");
+        locked.Refusal += " [" + std::to_string(required) + "]";
+        return locked;
+    }
+    game::String *error = game::NewString(""), *param = game::NewString("");
+    if (!game::Run<bool>(CanBuildForPlayer, system, data, playerId, &error, &param)) {
+        std::string tid = error ? game::Text(error) : "";
+        PlannedOrder locked = Refuse("", tid.empty() ? "TID_CMD_FAILED_GENERIC" : tid);
+        std::string text = param ? game::Text(param) : "";
+        if (!text.empty()) locked.Refusal += " [" + text + "]";
+        return locked;
+    }
+    // ProductionListItem.OnBuildingClicked: the cost against the credits the player can hold, a Blue Star scanner's
+    // anomaly, then HUD.ConfirmBCSpend, which offers credits for sale instead of going on to the placement.
+    int cost = game::RunStatic<int>(BuildingCost, data, system, playerId);
+    if (cost > MaxCreditStorage.Read<int>(objects::Economy(player))) return Refuse("", "TID_CMD_FAILED_RESOURCE_LIMIT");
+    if (data == game::Run<Object *>(BlueStarScanner, objects::Tables()) && !BlueStarAnomaly.Read<Object *>(system)) {
+        return Refuse("", "TID_BUILD_FAILED_MUST_EXPAND");
+    }
+    if (objects::StoredCredits(player) < cost) {
+        PlannedOrder refused = Refuse("not enough credits");
+        refused.Credits = cost;
+        return refused;
+    }
+    // HUD.ApplyBuildingPlacement: the place, and for a pair the second place, as each pick of a place is checked.
+    if (auto refused = PlaceRefused(player, system, data, at)) return Refuse("", *refused);
+    bool pair = BuyInPairs.Read<bool>(data);
+    if (pair) {
+        if (!second) return Refuse("a building bought in pairs needs its second place");
+        int least = MinDistanceBetweenBuildings.Read<int>(objects::Globals());
+        int64_t dx = second->x - at.x, dy = second->y - at.y;
+        if (dx * dx + dy * dy < int64_t(least) * least) {
+            return Refuse("", "TID_HUD_PLACE_LOCATION_INVALID_SECOND_OBJECT_MUST_BE_FURTHER_FROM_FIRST");
+        }
+        if (auto refused = PlaceRefused(player, system, data, *second)) return Refuse("", *refused);
+    }
+    PlannedOrder plan;
+    plan.Credits = cost;
+    plan.Command = game::Handle(BuyBuilding.Get().CreateNewInstance());
+    game::Run<void>(NewBuyBuilding, plan.Command.Get(), at.x, at.y, data, system);
+    if (pair) {
+        BuySecondX.Write<int>(plan.Command.Get(), second->x);
+        BuySecondY.Write<int>(plan.Command.Get(), second->y);
+    }
+    return order_checks::Checked(std::move(plan), player, system);
+}
 
 PlannedOrder PlanUpgradeBuilding(Object *player, Object *system, Object *building) {
     if (!player || !system) return Refuse("no star");

@@ -163,6 +163,24 @@ hslabs_result hslabs_swap_research(hslabs_client *handle, int station, int a, in
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.SwapResearch(station, a, b, send); });
 }
 
+hslabs_result hslabs_link_weapon(hslabs_client *handle, int ship, int slot, int target, int send,
+                                 hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.LinkWeapon(ship, slot, target, send); });
+}
+
+hslabs_result hslabs_unlink_weapon(hslabs_client *handle, int ship, int slot, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.UnlinkWeapon(ship, slot, send); });
+}
+
+hslabs_result hslabs_buy_building(hslabs_client *handle, const char *type, int x, int y, int pair, int second_x,
+                                  int second_y, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) {
+        std::optional<hslabs::views::Point> second;
+        if (pair) second = hslabs::views::Point{second_x, second_y};
+        return c.BuyBuilding(type ? type : "", hslabs::views::Point{x, y}, second, send);
+    });
+}
+
 hslabs_result hslabs_load_shipment(hslabs_client *handle, int transport, int shipment, int send,
                                    hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.LoadShipment(transport, shipment, send); });

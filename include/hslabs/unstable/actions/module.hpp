@@ -44,7 +44,8 @@ ModuleReadiness CheckModule(game::Object *player, game::Object *ship, game::Obje
 
 /// Plans the activation of the ship's module at `target` (null for a module that takes none) on the client's thread,
 /// sending nothing. A light trade burst at home takes as its target the object whose shipments it clones. Refused for
-/// now, as the UI sends other orders for them: a weapon link and a corporation flagship's module.
+/// now, as the UI sends other orders for them: a weapon link (PlanLinkWeapon, PlanUnlinkWeapon) and a corporation
+/// flagship's module.
 PlannedActivation PlanActivateModule(game::Object *player, game::Object *ship, game::Object *module,
                                      game::Object *target);
 
