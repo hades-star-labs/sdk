@@ -186,6 +186,39 @@ int hslabs_designs_for_ship(hslabs_client *client, int ship, int *designs, int c
 /** Refits the player's ship from one of the designs hslabs_designs_for_ship gives. */
 hslabs_result hslabs_refit_from_design(hslabs_client *client, int ship, int design, int send, hslabs_outcome *outcome);
 
+/** Unlinks the player's warp lane hub from the hub it is linked to. */
+hslabs_result hslabs_unlink_warp_lane(hslabs_client *client, int hub, int send, hslabs_outcome *outcome);
+
+/** Relinks every unlinked warp lane of the star's. The outcome gives the hydrogen it costs. */
+hslabs_result hslabs_relink_all_warp_lanes(hslabs_client *client, int send, hslabs_outcome *outcome);
+
+/** Upgrades the player's building a level. The outcome gives the credits it costs. */
+hslabs_result hslabs_upgrade_building(hslabs_client *client, int building, int send, hslabs_outcome *outcome);
+
+/** Finishes the construction or upgrade of the player's building at once. The outcome gives the crystals it costs. */
+hslabs_result hslabs_finish_construction_now(hslabs_client *client, int building, int send, hslabs_outcome *outcome);
+
+/** Cancels the construction of the player's building; the game refunds part of its cost. */
+hslabs_result hslabs_cancel_construction(hslabs_client *client, int building, int send, hslabs_outcome *outcome);
+
+/** Repairs the player's ship at once. The outcome gives the crystals it costs. */
+hslabs_result hslabs_repair_ship_now(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+
+/** Finishes the research in `slot` at once. The outcome gives the crystals it costs. */
+hslabs_result hslabs_finish_research_now(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome);
+
+/** Finishes every research at once and collects it all. The outcome gives the crystals it costs. */
+hslabs_result hslabs_finish_all_research_now(hslabs_client *client, int station, int send, hslabs_outcome *outcome);
+
+/** Salvages the artifact in `slot` for credits instead of researching it. */
+hslabs_result hslabs_salvage_research(hslabs_client *client, int station, int slot, int send, hslabs_outcome *outcome);
+
+/** Salvages for credits every artifact aboard the ships docked at the research station. */
+hslabs_result hslabs_salvage_ship_artifacts(hslabs_client *client, int station, int send, hslabs_outcome *outcome);
+
+/** Swaps the research items in slots `a` and `b`. */
+hslabs_result hslabs_swap_research(hslabs_client *client, int station, int a, int b, int send, hslabs_outcome *outcome);
+
 /** The trade dialog of a transport docked at a planet, moon or station. */
 hslabs_result hslabs_load_shipment(hslabs_client *client, int transport, int shipment, int send,
                                    hslabs_outcome *outcome);

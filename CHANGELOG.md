@@ -13,6 +13,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   program.
 - What a jump to the corporation's Quantum Star costs a ship, for a player of a given Red Star level.
 - An action's outcome gives what it costs in credits and crystals, and a scan's time and scanner.
+- Actions for unlinking a warp lane and relinking all that have lapsed, upgrading a building, finishing a building's
+  work at once and cancelling its construction, and repairing a ship at once.
+- Actions for finishing research at once (one item or all), salvaging an artifact or those aboard docked ships, and
+  reordering the research queue.
 
 ## [0.1.0] - 2026-12-21
 

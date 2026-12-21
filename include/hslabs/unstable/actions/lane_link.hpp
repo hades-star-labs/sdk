@@ -15,4 +15,14 @@ namespace hslabs::unstable::actions {
 /// check of the link; and when the hydrogen is short, where the UI offers to sell some. Sends nothing.
 PlannedOrder PlanLinkWarpLanes(game::Object *player, game::Object *system, game::Object *hub, game::Object *other);
 
+/// Plans unlinking the player's warp lane `hub` from the hub it is linked to (LogicCommandUnlinkWarpGateHub), as the
+/// hub's unlink button (HUDButtonManager.OnUnlinkWarpGateClicked) does once confirmed. Refused as the game refuses it:
+/// a hub not linked, not yet active at both ends, or under construction. Sends nothing.
+PlannedOrder PlanUnlinkWarpLane(game::Object *player, game::Object *system, game::Object *hub);
+
+/// Plans relinking every warp lane of the star's that is unlinked (LogicCommandRelinkAllWarpGateHubs), as the star
+/// dialog's relink button (YSEconomyPage.OnRelinkWarpLanesClicked) does, with its cost in hydrogen. Refused when there
+/// is nothing to relink, and when the hydrogen is short, where the UI offers to sell some. Sends nothing.
+PlannedOrder PlanRelinkAllWarpLanes(game::Object *player, game::Object *system);
+
 }  // namespace hslabs::unstable::actions

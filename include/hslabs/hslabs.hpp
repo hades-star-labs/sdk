@@ -197,6 +197,38 @@ public:
     /// Refits the player's ship from one of the designs DesignsForShip gives, as picking it in the replace loadout
     /// list does. Refused where the game offers no refit, and by the game's checks.
     Outcome RefitFromDesign(int ship, int design, bool send);
+    /// Unlinks the player's warp lane hub from the hub it is linked to, as the hub's unlink button does. Refused as the
+    /// game refuses: a hub not linked, or a lane not yet active.
+    Outcome UnlinkWarpLane(int hub, bool send);
+    /// Relinks every warp lane of the star's that is unlinked, as the star dialog's relink button does; the outcome
+    /// gives the hydrogen it costs. Refused when there is none to relink, and when the hydrogen is short.
+    Outcome RelinkAllWarpLanes(bool send);
+    /// Upgrades the player's building a level, as its upgrade button does; the outcome gives the credits it costs.
+    /// Refused by the game's checks, and when the credits are short.
+    Outcome UpgradeBuilding(int building, bool send);
+    /// Finishes the construction or upgrade of the player's building at once, as its speed up button does; the outcome
+    /// gives the crystals it costs. Refused when nothing is being built there and when the crystals are short.
+    Outcome FinishConstructionNow(int building, bool send);
+    /// Cancels the construction of the player's building, as its cancel button does; the game refunds part of its cost.
+    Outcome CancelConstruction(int building, bool send);
+    /// Repairs the player's ship at once, as its repair now button does; the outcome gives the crystals it costs.
+    /// Refused by the game's checks (it must be docked where it heals, and hurt) and when the crystals are short.
+    Outcome RepairShipNow(int ship, bool send);
+    /// Finishes the research in a slot of the player's research station at once, as the item's rush button does; the
+    /// outcome gives the crystals it costs.
+    Outcome FinishResearchNow(int station, int slot, bool send);
+    /// Finishes every research at the player's station at once and collects it all, as the dialog's finish all button
+    /// does; the outcome gives the crystals it costs.
+    Outcome FinishAllResearchNow(int station, bool send);
+    /// Salvages the artifact in a slot of the player's research station for credits instead of researching it, as the
+    /// item's salvage button does.
+    Outcome SalvageResearch(int station, int slot, bool send);
+    /// Salvages for credits every artifact aboard the ships docked at the player's research station, as the dialog's
+    /// salvage all button does.
+    Outcome SalvageShipArtifacts(int station, bool send);
+    /// Swaps two items of the player's research queue, by slot, as dragging one onto the other in the research dialog
+    /// does.
+    Outcome SwapResearch(int station, int a, int b, bool send);
     /// What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red
     /// Star level (1 + their highest Red Star), as the game reckons it; -1 for no such ship.
     int QuantumStarJumpCost(int ship, int redStarLevel);

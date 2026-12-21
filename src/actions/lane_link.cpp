@@ -13,6 +13,11 @@ const game::ClassName LinkHubs{"Logic", "Logic", "LogicCommandLinkWarpGateHubs"}
 const game::MethodName NewLinkHubs{LinkHubs, ".ctor", 2};
 const game::MethodName LinkFuelCost{LinkHubs, "GetFuelCost", 2};
 const game::FieldName ErrorTID{names::LogicCommand, "ErrorTID"};
+const game::ClassName UnlinkHub{"Logic", "Logic", "LogicCommandUnlinkWarpGateHub"};
+const game::MethodName NewUnlinkHub{UnlinkHub, ".ctor", 1};
+const game::ClassName RelinkAll{"Logic", "Logic", "LogicCommandRelinkAllWarpGateHubs"};
+const game::MethodName NewRelinkAll{RelinkAll, ".ctor", 1};
+const game::MethodName RelinkCost{RelinkAll, "ComputeNumLanesAndFuelCost", 3};
 
 bool IsHub(Object *item) {
     return item && game::IsA(item, objects::LogicSpaceBuilding) && game::Run<bool>(IsWarpLane, item);
@@ -44,6 +49,38 @@ PlannedOrder PlanLinkWarpLanes(Object *player, Object *system, Object *hub, Obje
         return Refuse("", text.empty() ? "TID_CMD_FAILED_SS" : text);
     }
     if (objects::StoredHydrogenFP3(player) < plan.HydrogenFP3) return Refuse("not enough hydrogen");
+    return order_checks::Checked(std::move(plan), player, system);
+}
+
+PlannedOrder PlanUnlinkWarpLane(Object *player, Object *system, Object *hub) {
+    using order_checks::Refuse;
+    if (!player || !system) return Refuse("no star");
+    if (!IsHub(hub) || objects::Owner(hub) != names::PlayerId(player)) {
+        return Refuse("not a warp lane hub of the player's");
+    }
+    PlannedOrder plan;
+    plan.Command = game::Handle(UnlinkHub.Get().CreateNewInstance());
+    game::Run<void>(NewUnlinkHub, plan.Command.Get(), hub);
+    return order_checks::Checked(std::move(plan), player, system);
+}
+
+PlannedOrder PlanRelinkAllWarpLanes(Object *player, Object *system) {
+    using order_checks::Refuse;
+    if (!player || !system) return Refuse("no star");
+    int lanes = 0, cost = 0;
+    game::RunStatic<void>(RelinkCost, system, &lanes, &cost);
+    // The star dialog shows the button only with a lane to relink, and it does nothing while the relink costs nothing.
+    if (lanes <= 0 || cost <= 0) return Refuse("no warp lane to relink");
+    PlannedOrder plan;
+    plan.Command = game::Handle(RelinkAll.Get().CreateNewInstance());
+    game::Run<void>(NewRelinkAll, plan.Command.Get(), cost);
+    plan.HydrogenFP3 = cost * objects::FuelFPUnit();
+    // HUD.ConfirmFuelSpend: the UI offers hydrogen for sale instead of sending.
+    if (objects::StoredHydrogenFP3(player) < plan.HydrogenFP3) {
+        PlannedOrder refused = Refuse("not enough hydrogen");
+        refused.HydrogenFP3 = plan.HydrogenFP3;
+        return refused;
+    }
     return order_checks::Checked(std::move(plan), player, system);
 }
 

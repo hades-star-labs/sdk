@@ -4,6 +4,7 @@
 #include "client_impl.hpp"
 
 #include <hslabs/unstable/actions/artifact_storage.hpp>
+#include <hslabs/unstable/actions/building_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/lane_link.hpp>
 #include <hslabs/unstable/actions/module.hpp>
@@ -13,6 +14,7 @@
 #include <hslabs/unstable/actions/scan.hpp>
 #include <hslabs/unstable/actions/shipments.hpp>
 #include <hslabs/unstable/actions/ship_design.hpp>
+#include <hslabs/unstable/actions/ship_repair.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/events.hpp>
@@ -122,6 +124,15 @@ Outcome Costing(int hydrogenFP3) {
 }
 
 Object *ShipOf(const Here &here, int id) { return objects::Ship(here.System, id); }
+
+// What a planned order costs, in each currency it costs.
+Outcome Costs(const actions::PlannedOrder &plan) {
+    Outcome outcome;
+    outcome.HydrogenFP3 = plan.HydrogenFP3;
+    outcome.Credits = plan.Credits;
+    outcome.Crystals = plan.Crystals;
+    return outcome;
+}
 Object *ObjectOf(const Here &here, int id) { return objects::StaticObject(here.System, id); }
 
 Outcome NotFound(const std::string &what, int id) {
@@ -531,6 +542,103 @@ int Client::QuantumStarJumpCost(int ship, int redStarLevel) {
         return Outcome{};
     });
     return cost;
+}
+
+Outcome Client::UnlinkWarpLane(int hub, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, hub);
+        if (!found) return NotFound("hub", hub);
+        actions::PlannedOrder plan = actions::PlanUnlinkWarpLane(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::RelinkAllWarpLanes(bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanRelinkAllWarpLanes(here.Player, here.System);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::UpgradeBuilding(int building, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, building);
+        if (!found) return NotFound("building", building);
+        actions::PlannedOrder plan = actions::PlanUpgradeBuilding(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::FinishConstructionNow(int building, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, building);
+        if (!found) return NotFound("building", building);
+        actions::PlannedOrder plan = actions::PlanFinishConstructionNow(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::CancelConstruction(int building, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, building);
+        if (!found) return NotFound("building", building);
+        actions::PlannedOrder plan = actions::PlanCancelConstruction(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::RepairShipNow(int ship, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanRepairShipNow(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::FinishResearchNow(int station, int slot, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, station);
+        if (!found) return NotFound("station", station);
+        actions::PlannedOrder plan = actions::PlanFinishResearchNow(here.Player, here.System, found, slot);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::FinishAllResearchNow(int station, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, station);
+        if (!found) return NotFound("station", station);
+        actions::PlannedOrder plan = actions::PlanFinishAllResearchNow(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SalvageResearch(int station, int slot, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, station);
+        if (!found) return NotFound("station", station);
+        actions::PlannedOrder plan = actions::PlanSalvageResearch(here.Player, here.System, found, slot);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SalvageShipArtifacts(int station, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, station);
+        if (!found) return NotFound("station", station);
+        actions::PlannedOrder plan = actions::PlanSalvageShipArtifacts(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SwapResearch(int station, int a, int b, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, station);
+        if (!found) return NotFound("station", station);
+        actions::PlannedOrder plan = actions::PlanSwapResearch(here.Player, here.System, found, a, b);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
 }
 
 Outcome Client::RefitFromDesign(int ship, int design, bool send) {

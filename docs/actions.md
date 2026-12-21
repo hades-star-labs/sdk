@@ -82,9 +82,17 @@ When the credits or crystals are short, the game offers to sell some; the action
 |---|---|---|
 | `ClaimResearch` | the research screen's claim all, or a finished item's view results | your research station; -1 for all, or the item's slot |
 | `SetMinerProgram` | a Miner's program: its sectors picked in order, then program | the Miner; its sectors (q, r) in order |
+| `FinishResearchNow` | a researching item's finish now, for crystals | your research station; the item's slot |
+| `FinishAllResearchNow` | the research screen's finish all, for crystals: every item finished and collected | your research station |
+| `SalvageResearch` | an item's salvage: the artifact sold for credits instead of researched | your research station; the item's slot |
+| `SalvageShipArtifacts` | the research screen's salvage all: the artifacts aboard the ships docked there, sold for credits | your research station |
+| `SwapResearch` | dragging one item of the queue onto another | your research station; the two slots |
 
 A Miner's program has exactly as many sectors as the Miner can be given: the game shows the program button only then.
 It takes no sector twice, not the star's own, none with Cerberus and none unexplored.
+
+Finish all and salvage all are refused when they would cost or pay nothing, as the game then does nothing. The
+tutorial's artifact cannot be salvaged.
 
 ## Warp lanes and refits
 
@@ -93,10 +101,25 @@ It takes no sector twice, not the star's own, none with Cerberus and none unexpl
 | `LinkWarpLanes` | a hub's link button, then the other hub picked | your hub; the other hub |
 | `DesignsForShip` | the designs the replace loadout list offers for the ship (sends nothing) | the ship |
 | `RefitFromDesign` | the replace loadout list: a saved design picked | the ship; the design, as `DesignsForShip` gives it |
+| `UnlinkWarpLane` | a linked hub's unlink button | your hub |
+| `RelinkAllWarpLanes` | the star screen's relink: every lane that has lapsed linked again, for hydrogen | none |
 
-A link needs two hubs of yours, neither one active, and the hydrogen it costs, which the outcome gives. Where the
+A link needs two hubs of yours, neither one active, and the hydrogen it costs, which the outcome gives. An unlink
+needs the lane active at both ends; a relink needs a lane that has lapsed. Where the
 hydrogen is short the game offers to sell some; the action refuses instead. A refit is offered only where the game
 allows one: your own ship in your own Yellow Star, not about to jump.
+
+## Buildings and repairs
+
+| Action | In the game | Arguments |
+|---|---|---|
+| `UpgradeBuilding` | a building's upgrade button, for credits | your building |
+| `FinishConstructionNow` | a building's finish now while it is built or upgraded, for crystals | your building |
+| `CancelConstruction` | a building's cancel while it is built: part of its cost refunded | your building |
+| `RepairShipNow` | a hurt ship's repair now, docked where it heals, for crystals | your ship |
+
+The outcome gives the credits or crystals each one costs. Where they are short the game offers to sell some; the
+action refuses instead. Only a scanner's construction can be cancelled, and not an upgrade.
 
 ## Costs
 

@@ -117,6 +117,52 @@ hslabs_result hslabs_refit_from_design(hslabs_client *handle, int ship, int desi
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.RefitFromDesign(ship, design, send); });
 }
 
+hslabs_result hslabs_unlink_warp_lane(hslabs_client *handle, int hub, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.UnlinkWarpLane(hub, send); });
+}
+
+hslabs_result hslabs_relink_all_warp_lanes(hslabs_client *handle, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RelinkAllWarpLanes(send); });
+}
+
+hslabs_result hslabs_upgrade_building(hslabs_client *handle, int building, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.UpgradeBuilding(building, send); });
+}
+
+hslabs_result hslabs_finish_construction_now(hslabs_client *handle, int building, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.FinishConstructionNow(building, send); });
+}
+
+hslabs_result hslabs_cancel_construction(hslabs_client *handle, int building, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.CancelConstruction(building, send); });
+}
+
+hslabs_result hslabs_repair_ship_now(hslabs_client *handle, int ship, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RepairShipNow(ship, send); });
+}
+
+hslabs_result hslabs_finish_research_now(hslabs_client *handle, int station, int slot, int send,
+                                         hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.FinishResearchNow(station, slot, send); });
+}
+
+hslabs_result hslabs_finish_all_research_now(hslabs_client *handle, int station, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.FinishAllResearchNow(station, send); });
+}
+
+hslabs_result hslabs_salvage_research(hslabs_client *handle, int station, int slot, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SalvageResearch(station, slot, send); });
+}
+
+hslabs_result hslabs_salvage_ship_artifacts(hslabs_client *handle, int station, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SalvageShipArtifacts(station, send); });
+}
+
+hslabs_result hslabs_swap_research(hslabs_client *handle, int station, int a, int b, int send,
+                                   hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SwapResearch(station, a, b, send); });
+}
+
 hslabs_result hslabs_load_shipment(hslabs_client *handle, int transport, int shipment, int send,
                                    hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.LoadShipment(transport, shipment, send); });
