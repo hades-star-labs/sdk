@@ -1,12 +1,16 @@
 # name-index
 
-Makes the symbol index (`names.tsv`) the SDK loads at start, from the user's own copy of the game's library: every
+The reference for the symbol index the SDK makes at start (`src/runtime/name_index.cpp`, the same finders in C++), and
+a tool that writes it (`names.tsv`) from the user's own copy of the game's library: every
 type's MethodTable, every method with a known code address, every field's offset or static cell, every int constant,
 and the runtime's helpers. Nothing here holds an address of any build: each helper is found by what it does in the
 library's code (`runtime_finders.py`), and a build where one is not found stops the index rather than writing a wrong
 one.
 
-    make index GAME=<folder with libHs.App.Android.so>      writes <folder>/names.tsv
+    make index GAME=<folder with libHs.App.Android.so>        writes <folder>/names.tsv
+    make index-check GAME=<folder with libHs.App.Android.so>  checks the SDK makes the same index, line for line
+
+A change to a finder here is made in `name_index.cpp` too, and `make index-check` shows both agree.
 
 | File | What it does |
 |---|---|

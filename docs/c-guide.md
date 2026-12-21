@@ -9,7 +9,7 @@ functions and structures mirror the C++ ones; [How the SDK works](concepts.md) e
   `hslabs_open_client` without it), except `hslabs_set_log` and `hslabs_set_send_gate`, which may be called from any
   thread.
 - `hslabs_start` is optional: without it, opening a client starts the runtime from the game folder the environment's
-  `HSLABS_GAME` names (its `libHs.App.Android.so` and `names.tsv`).
+  `HSLABS_GAME` names (its `libHs.App.Android.so`).
 - No C++ exception leaves the library. Errors come back as `HSLABS_FAILED` (or `-1` where a function returns `int`),
   with the reason in the outcome or the error buffer.
 - Text is UTF-8, NUL-terminated, and cut to fit its buffer.
@@ -30,7 +30,7 @@ which needs its objects taken whole and the program's symbols exported; the targ
 
 int main(void) {
     char error[512];
-    if (hslabs_start("game/libHs.App.Android.so", "game/names.tsv", error, sizeof error) != 0) {
+    if (hslabs_start("game/libHs.App.Android.so", NULL, error, sizeof error) != 0) {  /* NULL: index the library */
         fprintf(stderr, "%s\n", error);
         return 1;
     }

@@ -1,16 +1,16 @@
 /* Logs in and prints the star the client opens: the player, the star, its ships and their modules, and its objects.
  *
- *   print_star <libHs.App.Android.so> <names.tsv> <state folder>
+ *   print_star <libHs.App.Android.so> <state folder>
  *
  * The state folder holds the game's data tables (csv/) and the account (login.info, written by link_device). */
 #include "login.h"
 
 int main(int argc, char **argv) {
-    if (argc != 4) {
-        fprintf(stderr, "usage: print_star <libHs.App.Android.so> <names.tsv> <state folder>\n");
+    if (argc != 3) {
+        fprintf(stderr, "usage: print_star <libHs.App.Android.so> <state folder>\n");
         return 2;
     }
-    hslabs_client *client = example_log_in(argv[1], argv[2], argv[3]);
+    hslabs_client *client = example_log_in(argv[1], argv[2]);
     if (!client) return 1;
 
     hslabs_player player;

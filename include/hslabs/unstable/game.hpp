@@ -88,10 +88,14 @@ inline constexpr size_t WaypointSize = 0x28;
 
 // ---- The runtime ----------------------------------------------------------------------------------------------------
 
-// Loads the library and its name index (index.py's names.tsv), starts the runtime on the calling thread and resolves
-// every declared name. Once per process. Throws LayerError when the library, the index or the runtime fail; missing
-// names are listed, not fatal (MissingNames).
+// Loads the library and its name index (index.py's names.tsv, or, when `index` is empty, the index BuildIndex makes
+// from the library), starts the runtime on the calling thread and resolves every declared name. Once per process.
+// Throws LayerError when the library, the index or the runtime fail; missing names are listed, not fatal
+// (MissingNames).
 void Start(const std::string &library, const std::string &index);
+// The name index of a copy of the game's library, as names.tsv's text: what tools/name-index writes, found the same
+// ways. Throws LayerError when the library is not a build the finders know.
+std::string BuildIndex(const std::string &library);
 // The program's name in the runtime's own reports (a game exception that stops the process names whose frames it
 // reached): "program" unless a program names itself.
 void SetProgramName(std::string name);

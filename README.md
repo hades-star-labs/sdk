@@ -60,8 +60,8 @@ your star (repairs and building upgrades, with their costs) without sending anyt
 ```
 make build                      the library, hslabs-selfcheck and the examples, into build/
 make test                       the tests that need no game
-make index GAME=<folder>        the symbol index of your copy of the game's library
 make selfcheck GAME=<folder>    checks that build against everything the SDK uses
+make index-check GAME=<folder>  checks the SDK's name index against the reference tool's
 make docs                       the reference, from the headers, into build/docs
 ```
 
@@ -77,8 +77,8 @@ program or binding in another language links `libhslabs.so` (`-lhslabs`) with `h
 | `include/hslabs.h` | the C API, for C and for bindings in other languages |
 | `include/hslabs/` | the C++ API: `hslabs.hpp` (the client, its actions and views, by the game's ids), `views.hpp`, `common/`; `unstable/` the game's internals, with no promise across releases (`HSLABS_UNSTABLE`, target `hslabs::sdk_unstable`) |
 | `src/` | their code; `runtime/` loads the game's library and runs its NativeAOT runtime |
-| `tools/name-index/` | makes the symbol index from the user's library |
-| `tools/selfcheck/` | `hslabs-selfcheck` |
+| `tools/name-index/` | the reference for the symbol index the SDK makes from the user's library at start |
+| `tools/selfcheck/`, `tools/index/` | `hslabs-selfcheck`, and `hslabs-index`, which writes the symbol index to a file |
 | `examples/` | small programs, built by `make build` |
 | `tests/` | the tests that need no game, run by `make test` |
 | `docs/` | the guides, and the reference's configuration |

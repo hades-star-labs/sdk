@@ -35,14 +35,7 @@ With the APKs in the current folder:
 
 The data tables need not be the newest: the server sends its own at login.
 
-## 3. Make the index
-
-    make index GAME=game
-
-writes `game/names.tsv`: the names, addresses and layouts of everything in the library the SDK uses. Make it again
-whenever the game updates.
-
-## 4. Check the build
+## 3. Check the build
 
     make selfcheck GAME=game
 
@@ -50,13 +43,13 @@ checks the SDK against your build, one line per check: the names it uses, the ga
 client opened on the data tables. Every line should pass, and it exits 0. If something fails, see
 [Troubleshooting](troubleshooting.md).
 
-## 5. Link an account
+## 4. Link an account
 
 The client logs in with an account kept in a state folder. The `game/` folder already holds the data tables a state
 folder needs, so use it as one. In the game on your phone, open Link Device and note the code, then, in the build
 image:
 
-    build/link_device game/libHs.App.Android.so game/names.tsv game <code>
+    build/link_device game/libHs.App.Android.so game <code>
 
 This writes `game/login.info`, your account's login. Keep it private: it is the key to the account. The first link
 also makes a spare player account on the server, kept in `game/spare/`, to submit the code from
@@ -68,9 +61,9 @@ environment instead of `login.info` ([a login given in the environment](concepts
 
 One login per account: when the SDK logs in, the game on your phone is logged out, and the other way round.
 
-## 6. Run a first program
+## 5. Run a first program
 
-    build/print_star game/libHs.App.Android.so game/names.tsv game
+    build/print_star game/libHs.App.Android.so game
 
 logs in, waits for your star, prints its ships and objects, and leaves. `build/star_summary` does the same in C++ and
 lists your ships with their modules that are ready. `build/move_ship` plans a move and, with `--send`, sends it.

@@ -59,8 +59,8 @@ void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *conte
 
 int hslabs_start(const char *library, const char *index, char *error, int error_size) {
     try {
-        if (!library || !index) throw std::runtime_error("the library and its index are both needed");
-        hslabs::Client::Start(library, index);
+        if (!library) throw std::runtime_error("no library");
+        hslabs::Client::Start(library, index ? index : "");
         return 0;
     } catch (const std::exception &failure) {
         CopyText(error, error_size, failure.what());

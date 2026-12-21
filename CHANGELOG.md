@@ -25,8 +25,12 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   reordering the research queue.
 - `libhslabs.so`, the SDK as one shared library, for C programs and bindings in other languages to link as any other.
 
+- `hslabs-index`, which writes the name index the SDK makes to a file.
+
 ### Changed
 - Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.
+- The SDK makes the game's name index from the library at start, so `names.tsv` is no longer needed; `Start` still
+  reads one when given it. The examples and the self-check take the library alone.
 
 ## [0.1.0] - 2026-12-21
 

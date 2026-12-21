@@ -1,7 +1,7 @@
 // Logs in with the C++ API and sums up the star the client opens: its ships by owner, and the player's own with their
 // modules ready now.
 //
-//   star_summary <libHs.App.Android.so> <names.tsv> <state folder>
+//   star_summary <libHs.App.Android.so> <state folder>
 #include <hslabs/hslabs.hpp>
 
 #include <chrono>
@@ -10,13 +10,13 @@
 #include <thread>
 
 int main(int argc, char **argv) {
-    if (argc != 4) {
-        std::cerr << "usage: star_summary <libHs.App.Android.so> <names.tsv> <state folder>\n";
+    if (argc != 3) {
+        std::cerr << "usage: star_summary <libHs.App.Android.so> <state folder>\n";
         return 2;
     }
     try {
-        hslabs::Client::Start(argv[1], argv[2]);
-        std::unique_ptr<hslabs::Client> client = hslabs::Client::Open(argv[3]);
+        hslabs::Client::Start(argv[1]);
+        std::unique_ptr<hslabs::Client> client = hslabs::Client::Open(argv[2]);
         hslabs::Outcome connecting = client->Connect();
         if (!connecting) {
             std::cerr << "not connecting: " << connecting.Reason << "\n";

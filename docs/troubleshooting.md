@@ -2,13 +2,13 @@
 
 ## Setting up
 
-**`make index` or `make selfcheck` cannot find the library.** `GAME` must be a folder holding
+**`make selfcheck` cannot find the library.** `GAME` must be a folder holding
 `libHs.App.Android.so` (and `csv/` for the self-check). See [Getting started](getting-started.md) for where they come
 from in the game's package.
 
-**`make selfcheck` reports failures.** The game was probably updated and something the SDK relies on moved. Make the
-index again from the new library (`make index`), then run the self-check again. If checks still fail, the SDK needs an
-update for that build; `COMPATIBILITY.md` lists the builds checked.
+**`make selfcheck` reports failures.** The game was probably updated and something the SDK relies on moved. If the
+runtime does not start with "could not index", the SDK's indexer does not know the build; otherwise a name it uses is
+gone or changed. Either way the SDK needs an update for that build; `COMPATIBILITY.md` lists the builds checked.
 
 **Everything runs slowly.** The game's library is built for arm64. On another kind of machine Docker emulates the
 processor, which works but is much slower.
@@ -19,7 +19,7 @@ processor, which works but is much slower.
 and open and close clients after it as you need.
 
 **"the runtime has not started".** Call `Start` (`hslabs_start`) first, or set `HSLABS_GAME` to the folder holding
-the game's `libHs.App.Android.so` and `names.tsv`, and opening a client starts it.
+the game's `libHs.App.Android.so`, and opening a client starts it.
 
 **"a client is open already".** Only one client can be open at a time. Close the first before opening another.
 

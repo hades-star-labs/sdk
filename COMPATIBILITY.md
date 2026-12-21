@@ -7,5 +7,5 @@ Each game build (the Android bundle's build number), the SDK versions checked ag
 |---|---|---|
 | 66253 (6.625) | 0.1.0 | every check passed |
 
-The server makes clients update, so only the current build logs in. On a game update: make the index (`make index`),
-run `make selfcheck`; if it passes, add the row; if not, the bindings are fixed and released, then the row is added.
+The server makes clients update, so only the current build logs in. On a game update: run `make selfcheck` and
+`make index-check`; if it passes, add the row; if not, the bindings are fixed and released, then the row is added.

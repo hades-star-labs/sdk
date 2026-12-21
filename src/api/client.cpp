@@ -217,8 +217,8 @@ void Client::Start(const std::string &library, const std::string &index) {
 
 namespace {
 
-// Starts the runtime from the game folder HSLABS_GAME names (its libHs.App.Android.so and names.tsv), when Start was
-// not called.
+// Starts the runtime from the game folder HSLABS_GAME names (its libHs.App.Android.so, the index made from it), when
+// Start was not called.
 void StartFromEnvironment() {
     if (started) return;
     const char *game = std::getenv("HSLABS_GAME");
@@ -226,7 +226,7 @@ void StartFromEnvironment() {
         throw std::runtime_error("the runtime has not started: call Start, or set HSLABS_GAME to the game's folder");
     }
     const std::string folder(game);
-    Client::Start(folder + "/libHs.App.Android.so", folder + "/names.tsv");
+    Client::Start(folder + "/libHs.App.Android.so", "");
 }
 
 }  // namespace

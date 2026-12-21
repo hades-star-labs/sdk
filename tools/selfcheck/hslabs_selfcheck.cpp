@@ -1,5 +1,6 @@
-// hslabs-selfcheck --library <libHs.App.Android.so> --index <names.tsv> [--state <folder>]
-// Checks a copy of the game's library and its name index against everything the library uses (selfcheck.hpp), one
+// hslabs-selfcheck --library <libHs.App.Android.so> [--index <names.tsv>] [--state <folder>]
+// Checks a copy of the game's library and its name index (made from the library unless one is given) against
+// everything the library uses (selfcheck.hpp), one
 // line a check, and exits 0 when every check passes, 1 when one fails and 2 when the runtime does not start.
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/game.hpp>
@@ -16,8 +17,8 @@
 int main(int argc, char **argv) {
     std::map<std::string, std::string> options;
     for (int i = 1; i + 1 < argc; i += 2) options[argv[i]] = argv[i + 1];
-    if (!options.count("--library") || !options.count("--index") || argc % 2 == 0) {
-        std::cerr << "usage: hslabs-selfcheck --library <libHs.App.Android.so> --index <names.tsv> [--state <folder>]"
+    if (!options.count("--library") || argc % 2 == 0) {
+        std::cerr << "usage: hslabs-selfcheck --library <libHs.App.Android.so> [--index <names.tsv>] [--state <folder>]"
                   << std::endl;
         return 2;
     }

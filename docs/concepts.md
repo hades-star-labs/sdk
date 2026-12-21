@@ -17,10 +17,14 @@ Docker image provides one; you need an arm64 machine to run it at full speed.
 
 ## The name index
 
-The game's library has no list of its classes and methods that a program can look up by name. `make index` reads your
-copy of the library and writes `names.tsv`: every class, method and field the SDK needs, with its address and layout
-in that build. The SDK loads both files at start. A new game build needs a new index; `make selfcheck` tells you
-whether the SDK works with it.
+The game's library has no list of its classes and methods that a program can look up by name. At start the SDK reads
+your copy of the library and makes its name index, in under a second: every class, method and field the SDK needs,
+with its address and layout in that build, each found from the library's own metadata and code, never from an address
+written down. A new game build needs nothing more than its library; `make selfcheck` tells you whether the SDK works
+with it.
+
+`hslabs-index` writes the index to a file (`names.tsv`), and `Start` reads one when given it. `tools/name-index` is the
+reference the SDK's indexer follows: `make index-check` checks that both make the same index, line for line.
 
 ## The state folder
 

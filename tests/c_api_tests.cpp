@@ -6,10 +6,12 @@
 #include <cstring>
 #include <string>
 
-TEST_CASE("The C API refuses a start without the library and its index") {
+TEST_CASE("The C API refuses a start without the library") {
     char error[128] = "";
     CHECK(hslabs_start(nullptr, nullptr, error, sizeof error) == -1);
-    CHECK(std::string(error) == "the library and its index are both needed");
+    CHECK(std::string(error) == "no library");
+    CHECK(hslabs_start(nullptr, "names.tsv", error, sizeof error) == -1);
+    CHECK(std::string(error) == "no library");
 }
 
 TEST_CASE("The C API answers an action, a view and the connection without a client") {

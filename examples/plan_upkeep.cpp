@@ -2,7 +2,7 @@
 // ship of theirs at once, and upgrading each building of theirs. Each plan gives what it would cost, or the game's
 // reason for refusing it. Pass `send = true` to an action to send it instead.
 //
-//   plan_upkeep <libHs.App.Android.so> <names.tsv> <state folder>
+//   plan_upkeep <libHs.App.Android.so> <state folder>
 #include <hslabs/hslabs.hpp>
 
 #include <chrono>
@@ -28,13 +28,13 @@ void Print(const std::string &what, const hslabs::Outcome &plan) {
 }  // namespace
 
 int main(int argc, char **argv) {
-    if (argc != 4) {
-        std::cerr << "usage: plan_upkeep <libHs.App.Android.so> <names.tsv> <state folder>\n";
+    if (argc != 3) {
+        std::cerr << "usage: plan_upkeep <libHs.App.Android.so> <state folder>\n";
         return 2;
     }
     try {
-        hslabs::Client::Start(argv[1], argv[2]);
-        std::unique_ptr<hslabs::Client> client = hslabs::Client::Open(argv[3]);
+        hslabs::Client::Start(argv[1]);
+        std::unique_ptr<hslabs::Client> client = hslabs::Client::Open(argv[2]);
         hslabs::Outcome connecting = client->Connect();
         if (!connecting) {
             std::cerr << "not connecting: " << connecting.Reason << "\n";

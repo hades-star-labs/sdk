@@ -60,11 +60,12 @@ typedef enum hslabs_shipment_sort {
 
 /* ---- The client ---- */
 
-/** Loads the game's Android library (the user's own copy) and its name index (name-index's names.tsv), and starts the
- * game's runtime on the calling thread, which is the client's thread from then on, for the process's life. Once per
- * process, before anything else. Returns 0, or -1 with why in `error` (cut to `error_size`). Optional: without it,
- * hslabs_open_client, hslabs_link_device and hslabs_create_account start the runtime from the game folder the
- * environment's HSLABS_GAME names, its libHs.App.Android.so and names.tsv. */
+/** Loads the game's Android library (the user's own copy) and its name index, and starts the game's runtime on the
+ * calling thread, which is the client's thread from then on, for the process's life. `index` is NULL to make the index
+ * from the library (under a second), or a names.tsv to read. Once per process, before anything else. Returns 0, or -1
+ * with why in `error` (cut to `error_size`). Optional: without it, hslabs_open_client, hslabs_link_device and
+ * hslabs_create_account start the runtime from the game folder the environment's HSLABS_GAME names, its
+ * libHs.App.Android.so. */
 int hslabs_start(const char *library, const char *index, char *error, int error_size);
 
 /** Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info` (written by
