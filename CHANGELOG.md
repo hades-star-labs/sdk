@@ -23,6 +23,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   and unlinking it.
 - Actions for finishing research at once (one item or all), salvaging an artifact or those aboard docked ships, and
   reordering the research queue.
+- `libhslabs.so`, the SDK as one shared library, for C programs and bindings in other languages to link as any other.
+
+### Changed
+- Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.
 
 ## [0.1.0] - 2026-12-21
 

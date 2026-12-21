@@ -90,7 +90,8 @@ secrets:
 
 The game's client runs on a single thread, one frame at a time, and the SDK keeps it that way:
 
-1. **Start** the runtime once, on the thread that will be the client's thread for the rest of the process.
+1. **Start** the runtime once, on the thread that will be the client's thread for the rest of the process: `Start`
+   with the game's files, or the first `Open` with the game's folder in `HSLABS_GAME`.
 2. **Step** the client about every frame (60 times a second works well). Each step handles at most one message from
    the server and moves the star forward to the server's latest checkpoint.
 3. **Act and read between steps**, on the same thread, as the game's UI handles a tap between frames.

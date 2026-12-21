@@ -5,12 +5,21 @@ functions and structures mirror the C++ ones; [How the SDK works](concepts.md) e
 
 ## Rules that apply everywhere
 
-- Call every function on the client's thread, the one that called `hslabs_start`, except `hslabs_set_log` and
-  `hslabs_set_send_gate`, which may be called from any thread.
+- Call every function on the client's thread, the one that started the runtime (`hslabs_start`, or the first
+  `hslabs_open_client` without it), except `hslabs_set_log` and `hslabs_set_send_gate`, which may be called from any
+  thread.
+- `hslabs_start` is optional: without it, opening a client starts the runtime from the game folder the environment's
+  `HSLABS_GAME` names (its `libHs.App.Android.so` and `names.tsv`).
 - No C++ exception leaves the library. Errors come back as `HSLABS_FAILED` (or `-1` where a function returns `int`),
   with the reason in the outcome or the error buffer.
 - Text is UTF-8, NUL-terminated, and cut to fit its buffer.
 - Pass `NULL` for an outcome you do not need.
+
+## Linking
+
+Link `libhslabs.so` (`-lhslabs`, or `hslabs::shared` in CMake) and run with it where the loader finds it: add its
+folder to `LD_LIBRARY_PATH`, keeping what the build image sets there, where the game's runtime finds ICU. A program built with CMake in the same tree can take the static library instead (`hslabs::sdk`),
+which needs its objects taken whole and the program's symbols exported; the target does both.
 
 ## A program
 

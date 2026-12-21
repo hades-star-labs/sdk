@@ -3,6 +3,7 @@
 #
 #   add_subdirectory(sdk) or FetchContent    then    target_link_libraries(app PRIVATE hslabs::sdk)
 #   find_package(hslabs) after an install    the same target
+#   any other build, or another language     libhslabs.so (hslabs::shared), with hslabs.h
 #
 # hslabs::sdk is the stable tier: hslabs.h and <hslabs/hslabs.hpp>. hslabs::sdk_unstable adds the unstable tier,
 # <hslabs/unstable/...>: the game's internals, with no promise across releases or game builds.
@@ -16,6 +17,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 option(HSLABS_TOOLS "Build hslabs-selfcheck" ${PROJECT_IS_TOP_LEVEL})
 option(HSLABS_EXAMPLES "Build the examples" ${PROJECT_IS_TOP_LEVEL})
 option(HSLABS_TESTS "Build the tests that need no game (ctest)" ${PROJECT_IS_TOP_LEVEL})
+option(HSLABS_SHARED "Build libhslabs.so, the SDK as one shared library" ON)
 
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 
@@ -39,6 +41,19 @@ target_link_libraries(hslabs INTERFACE "$<LINK_LIBRARY:WHOLE_ARCHIVE,hslabs_obje
 target_link_options(hslabs INTERFACE -rdynamic)
 add_library(hslabs::sdk ALIAS hslabs)
 set_target_properties(hslabs PROPERTIES EXPORT_NAME sdk)
+
+# libhslabs.so: the same, as one shared library, linked as any other (-lhslabs) with none of the flags above: the
+# library itself gives the game's library Android's log functions. For C, and for bindings in other languages.
+if(HSLABS_SHARED)
+    file(WRITE ${PROJECT_BINARY_DIR}/hslabs_shared.cpp "// libhslabs.so is the whole of hslabs_objects.\n")
+    add_library(hslabs_shared SHARED ${PROJECT_BINARY_DIR}/hslabs_shared.cpp)
+    target_link_libraries(hslabs_shared PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,hslabs_objects>")
+    target_link_options(hslabs_shared PRIVATE -Wl,--no-undefined)
+    target_include_directories(hslabs_shared
+        PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
+    set_target_properties(hslabs_shared PROPERTIES OUTPUT_NAME hslabs EXPORT_NAME shared)
+    add_library(hslabs::shared ALIAS hslabs_shared)
+endif()
 
 add_library(hslabs_unstable INTERFACE)
 target_link_libraries(hslabs_unstable INTERFACE hslabs)
@@ -81,6 +96,9 @@ endif()
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 install(TARGETS hslabs hslabs_unstable hslabs_objects EXPORT hslabsTargets)
+if(HSLABS_SHARED)
+    install(TARGETS hslabs_shared EXPORT hslabsTargets)
+endif()
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT hslabsTargets NAMESPACE hslabs:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/hslabs)
 file(WRITE ${PROJECT_BINARY_DIR}/hslabsConfig.cmake.in

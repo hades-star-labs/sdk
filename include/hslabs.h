@@ -62,14 +62,16 @@ typedef enum hslabs_shipment_sort {
 
 /** Loads the game's Android library (the user's own copy) and its name index (name-index's names.tsv), and starts the
  * game's runtime on the calling thread, which is the client's thread from then on, for the process's life. Once per
- * process, before anything else. Returns 0, or -1 with why in `error` (cut to `error_size`). */
+ * process, before anything else. Returns 0, or -1 with why in `error` (cut to `error_size`). Optional: without it,
+ * hslabs_open_client, hslabs_link_device and hslabs_create_account start the runtime from the game folder the
+ * environment's HSLABS_GAME names, its libHs.App.Android.so and names.tsv. */
 int hslabs_start(const char *library, const char *index, char *error, int error_size);
 
 /** Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info` (written by
  * hslabs_link_device or hslabs_create_account), or the login the environment gives in its place: HSLABS_ACCOUNT, or the
  * file HSLABS_ACCOUNT_FILE names (such as a Docker secret), holding `<account id>:<password>`. report_android: the client tells the server it runs on Android, as the game's Android build
- * does; otherwise as the game's standalone build. One client at a time. *client is null unless the result is
- * HSLABS_OK. */
+ * does; otherwise as the game's standalone build. One client at a time. Starts the runtime from HSLABS_GAME when
+ * hslabs_start was not called, on the calling thread. *client is null unless the result is HSLABS_OK. */
 hslabs_result hslabs_open_client(const char *state, int report_android, hslabs_client **client,
                                  hslabs_outcome *outcome);
 /** Leaves, when connected, and frees the client. */

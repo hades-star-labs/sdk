@@ -25,6 +25,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdlib>
 #include <exception>
 #include <stdexcept>
 #include <thread>
@@ -214,8 +215,24 @@ void Client::Start(const std::string &library, const std::string &index) {
     started = true;
 }
 
+namespace {
+
+// Starts the runtime from the game folder HSLABS_GAME names (its libHs.App.Android.so and names.tsv), when Start was
+// not called.
+void StartFromEnvironment() {
+    if (started) return;
+    const char *game = std::getenv("HSLABS_GAME");
+    if (!game || !*game) {
+        throw std::runtime_error("the runtime has not started: call Start, or set HSLABS_GAME to the game's folder");
+    }
+    const std::string folder(game);
+    Client::Start(folder + "/libHs.App.Android.so", folder + "/names.tsv");
+}
+
+}  // namespace
+
 std::unique_ptr<Client> Client::Open(const std::string &state, bool reportAndroid) {
-    if (!started) throw std::runtime_error("the runtime has not started (Start)");
+    StartFromEnvironment();
     if (opened) throw std::runtime_error("a client is open already: one at a time");
     auto impl = std::make_unique<Impl>();
     impl->PreviousCallbacks = game::Handle(names::CallbacksInstance.Read<Object *>(nullptr));
@@ -265,7 +282,7 @@ namespace {
 // of the library's own, as the work polls a flag. Throws with why when it does not succeed.
 void RunAccountWork(const std::string &state, const std::function<bool()> &stop, const char *failed,
                     const std::function<int(Callbacks &, const std::atomic<bool> &)> &work) {
-    if (!started) throw std::runtime_error("the runtime has not started (Start)");
+    StartFromEnvironment();
     if (opened) throw std::runtime_error("a client is open: close it first");
     game::Handle previous(names::CallbacksInstance.Read<Object *>(nullptr));
     Callbacks *previousInUse = Callbacks::InUse();

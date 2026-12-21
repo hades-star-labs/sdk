@@ -26,8 +26,7 @@ game build 66253 (`COMPATIBILITY.md`).
 ```cpp
 #include <hslabs/hslabs.hpp>
 
-hslabs::Client::Start("game/libHs.App.Android.so", "game/names.tsv");
-auto client = hslabs::Client::Open("state");
+auto client = hslabs::Client::Open("state");   // starts the runtime from HSLABS_GAME, the game's folder
 client->Connect();
 while (!InAStar(client->State())) client->Step();   // log in, stepping about every frame
 
@@ -67,7 +66,9 @@ make docs                       the reference, from the headers, into build/docs
 ```
 
 In CMake: `add_subdirectory(sdk)` (or FetchContent, or `find_package(hslabs)` after an install), then
-`target_link_libraries(app PRIVATE hslabs::sdk)`; `hslabs::sdk_unstable` adds the unstable tier.
+`target_link_libraries(app PRIVATE hslabs::sdk)`; `hslabs::sdk_unstable` adds the unstable tier. Any other build, C
+program or binding in another language links `libhslabs.so` (`-lhslabs`) with `hslabs.h`; the Go binding is
+[sdk-go](https://github.com/hades-star-labs/sdk-go).
 
 ## Layout
 

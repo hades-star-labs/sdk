@@ -14,7 +14,8 @@ target_link_libraries(app PRIVATE hslabs::sdk)
 ```
 
 The program must be built for Android arm64, like the game's library: build it in this repository's image
-(`docker/build`), as `make build` builds the examples.
+(`docker/build`), as `make build` builds the examples. `hslabs::shared` links `libhslabs.so` instead: the
+[C guide](c-guide.md) says how to run with it.
 
 ## Start the runtime
 
@@ -27,6 +28,9 @@ hslabs::Client::Start("game/libHs.App.Android.so", "game/names.tsv");
 `Start` loads your copy of the game's library and its index, and starts the game's runtime. Call it once, first, on
 the thread you will use for everything else. It throws `std::runtime_error` with the reason when it cannot start: a
 missing file, or an index made from another build.
+
+`Start` is optional: without it, `Open` (or `LinkDevice`, `CreateAccount`) starts the runtime on its own thread from
+the folder `HSLABS_GAME` names, which holds `libHs.App.Android.so` and `names.tsv`.
 
 ## Link an account (once)
 

@@ -91,15 +91,17 @@ class Client {
 public:
     /// Loads the game's Android library (the user's own copy) and its name index (name-index's names.tsv), and starts
     /// the game's runtime on the calling thread, which is the client's thread from then on, for the process's life.
-    /// Once per process, before anything else. Throws std::runtime_error with why when it cannot.
+    /// Once per process, before anything else. Throws std::runtime_error with why when it cannot. Optional: without
+    /// it, Open, LinkDevice and CreateAccount start the runtime from the game folder the environment's HSLABS_GAME
+    /// names, its libHs.App.Android.so and names.tsv, on the calling thread.
     static void Start(const std::string &library, const std::string &index);
 
     /// Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info`
     /// (written by LinkDevice or CreateAccount), or the login the environment gives in its place: HSLABS_ACCOUNT, or
     /// the file HSLABS_ACCOUNT_FILE names (such as a Docker secret), holding `<account id>:<password>`.
     /// `reportAndroid`: the client tells the server it runs on Android, as the game's Android build does; otherwise as
-    /// the game's standalone build. Throws std::runtime_error when the runtime has not started, a client is open
-    /// already, or the client cannot be made.
+    /// the game's standalone build. Throws std::runtime_error when the runtime has not started and cannot start from
+    /// HSLABS_GAME, a client is open already, or the client cannot be made.
     static std::unique_ptr<Client> Open(const std::string &state, bool reportAndroid = false);
 
     /// Links an account from the Link Device code the game shows on it, writing `<state>/login.info`: a spare account

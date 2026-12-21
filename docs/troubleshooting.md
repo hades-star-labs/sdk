@@ -18,6 +18,9 @@ processor, which works but is much slower.
 **"the runtime has started already".** `Start` (`hslabs_start`) runs once per process. Start once at the beginning,
 and open and close clients after it as you need.
 
+**"the runtime has not started".** Call `Start` (`hslabs_start`) first, or set `HSLABS_GAME` to the folder holding
+the game's `libHs.App.Android.so` and `names.tsv`, and opening a client starts it.
+
 **"a client is open already".** Only one client can be open at a time. Close the first before opening another.
 
 **`Connect` returns NotFound.** The state folder holds no account and none is given in the environment. Link one
