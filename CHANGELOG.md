@@ -25,6 +25,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   reordering the research queue.
 - `libhslabs.so`, the SDK as one shared library, for C programs and bindings in other languages to link as any other.
 - The self-check shows what the name index holds and how long it took to make.
+- The star view gives each warp lane hub's link and activation, whether a building is under construction, a research
+  station's slots, and the saved designs each of the player's ships wears; the player's saved designs are read with
+  `ReadDesigns` (`hslabs_read_designs`).
 
 ### Changed
 - Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.

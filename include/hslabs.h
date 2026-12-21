@@ -314,6 +314,7 @@ typedef struct hslabs_ship {
     int cargo_count;         /**< shipments and artifacts it carries: hslabs_star_ship_cargo */
     int module_count;        /**< its modules: hslabs_star_ship_module */
     int miner;               /**< a Miner: hslabs_star_ship_miner reads what it is doing */
+    int wears_count;         /**< the player's own ships: the saved designs it wears, hslabs_star_ship_wears */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -357,7 +358,25 @@ typedef struct hslabs_object {
     int shipment_count;     /**< shipments offered there: hslabs_star_object_shipment */
     int stores_artifacts;   /**< a building that stores artifacts */
     int stored_count;       /**< artifacts stored there: hslabs_star_object_stored */
+    int under_construction; /**< a building being built or upgraded */
+    int warp_lane;          /**< a warp lane hub: the lane_ fields say how its lane stands */
+    int lane_linked_to;     /**< the hub its lane is linked to, or -1 */
+    int lane_last_linked_to;    /**< the hub its lane was last linked to, or -1 */
+    int lane_activation_ticks;  /**< while its link is active, the ticks it stays so; negative once it has lapsed or
+                                     before it was ever active */
+    int research_station;   /**< a research station: research_count slots, hslabs_star_object_research */
+    int research_count;     /**< its slots */
 } hslabs_object;
+
+/** A slot of a research station. */
+typedef struct hslabs_research_slot {
+    int slot;                 /**< its place, as the research actions take it */
+    int has_artifact;         /**< an artifact is in it */
+    hslabs_shipment artifact; /**< when one is: the artifact */
+    int ticks_left;           /**< the ticks its research takes still */
+    int under_research;       /**< being researched now */
+    int ready_to_collect;     /**< finished, waiting to be collected */
+} hslabs_research_slot;
 
 /** An artifact in a building's storage. */
 typedef struct hslabs_stored_artifact {
@@ -390,12 +409,42 @@ int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *
 /** -1 also for a ship that is not a Miner. */
 int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out);
 int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, int *q, int *r);
+/** A saved design the ship wears, module for module, as its index in the player's design library. */
+int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, int *design);
+/** -1 also for an object that is not a research station. */
+int hslabs_star_object_research(const hslabs_star_view *view, int object, int index, hslabs_research_slot *out);
 
 /** What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red Star
  * level (1 + their highest Red Star), or -1 for no such ship. */
 int hslabs_quantum_star_jump_cost(hslabs_client *client, int ship, int red_star_level);
 
 hslabs_result hslabs_read_player(hslabs_client *client, hslabs_player *player);
+
+/** The player's saved designs, as the replace loadout list offers them. */
+typedef struct hslabs_designs_view hslabs_designs_view;
+
+/** A saved design. */
+typedef struct hslabs_design {
+    int index;          /**< its place in the player's design library, as hslabs_refit_from_design takes it */
+    char name[128];     /**< the name the player gave it, as saved */
+    char ship_type[64]; /**< the ship's data name it is for, such as "Miner" */
+    int module_count;   /**< its modules: hslabs_design_module */
+} hslabs_design;
+
+/** A module of a saved design. */
+typedef struct hslabs_design_module {
+    int slot;          /**< the ship's slot it goes in */
+    char type[64];     /**< the module's data name */
+    int quantum_type;  /**< the game's quantum type of the module */
+} hslabs_design_module;
+
+/** Reads the player's saved designs. *designs is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_read_designs(hslabs_client *client, hslabs_designs_view **designs);
+void hslabs_free_designs(hslabs_designs_view *designs);
+int hslabs_designs_count(const hslabs_designs_view *designs);
+/** Each returns 0, or -1 for an index out of range. */
+int hslabs_designs_design(const hslabs_designs_view *designs, int design, hslabs_design *out);
+int hslabs_designs_module(const hslabs_designs_view *designs, int design, int index, hslabs_design_module *out);
 
 #ifdef __cplusplus
 }

@@ -8,6 +8,10 @@
 #include <utility>
 #include <vector>
 
+struct hslabs_designs_view {
+    std::vector<hslabs::views::DesignView> Designs;
+};
+
 struct hslabs_star_view {
     hslabs::views::StarView Star;
 };
@@ -330,6 +334,15 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->cargo_count = int(from.Cargo.size());
     out->module_count = int(from.Modules.size());
     out->miner = from.Miner ? 1 : 0;
+    out->wears_count = int(from.Wears.size());
+    return 0;
+}
+
+int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, int *design) {
+    if (!view || !design || !InRange(view->Star.Ships, ship) || !InRange(view->Star.Ships[ship].Wears, index)) {
+        return -1;
+    }
+    *design = view->Star.Ships[ship].Wears[index];
     return 0;
 }
 
@@ -376,6 +389,28 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->shipment_count = int(from.Shipments.size());
     out->stores_artifacts = from.Storage ? 1 : 0;
     out->stored_count = from.Storage ? int(from.Storage->size()) : 0;
+    out->under_construction = from.UnderConstruction ? 1 : 0;
+    out->warp_lane = from.Lane ? 1 : 0;
+    out->lane_linked_to = from.Lane ? from.Lane->LinkedTo : -1;
+    out->lane_last_linked_to = from.Lane ? from.Lane->LastLinkedTo : -1;
+    out->lane_activation_ticks = from.Lane ? from.Lane->ActivationTicksLeft : -1;
+    out->research_station = from.Research ? 1 : 0;
+    out->research_count = from.Research ? int(from.Research->size()) : 0;
+    return 0;
+}
+
+int hslabs_star_object_research(const hslabs_star_view *view, int object, int index, hslabs_research_slot *out) {
+    if (!view || !out || !InRange(view->Star.Objects, object)) return -1;
+    const auto &research = view->Star.Objects[object].Research;
+    if (!research || !InRange(*research, index)) return -1;
+    const views::ResearchSlotView &from = (*research)[index];
+    *out = hslabs_research_slot{};
+    out->slot = from.Slot;
+    out->has_artifact = from.Artifact ? 1 : 0;
+    if (from.Artifact) FillShipment(&out->artifact, *from.Artifact);
+    out->ticks_left = from.TicksLeft;
+    out->under_research = from.UnderResearch ? 1 : 0;
+    out->ready_to_collect = from.ReadyToCollect ? 1 : 0;
     return 0;
 }
 
@@ -410,6 +445,46 @@ hslabs_result hslabs_read_player(hslabs_client *handle, hslabs_player *player) {
     } catch (const std::exception &) {
         return HSLABS_FAILED;
     }
+}
+
+hslabs_result hslabs_read_designs(hslabs_client *handle, hslabs_designs_view **designs) {
+    if (designs) *designs = nullptr;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        std::optional<std::vector<views::DesignView>> read = handle->Self->ReadDesigns();
+        if (!read) return HSLABS_NO_STAR;
+        if (designs) *designs = new hslabs_designs_view{std::move(*read)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_designs(hslabs_designs_view *designs) { delete designs; }
+
+int hslabs_designs_count(const hslabs_designs_view *designs) { return designs ? int(designs->Designs.size()) : 0; }
+
+int hslabs_designs_design(const hslabs_designs_view *designs, int design, hslabs_design *out) {
+    if (!designs || !out || !InRange(designs->Designs, design)) return -1;
+    const views::DesignView &from = designs->Designs[design];
+    *out = hslabs_design{};
+    out->index = from.Index;
+    Copy(out->name, from.Name);
+    Copy(out->ship_type, from.ShipType);
+    out->module_count = int(from.Modules.size());
+    return 0;
+}
+
+int hslabs_designs_module(const hslabs_designs_view *designs, int design, int index, hslabs_design_module *out) {
+    if (!designs || !out || !InRange(designs->Designs, design) || !InRange(designs->Designs[design].Modules, index)) {
+        return -1;
+    }
+    const views::DesignModuleView &from = designs->Designs[design].Modules[index];
+    *out = hslabs_design_module{};
+    out->slot = from.Slot;
+    Copy(out->type, from.Type);
+    out->quantum_type = from.QuantumType;
+    return 0;
 }
 
 }  // extern "C"

@@ -7,8 +7,9 @@ to another thread, compare it with a later one. Reading a view sends nothing.
 |---|---|---|
 | `ReadStar` / `hslabs_read_star` | `StarView` | the star's id, type, owner and tick, its ships, its other objects and its sectors |
 | `ReadPlayer` / `hslabs_read_player` | `PlayerView` | the player's id, own star, credits and hydrogen |
+| `ReadDesigns` / `hslabs_read_designs` | `DesignView`s | the player's saved designs, as the replace loadout list offers them |
 
-Both return none (C: `HSLABS_NO_STAR`) when the client is not in a star.
+Each returns none (C: `HSLABS_NO_STAR`) when the client is not in a star.
 
 ## The star
 
@@ -25,11 +26,23 @@ depart. It also lists:
   pressed now and why not;
 - `Miner`, for a Miner: whether it is mining and in which sector, the asteroid field it last made for, the hydrogen
   aboard against its hold, and its program: the sectors in order, and how many a program of it takes
-  (C: `hslabs_star_ship_miner`, `hslabs_star_ship_program`).
+  (C: `hslabs_star_ship_miner`, `hslabs_star_ship_program`);
+- `Wears`, for your own ships: the saved designs it wears module for module, as the game's own check finds them,
+  by design index (C: `hslabs_star_ship_wears`).
 
 **An object** (`ObjectView`) is a planet, moon, station, gate or other building. It has its owner, its game class (such
 as "LogicPlanet") and data type, its position, the `Shipments` offered there and, for a building that stores artifacts,
-its `Storage`.
+its `Storage`. A building says whether it is being built or upgraded (`UnderConstruction`). A warp lane hub has its
+`Lane`: the hub it is linked to, the hub it was last linked to, and the ticks its link stays active, negative once it
+has lapsed. A research station has its `Research` slots, each with the artifact in it, the ticks left and whether it is
+being researched or ready to collect (C: `hslabs_star_object_research`).
+
+## Saved designs
+
+`ReadDesigns` gives the player's saved designs in the library's order. Each has its `Index`, the one refits take, the
+`Name` the player gave it, the `ShipType` it is for, and its `Modules`: each module's slot, data name and quantum type.
+In C, `hslabs_read_designs` returns a snapshot to free with `hslabs_free_designs`, read with `hslabs_designs_count`,
+`hslabs_designs_design` and `hslabs_designs_module`.
 
 **A sector** (`SectorView`) is one hex of the star's grid, by the game's axial coordinates (`Q`, `R`), the ones the
 scan and Miner actions take. It gives its middle (`Center`), whether you have explored it, whether Cerberus holds it,

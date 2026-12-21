@@ -789,4 +789,14 @@ std::optional<views::PlayerView> Client::ReadPlayer() const {
     return read;
 }
 
+std::optional<std::vector<views::DesignView>> Client::ReadDesigns() const {
+    std::optional<std::vector<views::DesignView>> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::ReadDesigns(here.Player);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
 }  // namespace hslabs

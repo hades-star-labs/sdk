@@ -17,5 +17,7 @@ StarView ReadStar(unstable::game::Object *system, unstable::game::Object *player
 std::optional<ShipView> ReadShip(unstable::game::Object *system, unstable::game::Object *player, int shipId);
 
 PlayerView ReadPlayer(unstable::game::Object *player);
+/// The player's saved designs, in the library's order.
+std::vector<DesignView> ReadDesigns(unstable::game::Object *player);
 
 }  // namespace hslabs::views

@@ -48,10 +48,77 @@ const game::FieldName AllowedMiningSectors{LogicMiningComponent, "AllowedMiningS
 const game::MethodName GetIsMining{LogicMiningComponent, "get_IsMining", 0};
 const game::MethodName HydrogenCapacityFP3{LogicMiningComponent, "GetTotalHydroCapacityFP3", 0};
 const game::MethodName MaxMiningSectors{LogicMiningComponent, "GetMaxMiningSectorsToClear", 0};
+const game::FieldName LinkedObjectId{LogicWarpLaneComponent, "m_linkedObjectId"};
+const game::FieldName LastLinkedObjectId{LogicWarpLaneComponent, "m_lastLinkedObjectId"};
+const game::FieldName ActivationTicksRemaining{LogicWarpLaneComponent, "m_activationTicksRemaining"};
+const game::FieldName ResearchItems{LogicResearchComponent, "m_lstResearchItems"};
+const game::ClassName ResearchItem{LogicResearchComponent, "ResearchItem"};
+const game::FieldName ResearchArtifact{ResearchItem, "Artifact"};
+const game::FieldName ResearchTicksLeft{ResearchItem, "ticksLeft"};
+const game::FieldName ResearchUnderWay{ResearchItem, "isUnderResearch"};
+const game::FieldName ResearchReady{ResearchItem, "readyToCollect"};
+const game::MethodName GetShipDesignLibrary{names::LogicHumanPlayer, "get_ShipDesignLibrary", 0};
+const game::ClassName ShipDesignLibrary{"Logic", "Logic", "LogicPlayerShipDesignLibrary"};
+const game::FieldName CustomShipDesigns{ShipDesignLibrary, "CustomShipDesigns"};
+const game::ClassName ShipDesign{"Logic", "Logic", "LogicShipDesign"};
+const game::FieldName DesignName{ShipDesign, "CustomName"};
+const game::FieldName DesignShipDataIdx{ShipDesign, "ShipDataIdx"};
+const game::FieldName DesignModules{ShipDesign, "Modules"};
+const game::FieldName DesignModuleSlots{ShipDesign, "ModulesSlotIndex"};
+const game::FieldName DesignQuantumTypes{ShipDesign, "ModulesQuantumTypes"};
+const game::MethodName MatchesShip{ShipDesign, "MatchesShip", 1};
+const game::ClassName DataTables{"Logic", "Logic", "LogicDataTables"};
+const game::FieldName ModuleDataList{DataTables, "m_lstModuleData"};
+const game::MethodName GetShipByIndex{DataTables, "GetShipByIndex", 1};
 const game::ClassName LogicTime{"Logic", "Logic", "LogicTime"};
 const game::FieldName TicksPerSecond{LogicTime, "TicksPerSecond"};
 
 Point PointOf(Vector2 position);
+ShipmentView ReadShipment(Object *item);
+
+std::vector<Object *> DesignObjects(Object *player) {
+    Object *library = player ? game::Run<Object *>(GetShipDesignLibrary, player) : nullptr;
+    auto *designs = library ? CustomShipDesigns.Read<game::List<Object *> *>(library) : nullptr;
+    if (!designs) return {};
+    return std::vector<Object *>(designs->items->m_Items, designs->items->m_Items + designs->size);
+}
+
+std::vector<int> Ints(game::List<int> *list) {
+    if (!list) return {};
+    return std::vector<int>(list->items->m_Items, list->items->m_Items + list->size);
+}
+
+std::string ModuleDataName(int index) {
+    auto *modules = ModuleDataList.Read<game::List<Object *> *>(Tables());
+    if (!modules || index < 0 || index >= modules->size) return "";
+    return NameOfData(modules->items->m_Items[index]).value_or("");
+}
+
+std::optional<WarpLaneView> ReadLane(Object *item) {
+    Object *lane = Component(item, LogicWarpLaneComponent);
+    if (!lane) return std::nullopt;
+    return WarpLaneView{LinkedObjectId.Read<int>(lane), LastLinkedObjectId.Read<int>(lane),
+                        ActivationTicksRemaining.Read<int>(lane)};
+}
+
+std::optional<std::vector<ResearchSlotView>> ReadResearch(Object *item) {
+    Object *research = Component(item, LogicResearchComponent);
+    if (!research) return std::nullopt;
+    std::vector<ResearchSlotView> slots;
+    auto *items = ResearchItems.Read<game::List<Object *> *>(research);
+    for (int i = 0; items && i < items->size; i++) {
+        Object *entry = items->items->m_Items[i];
+        if (!entry) continue;
+        ResearchSlotView slot;
+        slot.Slot = i;
+        if (Object *artifact = ResearchArtifact.Read<Object *>(entry)) slot.Artifact = ReadShipment(artifact);
+        slot.TicksLeft = ResearchTicksLeft.Read<int>(entry);
+        slot.UnderResearch = ResearchUnderWay.Read<bool>(entry);
+        slot.ReadyToCollect = ResearchReady.Read<bool>(entry);
+        slots.push_back(slot);
+    }
+    return slots;
+}
 
 std::optional<MinerView> ReadMiner(Object *ship) {
     Object *mining = Component(ship, LogicMiningComponent);
@@ -166,6 +233,12 @@ ShipView ReadShipObject(Object *ship, Object *player) {
         }
         slot++;
     }
+    if (own) {
+        std::vector<Object *> designs = DesignObjects(player);
+        for (int i = 0; i < (int)designs.size(); i++) {
+            if (designs[i] && game::Run<bool>(MatchesShip, designs[i], ship)) view.Wears.push_back(i);
+        }
+    }
     return view;
 }
 
@@ -187,6 +260,9 @@ ObjectView ReadObject(Object *item) {
         }
         view.Storage = std::move(stored);
     }
+    view.UnderConstruction = game::IsA(item, LogicSpaceBuilding) && IsUnderConstruction(item);
+    view.Lane = ReadLane(item);
+    view.Research = ReadResearch(item);
     return view;
 }
 
@@ -219,6 +295,31 @@ PlayerView ReadPlayer(Object *player) {
     view.Credits = StoredCredits(player);
     view.HydrogenFP3 = StoredHydrogenFP3(player);
     return view;
+}
+
+std::vector<DesignView> ReadDesigns(Object *player) {
+    std::vector<DesignView> views;
+    std::vector<Object *> designs = DesignObjects(player);
+    for (int i = 0; i < (int)designs.size(); i++) {
+        Object *design = designs[i];
+        if (!design) continue;
+        DesignView view;
+        view.Index = i;
+        auto *name = DesignName.Read<game::String *>(design);
+        view.Name = name ? game::Text(name) : "";
+        Object *ship = game::Run<Object *>(GetShipByIndex, Tables(), DesignShipDataIdx.Read<int>(design));
+        view.ShipType = NameOfData(ship).value_or("");
+        std::vector<int> modules = Ints(DesignModules.Read<game::List<int> *>(design));
+        std::vector<int> slots = Ints(DesignModuleSlots.Read<game::List<int> *>(design));
+        std::vector<int> quantum = Ints(DesignQuantumTypes.Read<game::List<int> *>(design));
+        for (size_t j = 0; j < modules.size(); j++) {
+            // As AddModulesToShip places them: a module with no slot index goes in the slot of its place.
+            view.Modules.push_back({j < slots.size() ? slots[j] : (int)j, ModuleDataName(modules[j]),
+                                    j < quantum.size() ? quantum[j] : 0});
+        }
+        views.push_back(std::move(view));
+    }
+    return views;
 }
 
 }  // namespace hslabs::views

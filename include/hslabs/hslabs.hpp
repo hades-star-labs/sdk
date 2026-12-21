@@ -260,6 +260,9 @@ public:
     std::optional<views::StarView> ReadStar() const;
     /// The player logged in; none when the client is in no star. Throws as ReadStar does.
     std::optional<views::PlayerView> ReadPlayer() const;
+    /// The player's saved designs, as the replace loadout list offers them, in the library's order; none when the
+    /// client is in no star. Throws as ReadStar does.
+    std::optional<std::vector<views::DesignView>> ReadDesigns() const;
     ///@}
 
     /// The library's own state for this client.

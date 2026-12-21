@@ -60,6 +60,38 @@ struct WaypointView {
     Point Position;     ///< where it is
 };
 
+/// A warp lane hub's lane (LogicWarpLaneComponent).
+struct WarpLaneView {
+    int LinkedTo = -1;             ///< the hub it is linked to, or -1 (m_linkedObjectId)
+    int LastLinkedTo = -1;         ///< the hub it was last linked to, or -1 (m_lastLinkedObjectId)
+    int ActivationTicksLeft = -1;  ///< while its link is active, the ticks it stays so; negative once it has lapsed
+                                   ///< or before it was ever active (m_activationTicksRemaining)
+};
+
+/// A slot of a research station (LogicResearchComponent.ResearchItem), in the station's order.
+struct ResearchSlotView {
+    int Slot = 0;                          ///< its place, as the research actions take it
+    std::optional<ShipmentView> Artifact;  ///< the artifact in it, when one is
+    int TicksLeft = 0;                     ///< the ticks its research takes still
+    bool UnderResearch = false;            ///< being researched now
+    bool ReadyToCollect = false;           ///< finished, waiting to be collected
+};
+
+/// A module of a saved design.
+struct DesignModuleView {
+    int Slot = 0;         ///< the ship's slot it goes in
+    std::string Type;     ///< the module's data name
+    int QuantumType = 0;  ///< the game's quantum type of the module (LogicShipDesign.ModulesQuantumTypes)
+};
+
+/// One of the player's saved designs (LogicShipDesign), as the replace loadout list offers it.
+struct DesignView {
+    int Index = 0;                          ///< its place in the player's design library, as refits take it
+    std::string Name;                       ///< the name the player gave it, as saved
+    std::string ShipType;                   ///< the ship's data name it is for, such as "Miner"
+    std::vector<DesignModuleView> Modules;  ///< its modules, in the design's order
+};
+
 /// A sector of the star's hex grid, by the game's axial coordinates.
 struct SectorView {
     int Q = 0;                ///< its column (LogicSector.q)
@@ -99,6 +131,9 @@ struct ShipView {
     std::vector<ShipmentView> Cargo;  ///< m_lstCarriedJobs
     std::vector<ModuleView> Modules;  ///< its modules, by slot
     std::optional<MinerView> Miner;   ///< for a Miner: what it is doing
+    /// For the viewing player's own ships: the player's saved designs it wears, module for module
+    /// (LogicShipDesign.MatchesShip), as design indexes.
+    std::vector<int> Wears;
 };
 
 /// A planet, moon, station, building or other object of the star that is not a ship.
@@ -110,6 +145,9 @@ struct ObjectView {
     Point Position;                                          ///< where it is
     std::vector<ShipmentView> Shipments;                     ///< offered there (m_lstTradeJobs)
     std::optional<std::vector<StoredArtifactView>> Storage;  ///< for a building that stores artifacts
+    bool UnderConstruction = false;                          ///< a building being built or upgraded
+    std::optional<WarpLaneView> Lane;                        ///< for a warp lane hub: its lane
+    std::optional<std::vector<ResearchSlotView>> Research;   ///< for a research station: its slots
 };
 
 /// A star as the client knows it at one tick.
