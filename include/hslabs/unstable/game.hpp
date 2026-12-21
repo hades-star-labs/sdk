@@ -1,10 +1,10 @@
 // The runtime layer on the game's NativeAOT build (Android 6.625.0 build 66253 onward, libHs.App.Android.so): how a
 // program finds the game's classes, methods and fields, calls the game's code and hooks it.
 //
-// There is no runtime API to ask for names here. The name index tool (name-index) writes an index from the library's
-// own reflection metadata and maps (types, methods with code addresses, field offsets, constants, runtime helpers), and
-// Start loads it. Every ClassName, MethodName and FieldName a program declares is resolved against it at start; the
-// ones the build lacks are listed (MissingNames) and fail when used, so a program can run what it can.
+// There is no runtime API to ask for names here. Start makes a name index from the library's own reflection metadata,
+// maps and code (types, methods with code addresses, field offsets, constants, runtime helpers). Every ClassName,
+// MethodName and FieldName a program declares is resolved against it at start; the ones the build lacks are listed
+// (MissingNames) and fail when used, so a program can run what it can.
 //
 // What the build asks of a program, all kept inside this layer:
 //   - objects have one header word, the MethodTable (ClassInfo here); arrays keep their data at 16, strings at 12;
@@ -29,6 +29,7 @@
 #include <cstring>
 #include <exception>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <poll.h>
@@ -88,14 +89,19 @@ inline constexpr size_t WaypointSize = 0x28;
 
 // ---- The runtime ----------------------------------------------------------------------------------------------------
 
-// Loads the library and its name index (index.py's names.tsv, or, when `index` is empty, the index BuildIndex makes
-// from the library), starts the runtime on the calling thread and resolves every declared name. Once per process.
-// Throws LayerError when the library, the index or the runtime fail; missing names are listed, not fatal
-// (MissingNames).
-void Start(const std::string &library, const std::string &index);
-// The name index of a copy of the game's library, as names.tsv's text: what tools/name-index writes, found the same
-// ways. Throws LayerError when the library is not a build the finders know.
-std::string BuildIndex(const std::string &library);
+// Loads the library, makes its name index from the library's own metadata and code, starts the runtime on the calling
+// thread and resolves every declared name. Once per process. Throws LayerError when the library or the runtime fail,
+// or when the index cannot be made (the message names what was not found in the build); missing names are listed,
+// not fatal (MissingNames).
+void Start(const std::string &library);
+// What the name index Start made holds: how many entries of each kind ('T' types, 'M' methods, 'D' declared methods,
+// 'F' fields, 'C' constants, 'H' runtime helpers, 'S' static bases, 'G' generic instantiations), and the seconds it
+// took to make.
+struct IndexSummary {
+    std::map<char, int> Entries;
+    double Seconds = 0;
+};
+IndexSummary Index();
 // The program's name in the runtime's own reports (a game exception that stops the process names whose frames it
 // reached): "program" unless a program names itself.
 void SetProgramName(std::string name);

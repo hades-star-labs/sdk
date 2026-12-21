@@ -24,13 +24,15 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - Actions for finishing research at once (one item or all), salvaging an artifact or those aboard docked ships, and
   reordering the research queue.
 - `libhslabs.so`, the SDK as one shared library, for C programs and bindings in other languages to link as any other.
-
-- `hslabs-index`, which writes the name index the SDK makes to a file.
+- The self-check shows what the name index holds and how long it took to make.
 
 ### Changed
 - Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.
-- The SDK makes the game's name index from the library at start, so `names.tsv` is no longer needed; `Start` still
-  reads one when given it. The examples and the self-check take the library alone.
+- The SDK makes the game's name index from the library at start: `Start` (`hslabs_start`) takes the library alone, and
+  the examples and the self-check need no index file.
+
+### Removed
+- The name index file (`names.tsv`) and the Python tool that wrote it (`make index`).
 
 ## [0.1.0] - 2026-12-21
 

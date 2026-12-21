@@ -204,9 +204,9 @@ void UseStartedRuntime() { started = true; }
 
 Client::Client(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
 
-void Client::Start(const std::string &library, const std::string &index) {
+void Client::Start(const std::string &library) {
     if (started) throw std::runtime_error("the runtime has started already");
-    game::Start(library, index);
+    game::Start(library);
     // The client's thread works with the game's objects from here on, in managed mode for good.
     static game::Entered *life = new game::Entered();  // held for the process's life
     (void)life;
@@ -217,8 +217,7 @@ void Client::Start(const std::string &library, const std::string &index) {
 
 namespace {
 
-// Starts the runtime from the game folder HSLABS_GAME names (its libHs.App.Android.so, the index made from it), when
-// Start was not called.
+// Starts the runtime from the game folder HSLABS_GAME names (its libHs.App.Android.so), when Start was not called.
 void StartFromEnvironment() {
     if (started) return;
     const char *game = std::getenv("HSLABS_GAME");
@@ -226,7 +225,7 @@ void StartFromEnvironment() {
         throw std::runtime_error("the runtime has not started: call Start, or set HSLABS_GAME to the game's folder");
     }
     const std::string folder(game);
-    Client::Start(folder + "/libHs.App.Android.so", "");
+    Client::Start(folder + "/libHs.App.Android.so");
 }
 
 }  // namespace

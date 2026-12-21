@@ -72,9 +72,21 @@ bool Report::Ok() const {
 
 Report Run(const std::optional<std::string> &state) {
     Report report;
+    // The index Start made: every kind of entry found, the runtime's helpers among them.
+    game::IndexSummary index = game::Index();
+    std::string held;
+    bool whole = true;
+    for (char kind : std::string("TMDFCHSG")) {
+        int count = index.Entries.count(kind) ? index.Entries.at(kind) : 0;
+        whole = whole && count > 0;
+        held += (held.empty() ? "" : " ") + std::string(1, kind) + " " + std::to_string(count);
+    }
+    char seconds[32];
+    std::snprintf(seconds, sizeof seconds, ", made in %.1f s", index.Seconds);
     report.Missing = game::MissingNames();
     report.Lines.push_back({"every name the library uses is in the build", report.Missing.empty(),
                             report.Missing.empty() ? "" : std::to_string(report.Missing.size()) + " missing"});
+    report.Lines.push_back({"the name index made from the library", whole, held + seconds});
 
     // Test vectors only: the client's own keys are neither read nor printed.
     std::vector<uint8_t> abc = crypto::Md5({'a', 'b', 'c'});

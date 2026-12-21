@@ -16,7 +16,7 @@ static void example_sleep_frame(void) {
 /* Returns the client once it is in a star, or NULL after saying why. */
 static hslabs_client *example_log_in(const char *library, const char *state) {
     char error[512];
-    if (hslabs_start(library, NULL, error, sizeof error) != 0) {
+    if (hslabs_start(library, error, sizeof error) != 0) {
         fprintf(stderr, "the runtime did not start: %s\n", error);
         return NULL;
     }

@@ -22,9 +22,8 @@ your copy of the library and makes its name index, in under a second: every clas
 with its address and layout in that build, each found from the library's own metadata and code, never from an address
 written down. A new game build needs nothing more than its library; `make selfcheck` tells you whether the SDK works
 with it.
-
-`hslabs-index` writes the index to a file (`names.tsv`), and `Start` reads one when given it. `tools/name-index` is the
-reference the SDK's indexer follows: `make index-check` checks that both make the same index, line for line.
+When a build moves something the indexer looks for, `Start` fails and says what it did not find; the self-check's
+second line shows what the index holds.
 
 ## The state folder
 

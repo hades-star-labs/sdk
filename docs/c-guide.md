@@ -30,7 +30,7 @@ which needs its objects taken whole and the program's symbols exported; the targ
 
 int main(void) {
     char error[512];
-    if (hslabs_start("game/libHs.App.Android.so", NULL, error, sizeof error) != 0) {  /* NULL: index the library */
+    if (hslabs_start("game/libHs.App.Android.so", error, sizeof error) != 0) {
         fprintf(stderr, "%s\n", error);
         return 1;
     }

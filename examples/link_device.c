@@ -11,7 +11,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     char error[512];
-    if (hslabs_start(argv[1], NULL, error, sizeof error) != 0) {
+    if (hslabs_start(argv[1], error, sizeof error) != 0) {
         fprintf(stderr, "the runtime did not start: %s\n", error);
         return 1;
     }

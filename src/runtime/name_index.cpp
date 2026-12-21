@@ -1,10 +1,24 @@
-// The name index, made from the game's library: tools/name-index (index.py and the modules it uses) in C++, finding
-// the same things the same ways and writing the same text, so a program needs only the library. The Python tool
-// stays the reference: `make index-check` compares the two on a build of the game.
+// The name index, made from the game's library at start: every type's MethodTable, every method with a known code
+// address, every field's offset or static cell, every int constant, the runtime's helpers and the framework layouts,
+// each found by name or by what it does in the library's own code. Nothing here holds an address of any build, and a
+// build where a finder finds nothing stops the start with what was not found, rather than making a wrong index.
+//
+// Lines, tab-separated, addresses as virtual addresses in the library (hex):
+//   T  <MethodTable>  <type>
+//   M  <code>  <static 0/1>  <type>  <name>  <parameter types, comma-joined>  <return type>
+//   F  <type>  <name>  instance  <offset from the object's start>  <field type>
+//   F  <type>  <name>  <gc-static|thread-static>  <base pointer cell>  <offset>  <field type>
+//   F  <type>  <name>  nongc-static  <the field's own address>  0  <field type>
+//   C  <type>  <name>  <int value>
+//   G  <generic instantiation or array type>  <MethodTable>  <its empty _items array, for a List`1, else 0>
+//      [<the List`1(int capacity) constructor the game runs on a new one, where no empty array is known>]
+//   H  <helper>  <address>
+//   S  <type>  <its non-GC statics base>   for a class whose static constructor the game checks for
+//   D  <type>  <name>  <parameter types, comma-joined>   a method the metadata declares, compiled or not
 //
 // The metadata is read as .NET's own reader reads it, as NativeFormatReaderGen.cs in the .NET runtime (dotnet/runtime,
-// MIT licence, (c) .NET Foundation and contributors) defines it. Nothing here holds an address of any build.
-#include <hslabs/unstable/game.hpp>
+// MIT licence, (c) .NET Foundation and contributors) defines it.
+#include "game_internal.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -36,7 +50,7 @@ struct NotFound : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
 
-// What the reference tool takes as any error (a read past the data, a record that is not what it should be).
+// A read past the data, or a record that is not what it should be.
 struct Malformed : std::runtime_error {
     using std::runtime_error::runtime_error;
 };
@@ -68,7 +82,7 @@ bool StartsWith(const std::string &text, const std::string &prefix) {
     return text.compare(0, prefix.size(), prefix) == 0;
 }
 
-// A map that remembers the order keys first came in, as a Python dict does.
+// A map that remembers the order keys first came in: the finders go through what they find in the order found.
 template <class K, class V>
 struct Ordered {
     std::vector<K> keys;
@@ -94,7 +108,7 @@ int32_t SignExtend(u64 value, int bits) {
     return static_cast<int32_t>(value & (u64(1) << (bits - 1)) ? static_cast<i64>(value) - (i64(1) << bits) : value);
 }
 
-// ---- aotfile.py: the ELF file and NativeAOT's module header ---------------------------------------------------------
+// ---- The ELF file and NativeAOT's module header -------------------------------------------------------------------
 
 constexpr uint32_t RelocationRelative = 1027;
 
@@ -240,7 +254,7 @@ private:
     }
 };
 
-// ---- metadata.py: NativeAOT's embedded reflection metadata ----------------------------------------------------------
+// ---- NativeAOT's embedded reflection metadata ---------------------------------------------------------------------
 
 constexpr uint32_t MetadataSignature = 0xDEADDFFD;
 
@@ -354,7 +368,7 @@ public:
         if (!HandleOffset(handle)) return std::nullopt;
         return r.String(HandleOffset(handle)).first;
     }
-    // A text Python would join to another (an error when there is none), or format ("None").
+    // A text joined to another (an error when there is none), or written out ("None" when there is none).
     std::string Joined(u64 handle) const {
         auto text = Text(handle);
         if (!text) throw Malformed("a name joined where there is none");
@@ -398,7 +412,7 @@ public:
         return Text(r.Unsigned(at).first);
     }
 
-    // Every type definition with its scope, nested ones as Outer+Inner (all_types).
+    // Every type definition, nested ones as Outer+Inner.
     const std::vector<TypeEntry> &AllTypes() {
         if (!walked) {
             walked = true;
@@ -448,7 +462,8 @@ private:
     std::vector<TypeEntry> types;
 };
 
-// (owning type handle, name, signature, code address) of every method in the stack trace map (method_addresses).
+// (owning type handle, name, signature, code address) of every method in the stack trace map (StackTraceMetadata.cs
+// PopulateRvaToTokenMap); hidden entries (StackTraceHidden, compiler stubs) are skipped.
 struct StackTraceRow {
     uint32_t owner;
     std::optional<u64> name, signature;
@@ -516,7 +531,7 @@ std::vector<StackTraceRow> MethodAddresses(const AotFile &aot) {
     return rows;
 }
 
-// The offset of each entry's value tuple in a NativeHashtable at the blob's start (hashtable_entries).
+// The offset of each entry's value tuple in a NativeHashtable at the blob's start (NativeFormatReader.cs).
 std::vector<u64> HashtableEntries(const std::vector<uint8_t> &blob) {
     if (blob.empty()) throw Malformed("an empty table");
     uint8_t header = blob[0];
@@ -574,24 +589,24 @@ std::vector<InvokeEntry> InvokeMap(const AotFile &aot) {
 
 // A FieldAccessMap entry: storage 'i' an offset (instance, or a generic type's static), 'n' non-GC static (cookie),
 // 'g' GC static and 't' thread static (cookie and offset).
-struct FieldEntry {
+struct FieldMapEntry {
     u64 field, flags, owner;
     char storage;
     u64 value, cookie;
 };
 
-std::vector<FieldEntry> FieldMap(const AotFile &aot) {
+std::vector<FieldMapEntry> FieldMap(const AotFile &aot) {
     auto blob = aot.Blob(309);
     if (!blob) throw Malformed("the field map is not in the file");
     Reader r(*blob);
-    std::vector<FieldEntry> out;
+    std::vector<FieldMapEntry> out;
     for (u64 at : HashtableEntries(*blob)) {
         u64 flags, owner, field;
         std::tie(flags, at) = r.Unsigned(at);
         std::tie(owner, at) = r.Unsigned(at);
         std::tie(field, at) = r.Unsigned(at);
         u64 storage = flags & 3;
-        FieldEntry e{field, flags, owner, 'i', 0, 0};
+        FieldMapEntry e{field, flags, owner, 'i', 0, 0};
         if (storage == 0 || (flags & 0x20)) {
             e.value = r.Unsigned(at).first;
         } else if (storage == 1) {
@@ -632,7 +647,7 @@ std::string DefinitionName(const Metadata &md, u64 at) {
     return (space.empty() ? "" : space + ".") + md.Joined(name);
 }
 
-// An untyped type handle as C#-ish text (_type_name).
+// An untyped type handle as C#-ish text.
 std::string TypeName(const Metadata &md, u64 value, int depth = 0) {
     if (depth > 12 || !value) return "?";
     auto [k, at] = Untyped(value);
@@ -673,7 +688,7 @@ struct Signature {
     std::vector<std::string> parameters;
 };
 
-// (static, return type, parameter types) of a method, from its MethodSignature (signature).
+// (static, return type, parameter types) of a method, from its MethodSignature.
 Signature SignatureOf(const Metadata &md, u64 method) {
     MethodRecord m = md.Method(method);
     u64 at = m.signature, returns;
@@ -708,7 +723,7 @@ std::vector<std::string> SignatureParams(const Metadata &md, std::optional<u64> 
     }
 }
 
-// {MethodTable: full type name} from the TypeMap (type_map), in the order the map gives them.
+// {MethodTable: full type name} from the TypeMap, in the order the map gives them.
 Ordered<u64, std::string> TypeMap(const AotFile &aot, Metadata &md) {
     std::unordered_map<u64, std::string> full;
     for (const TypeEntry &t : md.AllTypes()) full[HandleOffset(t.handle)] = t.full;
@@ -726,7 +741,7 @@ Ordered<u64, std::string> TypeMap(const AotFile &aot, Metadata &md) {
     return names;
 }
 
-// {code address: "Type.Method(params)"} from the InvokeMap and the stack trace map (method_names).
+// {code address: "Type.Method(params)"} from the InvokeMap (game code) and the stack trace map (framework).
 std::unordered_map<u64, std::string> MethodNames(const AotFile &aot, Metadata &md,
                                                  const Ordered<u64, std::string> &types) {
     std::unordered_map<u64, std::string> owner;
@@ -762,7 +777,7 @@ std::unordered_map<u64, std::string> MethodNames(const AotFile &aot, Metadata &m
     return names;
 }
 
-// ---- calls.py: function starts --------------------------------------------------------------------------------------
+// ---- Function starts ------------------------------------------------------------------------------------------------
 
 std::vector<u64> FunctionStarts(const AotFile &aot) {
     const Section &hdr = aot.SectionNamed(".eh_frame_hdr");
@@ -776,7 +791,7 @@ std::vector<u64> FunctionStarts(const AotFile &aot) {
     return starts;
 }
 
-// ---- runtime_finders.py: the runtime's helpers, by what they do -----------------------------------------------------
+// ---- The runtime's helpers, by what they do ------------------------------------------------------------------------
 
 std::optional<u64> Branch(uint32_t w, u64 pc) {
     if ((w & 0x7C000000) != 0x14000000) return std::nullopt;
@@ -826,7 +841,7 @@ std::optional<StoreByte> Strb(uint32_t w) {
 
 using Body = std::vector<std::pair<u64, uint32_t>>;
 
-// The library's code as words, by virtual address (Code).
+// The library's code as words, by virtual address.
 class Code {
 public:
     Code(const AotFile &aot, const std::unordered_map<u64, std::string> &names, const std::vector<u64> &starts)
@@ -897,7 +912,8 @@ std::optional<u64> FirstTypeNamed(const Ordered<u64, std::string> &types, const 
     return std::nullopt;
 }
 
-// RhpNewFast, RhNewString and RhpAssignRef, by the call sites over the managed code (managed_code_votes).
+// RhpNewFast and RhNewString, the most called targets right after loading a class's, or the string's, MethodTable;
+// RhpAssignRef, the most called target with x14 (the field) and x15 (the value) just set.
 std::tuple<u64, u64, u64> ManagedCodeVotes(const AotFile &aot, const Ordered<u64, std::string> &types,
                                            std::optional<u64> stringMt) {
     const Section &code = aot.SectionNamed("__managedcode");
@@ -935,7 +951,7 @@ std::tuple<u64, u64, u64> ManagedCodeVotes(const AotFile &aot, const Ordered<u64
     return {Winner(created, "RhpNewFast"), Winner(createdStrings, "RhNewString"), Winner(barriers, "RhpAssignRef")};
 }
 
-// (RhpNewArray, byte[]'s MethodTable), as Compression.Decompress allocates its 4096-byte buffer (new_array).
+// (RhpNewArray, byte[]'s MethodTable), as Compression.Decompress allocates its 4096-byte buffer.
 std::pair<u64, u64> NewArray(const Code &code) {
     Body body = code.Function(code.Method("Logic.Compression.Decompress("));
     for (size_t i = 0; i + 3 < body.size(); i++) {
@@ -998,7 +1014,8 @@ ReversePInvoke ReversePInvokeOf(const Code &code, u64 jniOnLoad) {
     throw NotFound("JNI_OnLoad calls no ReversePInvokeReturn in this build");
 }
 
-// The P/Invoke transition's parts, checked against the runtime's PInvoke.S (index.py's pinvoke_helpers).
+// The P/Invoke transition's parts, for the layer's Blocking: RhpPInvokeReturn, checked against the runtime's PInvoke.S,
+// and the two it names (RhpTrapThreads, RhpWaitForGC2).
 std::vector<std::pair<std::string, u64>> PInvokeHelpers(const AotFile &aot, u64 pinvokeReturn) {
     u64 at = aot.OffsetOf(pinvokeReturn);
     uint32_t words[8];
@@ -1038,7 +1055,7 @@ u64 FirstCall(const Code &code, const std::string &prefix) {
 }
 
 // (non-GC statics base, GC statics cell, offset of the encoding there), as LogicCarrierAIHandler.LoadFromFB loads the
-// encoding for its BinaryReader (default_encoding).
+// encoding for its BinaryReader.
 std::tuple<u64, u64, u64> DefaultEncoding(const Code &code) {
     Body body = code.Function(code.Method("Logic.LogicCarrierAIHandler.LoadFromFB("));
     for (size_t i = 0; i < body.size(); i++) {
@@ -1141,7 +1158,7 @@ std::tuple<u64, u64, u64> BinaryWriterFields(const Code &code, const Ordered<u64
     throw NotFound("TcpConnection.GetSendStream builds no BinaryWriter the way expected in this build");
 }
 
-// ---- resolve.py, dis.py: the names the finders work by --------------------------------------------------------------
+// ---- The names the finders work by ---------------------------------------------------------------------------------
 
 struct Resolver {
     explicit Resolver(const std::string &library) : aot(library), md(*Blob313(aot)) {
@@ -1149,7 +1166,7 @@ struct Resolver {
         for (u64 mt : types.keys) mt_[types.values.at(mt)] = mt;
         names = MethodNames(aot, md, types);
         starts = FunctionStarts(aot);
-        // The allocators and the write barrier, named for the call sites that use them (runtime_finders.allocators).
+        // The allocators and the write barrier, named for the call sites that use them.
         auto stringMt = FirstTypeNamed(types, "System.String");
         auto [newFast, newString, assign] = ManagedCodeVotes(aot, types, stringMt);
         (void)newString;
@@ -1187,8 +1204,8 @@ struct Resolver {
     std::vector<u64> starts;
 };
 
-// The constructor a call site runs right after RhpNewFast(methodTable) in type.member, for one the maps leave out
-// (constructors.py, reading the function as dis.py's listing shows it).
+// The constructor a call site runs right after RhpNewFast(methodTable) in type.member, for one the maps leave out:
+// the last `add x0, xN, #imm` with a page in xN names what was allocated.
 u64 ConstructorAfterNew(const Resolver &r, const std::string &type, const std::string &member, u64 methodTable) {
     std::vector<u64> found = r.Methods(type, member);
     if (found.empty()) throw NotFound("no method " + type + "." + member + " in this build");
@@ -1218,7 +1235,8 @@ u64 ConstructorAfterNew(const Resolver &r, const std::string &type, const std::s
     throw NotFound("no constructor call after allocating " + Hex(methodTable) + " in " + type + "." + member);
 }
 
-// ---- index.py -------------------------------------------------------------------------------------------------------
+// ---- The index
+// ---------------------------------------------------------------------------------------------------------
 
 constexpr u64 ConstantInt32 = 0x11;
 
@@ -1313,7 +1331,9 @@ u64 HelperNamed(const Helpers &helpers, const std::string &name) {
     throw NotFound("no helper " + name);
 }
 
-// Generic instantiations, by where constructors put a new one (instantiations).
+// Generic instantiations (List`1<Logic.LogicGameObject>, ...), which no TypeMap lists, by where constructors put a new
+// one: the MethodTable into x0, RhpNewFast, maybe its _items set to the empty array, then a barriered store at an
+// offset of `this` (x19), whose field's declared type names it.
 std::map<std::string, std::pair<u64, u64>> Instantiations(const Resolver &r, const std::vector<CodeSection> &sections,
                                                           const Methods &methods, const InstanceFields &fields,
                                                           const Helpers &helpers) {
@@ -1368,8 +1388,8 @@ std::map<std::string, std::pair<u64, u64>> Instantiations(const Resolver &r, con
     return found;
 }
 
-// {type: non-GC statics base} for each class whose static constructor the game's code checks for
-// (class_constructors).
+// {type: non-GC statics base} for each class whose static constructor the game's code checks for before using its
+// statics (`adrp x0; add x0 = base; sub x0, x0, #8; ldar x0, [x0]; cbnz x0`).
 std::map<std::string, u64> ClassConstructors(const std::vector<CodeSection> &sections, const Methods &methods,
                                              const std::vector<std::pair<std::string, u64>> &nongcFields,
                                              const std::map<u64, std::set<std::string>> &gcCells) {
@@ -1429,8 +1449,8 @@ std::map<std::string, u64> ClassConstructors(const std::vector<CodeSection> &sec
     return out;
 }
 
-// Generic instantiations as constructors put a new one in a field after constructing it
-// (constructed_instantiations): {type: (MethodTable, the List`1(int capacity) constructor run on it, else 0)}.
+// Generic instantiations as constructors put a new one in a field after constructing it: {type: (MethodTable, the
+// List`1(int capacity) constructor run on it, else 0)}.
 std::map<std::string, std::pair<u64, u64>> ConstructedInstantiations(
     const Resolver &r, const std::vector<CodeSection> &sections, const Methods &methods, const InstanceFields &fields,
     const Helpers &helpers, const std::unordered_map<u64, std::string> &constructors) {
@@ -1491,7 +1511,8 @@ std::map<std::string, std::pair<u64, u64>> ConstructedInstantiations(
     return found;
 }
 
-// Generic instantiations as the game passes a new one to a method (passed_instantiations).
+// Generic instantiations as the game passes a new one to a method, by the declared type of the parameter it is
+// passed as (Action`1<System.Int32>, given to ClientApplication.ConnectToGameServer).
 std::map<std::string, u64> PassedInstantiations(
     const Resolver &r, const std::vector<CodeSection> &sections,
     const std::unordered_map<u64, std::pair<bool, std::vector<std::string>>> &signatures, const Helpers &helpers) {
@@ -1647,7 +1668,7 @@ std::string BuildIndex(const std::string &library) {
         for (const TypeEntry &t : md.AllTypes()) {
             for (u64 f : md.Type(t.handle).fields) owner.emplace(HandleOffset(f), t.full);
         }
-        for (const FieldEntry &e : FieldMap(aot)) {
+        for (const FieldMapEntry &e : FieldMap(aot)) {
             const std::string *mapped = r.types.Get(External(aot, e.owner));
             std::string declaring = mapped ? *mapped : "";
             if (declaring.empty()) {
@@ -1688,7 +1709,7 @@ std::string BuildIndex(const std::string &library) {
             }
         }
 
-        // The runtime's helpers and the framework layouts (runtime_finders.find_all).
+        // The runtime's helpers and the framework layouts.
         Helpers helpers;
         {
             auto stringMt = FirstTypeNamed(r.types, "System.String");
@@ -1774,7 +1795,7 @@ std::string BuildIndex(const std::string &library) {
                             (size != sized.end() ? "\t" + Hex(size->second) : ""));
         }
 
-        std::string text = "# hades NativeAOT name index, " + BaseName(library) + "\n";
+        std::string text = "# NativeAOT name index, " + BaseName(library) + "\n";
         for (const std::string &line : lines) text += line + "\n";
         return text;
     } catch (const LayerError &) {

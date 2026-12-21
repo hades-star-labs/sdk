@@ -89,13 +89,12 @@ void SetSendGate(std::function<bool(const OutgoingMessage &)> gate);
 /// The game's client: a connection and its login. One at a time, made by Open and left when destroyed.
 class Client {
 public:
-    /// Loads the game's Android library (the user's own copy) and its name index, and starts the game's runtime on the
-    /// calling thread, which is the client's thread from then on, for the process's life. `index` is empty to make the
-    /// index from the library (under a second), or a names.tsv to read.
-    /// Once per process, before anything else. Throws std::runtime_error with why when it cannot. Optional: without
-    /// it, Open, LinkDevice and CreateAccount start the runtime from the game folder the environment's HSLABS_GAME
-    /// names, its libHs.App.Android.so, on the calling thread.
-    static void Start(const std::string &library, const std::string &index = "");
+    /// Loads the game's Android library (the user's own copy), makes its name index from it (under a second), and
+    /// starts the game's runtime on the calling thread, which is the client's thread from then on, for the process's
+    /// life. Once per process, before anything else. Throws std::runtime_error with why when it cannot. Optional:
+    /// without it, Open, LinkDevice and CreateAccount start the runtime from the game folder the environment's
+    /// HSLABS_GAME names, its libHs.App.Android.so, on the calling thread.
+    static void Start(const std::string &library);
 
     /// Opens a client on a state folder: its data tables in `<state>/csv` and its account in `<state>/login.info`
     /// (written by LinkDevice or CreateAccount), or the login the environment gives in its place: HSLABS_ACCOUNT, or

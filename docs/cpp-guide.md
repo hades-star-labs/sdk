@@ -25,10 +25,9 @@ The program must be built for Android arm64, like the game's library: build it i
 hslabs::Client::Start("game/libHs.App.Android.so");
 ```
 
-`Start` loads your copy of the game's library, makes its name index, and starts the game's runtime. Call it once, first, on
-the thread you will use for everything else. It throws `std::runtime_error` with the reason when it cannot start: a
-missing file, or a build the SDK's indexer does not know. Given a second argument, it reads the index from that
-file (`names.tsv`, as `hslabs-index` writes it) instead.
+`Start` loads your copy of the game's library, makes its name index, and starts the game's runtime. Call it once,
+first, on the thread you will use for everything else. It throws `std::runtime_error` with the reason when it cannot
+start: a missing file, or a build where the SDK's indexer does not find what it looks for (the message says what).
 
 `Start` is optional: without it, `Open` (or `LinkDevice`, `CreateAccount`) starts the runtime on its own thread from
 the folder `HSLABS_GAME` names, which holds `libHs.App.Android.so`.

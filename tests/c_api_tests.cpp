@@ -8,9 +8,7 @@
 
 TEST_CASE("The C API refuses a start without the library") {
     char error[128] = "";
-    CHECK(hslabs_start(nullptr, nullptr, error, sizeof error) == -1);
-    CHECK(std::string(error) == "no library");
-    CHECK(hslabs_start(nullptr, "names.tsv", error, sizeof error) == -1);
+    CHECK(hslabs_start(nullptr, error, sizeof error) == -1);
     CHECK(std::string(error) == "no library");
 }
 

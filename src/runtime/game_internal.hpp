@@ -24,6 +24,12 @@
 #include <unordered_map>
 
 namespace hslabs::unstable::game {
+// The name index of the game's library, as tab-separated lines (name_index.cpp), every name found from the library's
+// own metadata and code. Throws LayerError, naming what was not found, when the library is not a build it knows.
+std::string BuildIndex(const std::string &library);
+}  // namespace hslabs::unstable::game
+
+namespace hslabs::unstable::game {
 
 namespace detail {
 

@@ -1,5 +1,7 @@
 #include "game_internal.hpp"
 
+#include <chrono>
+
 namespace hslabs::unstable::game {
 
 namespace detail {
@@ -80,24 +82,20 @@ std::vector<std::string> Parameters(const std::string &list) {
     return out;
 }
 
-// The index's text: read from `path`, or made from the library (BuildIndex) when no path is given.
-void LoadIndex(const std::string &library, const std::string &path) {
-    std::string text;
-    if (path.empty()) {
-        text = BuildIndex(library);
-    } else {
-        std::ifstream file(path);
-        if (!file) throw LayerError("could not read the name index " + path + " (make index writes it)");
-        std::ostringstream read;
-        read << file.rdbuf();
-        text = read.str();
-    }
-    const std::string label = path.empty() ? "made from " + library : path;
+IndexSummary summary;
+
+// Makes the library's name index (BuildIndex) and reads it in.
+void LoadIndex(const std::string &library) {
+    auto began = std::chrono::steady_clock::now();
+    std::string text = BuildIndex(library);
+    summary.Seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - began).count();
+    const std::string label = "made from " + library;
     std::istringstream lines(text);
     std::string line;
     while (std::getline(lines, line)) {
         if (line.empty() || line[0] == '#') continue;
         std::vector<std::string> c = Split(line, '\t');
+        summary.Entries[c[0][0]]++;
         switch (c[0][0]) {
             case 'T': {
                 uintptr_t mt = std::stoull(c[1], nullptr, 16);
@@ -335,9 +333,11 @@ std::string &ProgramName() {
 
 void SetProgramName(std::string name) { ProgramName() = std::move(name); }
 
-void Start(const std::string &library, const std::string &indexPath) {
+IndexSummary Index() { return summary; }
+
+void Start(const std::string &library) {
     if (started) throw LayerError("the runtime is started already");
-    LoadIndex(library, indexPath);
+    LoadIndex(library);
     // The collector scans stacks conservatively: it cannot walk through this program's frames.
     setenv("DOTNET_gcConservative", "1", 0);
     // The runtime loads ICU itself, by name, and stops the process without it: Android's stands in from Termux,
