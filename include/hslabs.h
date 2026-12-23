@@ -270,6 +270,15 @@ typedef struct hslabs_star {
     int ship_count;     /**< ships in the view: hslabs_star_ship takes 0 to ship_count - 1 */
     int object_count;   /**< objects other than ships: hslabs_star_object takes 0 to object_count - 1 */
     int sector_count;   /**< the hex grid's sectors: hslabs_star_sector takes 0 to sector_count - 1 */
+    int counter;        /**< the star's generation counter: a scan reveals its sector from the value it has when the
+                             scan ends */
+    int has_anomaly;    /**< the star has a Blue Star anomaly: anomaly_id and its position */
+    int anomaly_id;     /**< when it has: the anomaly's object id */
+    int anomaly_x;      /**< when it has: the anomaly's position */
+    int anomaly_y;      /**< when it has: the anomaly's position */
+    int anomaly_in_sector;  /**< when it has: anomaly_q and anomaly_r name the sector it is in */
+    int anomaly_q;          /**< the sector the anomaly is in */
+    int anomaly_r;          /**< the sector the anomaly is in */
 } hslabs_star;
 
 /** A sector of the star's hex grid, by the game's axial coordinates. */
@@ -282,6 +291,15 @@ typedef struct hslabs_sector {
     int cerberus;           /**< Cerberus holds it */
     int scanned_by;         /**< the player's scanner revealing it now, or -1 */
     int scan_seconds_left;  /**< when one is: the seconds until it is revealed */
+    int has_data;           /**< revealed: the data_ fields say what it is */
+    int data_index;         /**< its row of the game's sector table */
+    char data_name[64];     /**< the row's name, such as "SL4_1" */
+    int planet_type_count;  /**< the planets the row holds: hslabs_star_sector_planet_type */
+    int bases;              /**< the Cerberus bases the row holds */
+    int blue_star_anomaly;  /**< the row holds the Blue Star anomaly */
+    int body_count;         /**< its planets and moons: hslabs_star_sector_body */
+    int field_count;        /**< its asteroid fields: hslabs_star_sector_field */
+    int building_count;     /**< its buildings: hslabs_star_sector_building */
 } hslabs_sector;
 
 /** What a Miner is doing. */
@@ -366,6 +384,9 @@ typedef struct hslabs_object {
                                      before it was ever active */
     int research_station;   /**< a research station: research_count slots, hslabs_star_object_research */
     int research_count;     /**< its slots */
+    int in_sector;          /**< sector_q and sector_r name the sector it is in */
+    int sector_q;           /**< the sector it is in */
+    int sector_r;           /**< the sector it is in */
 } hslabs_object;
 
 /** A slot of a research station. */
@@ -413,6 +434,12 @@ int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, 
 int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, int *design);
 /** -1 also for an object that is not a research station. */
 int hslabs_star_object_research(const hslabs_star_view *view, int object, int index, hslabs_research_slot *out);
+/** A planet type of a revealed sector's row, as its data name, written into out (size bytes, ended by a 0). */
+int hslabs_star_sector_planet_type(const hslabs_star_view *view, int sector, int index, char *out, int size);
+/** The object ids of a sector's planets and moons, asteroid fields and buildings, in the game's order. */
+int hslabs_star_sector_body(const hslabs_star_view *view, int sector, int index, int *id);
+int hslabs_star_sector_field(const hslabs_star_view *view, int sector, int index, int *id);
+int hslabs_star_sector_building(const hslabs_star_view *view, int sector, int index, int *id);
 
 /** What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red Star
  * level (1 + their highest Red Star), or -1 for no such ship. */

@@ -92,15 +92,28 @@ struct DesignView {
     std::vector<DesignModuleView> Modules;  ///< its modules, in the design's order
 };
 
+/// What a revealed sector is: its row of the game's sector table (LogicYellowStarSectorData).
+struct SectorDataView {
+    int Index = 0;                         ///< its row (LogicSector.SectorDataIndex)
+    std::string Name;                      ///< the row's name, such as "SL4_1"
+    std::vector<std::string> PlanetTypes;  ///< the planets it holds, by data name, such as "gas_lv2"
+    int Bases = 0;                         ///< the Cerberus bases it holds (NumBases)
+    bool BlueStarAnomaly = false;          ///< it holds the Blue Star anomaly
+};
+
 /// A sector of the star's hex grid, by the game's axial coordinates.
 struct SectorView {
-    int Q = 0;                ///< its column (LogicSector.q)
-    int R = 0;                ///< its row (LogicSector.r)
-    Point Center;             ///< its middle
-    bool Explored = false;    ///< the player has revealed it (IsVisibleByPlayer)
-    bool Cerberus = false;    ///< Cerberus holds it (HasCerberus)
-    int ScannedBy = -1;       ///< the player's scanner revealing it now, or -1
-    int ScanSecondsLeft = 0;  ///< when one is: the seconds until it is revealed
+    int Q = 0;                           ///< its column (LogicSector.q)
+    int R = 0;                           ///< its row (LogicSector.r)
+    Point Center;                        ///< its middle
+    bool Explored = false;               ///< the player has revealed it (IsVisibleByPlayer)
+    bool Cerberus = false;               ///< Cerberus holds it (HasCerberus)
+    int ScannedBy = -1;                  ///< the player's scanner revealing it now, or -1
+    int ScanSecondsLeft = 0;             ///< when one is: the seconds until it is revealed
+    std::optional<SectorDataView> Data;  ///< once revealed: what it is
+    std::vector<int> PlanetsAndMoons;    ///< the ids of its planets and moons, in the game's order
+    std::vector<int> AsteroidFields;     ///< the ids of its asteroid fields, in the game's order
+    std::vector<int> Buildings;          ///< the ids of its buildings, in the game's order
 };
 
 /// What a Miner is doing (its LogicMiningComponent).
@@ -148,6 +161,14 @@ struct ObjectView {
     bool UnderConstruction = false;                          ///< a building being built or upgraded
     std::optional<WarpLaneView> Lane;                        ///< for a warp lane hub: its lane
     std::optional<std::vector<ResearchSlotView>> Research;   ///< for a research station: its slots
+    std::optional<std::pair<int, int>> Sector;               ///< the sector it is in (q, r): the grid's cell nearest
+};
+
+/// The Blue Star anomaly of a Yellow Star.
+struct AnomalyView {
+    int Id = 0;                                 ///< its object id
+    Point Position;                             ///< where it is
+    std::optional<std::pair<int, int>> Sector;  ///< the sector it is in (q, r): the grid's cell nearest
 };
 
 /// A star as the client knows it at one tick.
@@ -159,6 +180,10 @@ struct StarView {
     std::vector<ShipView> Ships;      ///< its ships, every player's
     std::vector<ObjectView> Objects;  ///< everything else in it
     std::vector<SectorView> Sectors;  ///< its hex grid's sectors, as the player knows them
+    /// The star's generation counter (m_planetGenerationSeed): a scan reveals its sector from the value it has when
+    /// the scan ends, and the star's events move it on.
+    int Counter = 0;
+    std::optional<AnomalyView> Anomaly;  ///< the Blue Star anomaly, when the star has one
 };
 
 /// The player logged in.

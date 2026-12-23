@@ -13,7 +13,9 @@ Each returns none (C: `HSLABS_NO_STAR`) when the client is not in a star.
 
 ## The star
 
-`StarView` has `Ships` and `Objects`, each with the id the actions take, and `Sectors`.
+`StarView` has `Ships` and `Objects`, each with the id the actions take, and `Sectors`. It also gives the star's
+generation `Counter`, the value a scan reveals its sector from when it ends, and, in a Yellow Star that has one, the Blue
+Star `Anomaly`, with its id, position and sector (C: `hslabs_star_info`).
 
 **A ship** (`ShipView`) says whose it is (`Owner`), what it is (`Type`, such as "Transport", and `Level`), where it is,
 its hull (`HP` of `MaxHP`), where it is docked (`DockedAt`, -1 for none), and whether it is travelling or waiting to
@@ -35,7 +37,8 @@ as "LogicPlanet") and data type, its position, the `Shipments` offered there and
 its `Storage`. A building says whether it is being built or upgraded (`UnderConstruction`). A warp lane hub has its
 `Lane`: the hub it is linked to, the hub it was last linked to, and the ticks its link stays active, negative once it
 has lapsed. A research station has its `Research` slots, each with the artifact in it, the ticks left and whether it is
-being researched or ready to collect (C: `hslabs_star_object_research`).
+being researched or ready to collect (C: `hslabs_star_object_research`). Every object gives the `Sector` it is in: the
+grid's cell nearest it, as the game finds it.
 
 ## Saved designs
 
@@ -47,6 +50,10 @@ In C, `hslabs_read_designs` returns a snapshot to free with `hslabs_free_designs
 **A sector** (`SectorView`) is one hex of the star's grid, by the game's axial coordinates (`Q`, `R`), the ones the
 scan and Miner actions take. It gives its middle (`Center`), whether you have explored it, whether Cerberus holds it,
 and, while one of your scanners reveals it, that scanner (`ScannedBy`) and the seconds left (C: `hslabs_star_sector`).
+Once revealed, its `Data` is its row of the game's sector table: the row's index and name (such as "SL4_1"), the planet
+types it holds, its Cerberus bases and whether it holds the Blue Star anomaly. It also lists the ids of its planets and
+moons, asteroid fields and buildings, in the game's own order (C: `hslabs_star_sector_planet_type`,
+`hslabs_star_sector_body`, `hslabs_star_sector_field`, `hslabs_star_sector_building`).
 
 **A shipment** (`ShipmentView`) gives its shipment id, where it is bound (`Destination`), what it pays (`Reward`), the
 hold it takes (`Slots`), and for an artifact its level.

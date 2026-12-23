@@ -36,6 +36,14 @@ TEST_CASE("The C API's designs and view getters answer without a client or a vie
     CHECK(hslabs_star_ship_wears(nullptr, 0, 0, &worn) == -1);
     hslabs_research_slot slot{};
     CHECK(hslabs_star_object_research(nullptr, 0, 0, &slot) == -1);
+    char type[64] = "unchanged";
+    CHECK(hslabs_star_sector_planet_type(nullptr, 0, 0, type, sizeof type) == -1);
+    CHECK(std::string(type) == "unchanged");
+    int id = 7;
+    CHECK(hslabs_star_sector_body(nullptr, 0, 0, &id) == -1);
+    CHECK(hslabs_star_sector_field(nullptr, 0, 0, &id) == -1);
+    CHECK(hslabs_star_sector_building(nullptr, 0, 0, &id) == -1);
+    CHECK(id == 7);
 }
 
 TEST_CASE("The C API refuses to open a client without a state folder") {

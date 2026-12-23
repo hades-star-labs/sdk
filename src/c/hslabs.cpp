@@ -3,6 +3,8 @@
 #include "capi_client.hpp"
 #include "capi_outcome.hpp"
 
+#include <algorithm>
+#include <cstring>
 #include <exception>
 #include <string>
 #include <utility>
@@ -50,6 +52,14 @@ void FillShipment(hslabs_shipment *to, const views::ShipmentView &from) {
 template <typename T>
 bool InRange(const std::vector<T> &items, int index) {
     return index >= 0 && size_t(index) < items.size();
+}
+
+int SectorId(const hslabs_star_view *view, int sector, int index, int *id, std::vector<int> views::SectorView::*list) {
+    if (!view || !id || !InRange(view->Star.Sectors, sector)) return -1;
+    const std::vector<int> &ids = view->Star.Sectors[sector].*list;
+    if (!InRange(ids, index)) return -1;
+    *id = ids[index];
+    return 0;
 }
 
 }  // namespace
@@ -267,20 +277,67 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     star->ship_count = int(view->Star.Ships.size());
     star->object_count = int(view->Star.Objects.size());
     star->sector_count = int(view->Star.Sectors.size());
+    star->counter = view->Star.Counter;
+    if (view->Star.Anomaly) {
+        star->has_anomaly = 1;
+        star->anomaly_id = view->Star.Anomaly->Id;
+        star->anomaly_x = view->Star.Anomaly->Position.X;
+        star->anomaly_y = view->Star.Anomaly->Position.Y;
+        if (view->Star.Anomaly->Sector) {
+            star->anomaly_in_sector = 1;
+            star->anomaly_q = view->Star.Anomaly->Sector->first;
+            star->anomaly_r = view->Star.Anomaly->Sector->second;
+        }
+    }
 }
 
 int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out) {
     if (!view || !out || !InRange(view->Star.Sectors, sector)) return -1;
     const views::SectorView &from = view->Star.Sectors[sector];
-    *out = hslabs_sector{from.Q,
-                         from.R,
-                         int(from.Center.X),
-                         int(from.Center.Y),
-                         from.Explored ? 1 : 0,
-                         from.Cerberus ? 1 : 0,
-                         from.ScannedBy,
-                         from.ScanSecondsLeft};
+    *out = hslabs_sector{};
+    out->q = from.Q;
+    out->r = from.R;
+    out->x = int(from.Center.X);
+    out->y = int(from.Center.Y);
+    out->explored = from.Explored ? 1 : 0;
+    out->cerberus = from.Cerberus ? 1 : 0;
+    out->scanned_by = from.ScannedBy;
+    out->scan_seconds_left = from.ScanSecondsLeft;
+    if (from.Data) {
+        out->has_data = 1;
+        out->data_index = from.Data->Index;
+        Copy(out->data_name, from.Data->Name);
+        out->planet_type_count = int(from.Data->PlanetTypes.size());
+        out->bases = from.Data->Bases;
+        out->blue_star_anomaly = from.Data->BlueStarAnomaly ? 1 : 0;
+    }
+    out->body_count = int(from.PlanetsAndMoons.size());
+    out->field_count = int(from.AsteroidFields.size());
+    out->building_count = int(from.Buildings.size());
     return 0;
+}
+
+int hslabs_star_sector_planet_type(const hslabs_star_view *view, int sector, int index, char *out, int size) {
+    if (!view || !out || size <= 0 || !InRange(view->Star.Sectors, sector)) return -1;
+    const auto &data = view->Star.Sectors[sector].Data;
+    if (!data || !InRange(data->PlanetTypes, index)) return -1;
+    const std::string &type = data->PlanetTypes[index];
+    size_t length = std::min(type.size(), size_t(size - 1));
+    std::memcpy(out, type.data(), length);
+    out[length] = 0;
+    return 0;
+}
+
+int hslabs_star_sector_body(const hslabs_star_view *view, int sector, int index, int *id) {
+    return SectorId(view, sector, index, id, &views::SectorView::PlanetsAndMoons);
+}
+
+int hslabs_star_sector_field(const hslabs_star_view *view, int sector, int index, int *id) {
+    return SectorId(view, sector, index, id, &views::SectorView::AsteroidFields);
+}
+
+int hslabs_star_sector_building(const hslabs_star_view *view, int sector, int index, int *id) {
+    return SectorId(view, sector, index, id, &views::SectorView::Buildings);
 }
 
 int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner *out) {
@@ -396,6 +453,11 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->lane_activation_ticks = from.Lane ? from.Lane->ActivationTicksLeft : -1;
     out->research_station = from.Research ? 1 : 0;
     out->research_count = from.Research ? int(from.Research->size()) : 0;
+    if (from.Sector) {
+        out->in_sector = 1;
+        out->sector_q = from.Sector->first;
+        out->sector_r = from.Sector->second;
+    }
     return 0;
 }
 

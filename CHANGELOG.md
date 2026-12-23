@@ -28,6 +28,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - The star view gives each warp lane hub's link and activation, whether a building is under construction, a research
   station's slots, and the saved designs each of the player's ships wears; the player's saved designs are read with
   `ReadDesigns` (`hslabs_read_designs`).
+- The star view gives the star's generation counter and Blue Star anomaly, each revealed sector's row of the sector
+  table, each sector's planets, moons, asteroid fields and buildings, and the sector each object is in.
 
 ### Changed
 - Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.
