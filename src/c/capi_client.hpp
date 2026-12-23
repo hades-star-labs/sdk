@@ -6,10 +6,16 @@
 #include <hslabs/unstable/client/callbacks.hpp>
 #include <hslabs/unstable/game.hpp>
 
+#include <deque>
 #include <memory>
+#include <utility>
 
 struct hslabs_client {
+    explicit hslabs_client(std::unique_ptr<hslabs::Client> self) : Self(std::move(self)) {}
     std::unique_ptr<hslabs::Client> Self;
+    // Fight events and tallies taken from the client and not yet read: a read takes as many as it has room for.
+    std::deque<hslabs::FightEvent> FightEvents;
+    std::deque<hslabs::FightTally> FightTallies;
 };
 
 namespace hslabs::capi {

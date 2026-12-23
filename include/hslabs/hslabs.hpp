@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -71,6 +72,48 @@ struct Connection {
     bool Maintenance = false;      ///< the server is in maintenance
     bool ReloadRequested = false;  ///< the server sent new data tables: close the client and open it again
     std::string LostText;          ///< the reason in words
+    bool StatusReceived = false;   ///< the server has sent the corporation's star status (AskForStarStatus asks)
+    std::vector<int64_t> WhiteStars;  ///< the White Stars the corporation is in, as the last status gave them
+    bool VisitRefused = false;        ///< the server would not open the star last visited (SolarSystemFailedToLoad)
+};
+
+/// What became of a ship in a fight, as RecordFights follows it.
+enum class FightEventKind {
+    Kill,    ///< a Cerberus ship destroyed, credited to the player the game gives the kill's influence
+    Loss,    ///< a player's Transport, Miner or Battleship destroyed
+    Jump,    ///< a player's Transport, Miner or Battleship new in the star
+    Refresh  ///< one destroyed and back (Refresh Ship)
+};
+
+/// One event of a fight.
+struct FightEvent {
+    FightEventKind Kind = FightEventKind::Kill;
+    std::string Ship;   ///< its data name, such as "Battleship"
+    int Level = 0;      ///< its level
+    int64_t Owner = 0;  ///< its player; 0 for a Cerberus ship
+    int64_t By = 0;     ///< a kill: the player credited; a loss: the player who last damaged it; else 0
+    int Cost = -1;      ///< a jump or refresh: the hydrogen it cost, at the player's own highest Red Star level; -1
+                        ///< while that level is unknown (AskForMembers gives the corporation's), and for the rest
+};
+
+/// What one player dealt, took and gathered while RecordFights was on.
+struct FightTally {
+    int64_t Player = 0;
+    int64_t ToCerberus = 0;         ///< hit points dealt to Cerberus ships
+    int64_t ToBases = 0;            ///< hit points dealt to Cerberus bases
+    int64_t Received = 0;           ///< hit points the player's ships took from Cerberus
+    int64_t HydrogenMined = 0;      ///< hydrogen the player's Miners took from fields
+    int64_t HydrogenUploaded = 0;   ///< hydrogen a Hydrogen Upload module gave the player
+    int64_t HydrogenDelivered = 0;  ///< hydrogen a Miner delivered at the player's planet
+};
+
+/// An order a corporation holds for a later tick of its White Star, as the server's answer to AskForHeldOrders gives
+/// it: a move, jump or module use its players set ahead in the time machine.
+struct HeldOrder {
+    int Subtick = 0;      ///< the tick it runs at
+    int64_t Player = 0;   ///< whose it is
+    std::string Command;  ///< its type, such as "SetStaticObjectWaypoint"
+    int Target = -1;      ///< the object it acts on, such as a moved ship's fleet; -1 for none
 };
 
 /// A message the client is about to send, as the send gate sees it.
@@ -159,6 +202,32 @@ public:
     /// Visits a star, as the game's star map does: the client leaves the star it is in and opens that one, and the
     /// server may refuse.
     Outcome VisitStar(int64_t star, bool send);
+    /// Gives up a visit under way, as the game does when a star does not open (ModeManager.CancelTransition): the
+    /// client stays in the star it is in. Sends nothing. Refused when no visit is under way.
+    Outcome StopVisit();
+    /// Asks the server for the corporation's star status (LogicMessageAskForWhiteStarStatus, as the game's White Star
+    /// screen does): the Quantum Star's id and the White Stars it is in, which State then gives.
+    Outcome AskForStarStatus(bool send);
+    /// Asks the server for the orders the corporation holds for later ticks of one of its White Stars
+    /// (LogicMessageFutureCommandsForAllianceRequest, as the game's time machine does); HeldOrders then gives them.
+    Outcome AskForHeldOrders(int64_t star, bool send);
+    /// Asks the server for a corporation's member list (LogicMessageAskForAllianceInfo, as the corporation screen
+    /// does); MemberLevels then gives each member's Red Star level.
+    Outcome AskForMembers(int64_t corporation, bool send);
+    /// Follows the fights in the stars the client ticks while on, as the game's own code destroys, builds and damages
+    /// ships: the events TakeFightEvents gives and the tallies TakeFightTallies gives. Ships in the star when it
+    /// starts, or after the server replaced the star, are taken as present. Sends nothing.
+    void RecordFights(bool on);
+    /// The fight's events in the client's star since the last call: a step of the tracker, made about every quarter
+    /// second, on the program's thread. Empty while RecordFights is off.
+    std::vector<FightEvent> TakeFightEvents();
+    /// Each player's tally since the last call, then zeroed (but for a part of a unit of hydrogen mined).
+    std::vector<FightTally> TakeFightTallies();
+    /// The held orders the last answer gave, by tick then in the answer's order, and how many answers have come.
+    std::vector<HeldOrder> HeldOrders(int *answers = nullptr) const;
+    /// Each corporation member's Red Star level (1 plus their highest Red Star) the answers to AskForMembers have
+    /// given, by player id, for the process; and how many answers have come.
+    std::map<int64_t, int> MemberLevels(int *answers = nullptr) const;
     ///@}
 
     /// @name Actions: the game's buttons, on the star the client is in

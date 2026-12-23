@@ -147,6 +147,25 @@ if (jump && jump.VisitsTarget) client->VisitStar(jump.TargetStar, true);
 
 `VisitStar(star, send)` does what picking a star on the map does: the client leaves the star it is in and opens the
 other. Step until `State()` shows the new star and `InTransition` is false, then read it.
+If the server will not open it, `State()` shows `VisitRefused`; a visit that has not arrived after a while is given up
+with `StopVisit()`, as the game does, and the client stays where it was.
+
+## Ask the server
+
+The game's screens ask the server for some things the client does not keep up to date by itself:
+
+| Call | Screen | Then read |
+| --- | --- | --- |
+| `AskForStarStatus(send)` | the White Star screen | `State().QuantumStar`, `State().WhiteStars`, `State().StatusReceived` |
+| `AskForHeldOrders(star, send)` | the time machine | `HeldOrders()`: the corporation's orders held for the star's later ticks |
+| `AskForMembers(corporation, send)` | the corporation screen | `MemberLevels()`: each member's Red Star level |
+
+## Record a fight
+
+`RecordFights(true)` follows the fights in the stars the client ticks: `TakeFightEvents()`, called about every quarter
+second, gives the Cerberus ships destroyed with the player credited, players' ships lost, jumped in and refreshed with
+the hydrogen it cost; `TakeFightTallies()` gives the hit points each player dealt to Cerberus ships and bases and took
+from them, and the hydrogen they mined, uploaded and delivered. Ships in the star at the first step are taken as present.
 
 ## Look ahead with a forecast
 

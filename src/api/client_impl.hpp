@@ -6,6 +6,7 @@
 #include <hslabs/hslabs.hpp>
 #include <hslabs/unstable/client/callbacks.hpp>
 #include <hslabs/unstable/client/client.hpp>
+#include <hslabs/unstable/fights.hpp>
 #include <hslabs/unstable/game.hpp>
 
 #include <memory>
@@ -28,6 +29,8 @@ struct Client::Impl {
     // A forecast's copy of the star (Client::Forecast), which its actions and views work on in place of the client's
     // star; none for a client.
     unstable::game::Handle Copy;
+    // The fights followed (RecordFights): the tracker of the star's ships while on.
+    std::unique_ptr<unstable::fights::Tracker> Fights;
 
     // A Client round a client a program made itself, owning nothing. `callbacks`: the client's, for State, or null.
     static std::unique_ptr<Client> Wrap(unstable::game::Object *app, unstable::Callbacks *callbacks);

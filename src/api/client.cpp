@@ -17,6 +17,7 @@
 #include <hslabs/unstable/actions/ship_design.hpp>
 #include <hslabs/unstable/actions/ship_repair.hpp>
 #include <hslabs/unstable/actions/weapon_link.hpp>
+#include <hslabs/unstable/client/members.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/events.hpp>
@@ -56,6 +57,7 @@ const game::FieldName GenerationCounter{names::LogicSolarSystem, "m_planetGenera
 const game::ClassName GlobalsClass{"Logic", "Logic", "LogicGlobals"};
 const game::MethodName CrystalsForTime{GlobalsClass, "GetNumPremiumCurrencyForTime", 1};
 const game::MethodName VisitSystem{ModeManager, "visitSystem", 1};
+const game::MethodName CancelTransition{ModeManager, "CancelTransition", 0};
 
 // The one client Open has open, and whether the runtime has started.
 Client::Impl *opened = nullptr;
@@ -394,6 +396,9 @@ Connection Client::State() const {
     connection.Maintenance = client::IsMaintenance(lost);
     connection.ReloadRequested = callbacks.ReloadRequested();
     if (lost) connection.LostText = client::Describe(lost);
+    connection.StatusReceived = callbacks.StatusReceived();
+    connection.WhiteStars = callbacks.WhiteStarIds();
+    connection.VisitRefused = callbacks.VisitRefused();
     return connection;
 }
 
@@ -420,6 +425,116 @@ Outcome Client::VisitStar(int64_t star, bool send) {
     } catch (const std::exception &failure) {
         return Finish(Result::Failed, failure.what());
     }
+}
+
+Outcome Client::StopVisit() {
+    if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
+    if (impl_->Copy) return Finish(Result::Refused, "a forecast visits no star");
+    try {
+        Object *app = impl_->App.Get();
+        if (!app) return Finish(Result::NoStar, "no client");
+        Object *modes = ModeManagerField.Read<Object *>(app);
+        if (!modes || !InTransition.Read<bool>(app)) return Finish(Result::Refused, "no visit is under way");
+        game::Invoke([&] { CancelTransition.As<void>()[modes](); });
+        if (impl_->Callbacks) impl_->Callbacks->SetVisitRefused(true);
+        return Finish(Result::Sent);
+    } catch (const std::exception &failure) {
+        return Finish(Result::Failed, failure.what());
+    }
+}
+
+namespace {
+
+// Sends a message of the client's own, made by `fill`, when the client is logged in; plans it otherwise.
+Outcome AskServer(Client::Impl &impl, const unstable::messages::MessageClass &type, bool send,
+                  const std::function<void(Object *)> &fill) {
+    if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
+    if (impl.Copy) return Finish(Result::Refused, "a forecast asks the server nothing");
+    try {
+        Object *app = impl.App.Get();
+        if (!app) return Finish(Result::NoStar, "no client");
+        if (impl.Callbacks && !impl.Callbacks->LoggedIn())
+            return Finish(Result::Refused, "the client is not logged in");
+        if (!send) return Finish(Result::Planned);
+        game::Invoke([&] {
+            Object *message = client::NewMessage(type);
+            if (fill) fill(message);
+            client::Send(app, message);
+        });
+        return Finish(Result::Sent);
+    } catch (const std::exception &failure) {
+        return Finish(Result::Failed, failure.what());
+    }
+}
+
+}  // namespace
+
+Outcome Client::AskForStarStatus(bool send) {
+    return AskServer(*impl_, unstable::messages::AskForWhiteStarStatus, send, nullptr);
+}
+
+Outcome Client::AskForHeldOrders(int64_t star, bool send) {
+    static const game::FieldName requestStar{unstable::messages::FutureCommandsForAllianceRequest.Class(),
+                                             "StarSystemId"};
+    return AskServer(*impl_, unstable::messages::FutureCommandsForAllianceRequest, send,
+                     [&](Object *message) { requestStar.Write<int64_t>(message, star); });
+}
+
+Outcome Client::AskForMembers(int64_t corporation, bool send) {
+    static const game::FieldName allianceId{unstable::messages::AskForAllianceInfo.Class(), "AllianceId"};
+    unstable::members::Install();
+    return AskServer(*impl_, unstable::messages::AskForAllianceInfo, send,
+                     [&](Object *message) { allianceId.Write<int64_t>(message, corporation); });
+}
+
+void Client::RecordFights(bool on) {
+    if (on) {
+        unstable::fights::Install();
+        if (!impl_->Fights) impl_->Fights = std::make_unique<unstable::fights::Tracker>();
+    } else {
+        impl_->Fights.reset();
+    }
+    unstable::fights::Count(on);
+}
+
+std::vector<FightEvent> Client::TakeFightEvents() {
+    std::vector<FightEvent> taken;
+    if (!impl_->Fights) return taken;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        for (const unstable::fights::Event &event : impl_->Fights->Step(here.System)) {
+            taken.push_back(
+                {static_cast<FightEventKind>(event.What), event.Ship, event.Level, event.Owner, event.By, event.Cost});
+        }
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return taken;
+}
+
+std::vector<FightTally> Client::TakeFightTallies() {
+    std::vector<FightTally> taken;
+    for (const auto &[player, tally] : unstable::fights::Take()) {
+        taken.push_back({player, tally.ToCerberus, tally.ToBases, tally.Received, tally.HydrogenMined,
+                         tally.HydrogenUploaded, tally.HydrogenDelivered});
+    }
+    return taken;
+}
+
+std::vector<HeldOrder> Client::HeldOrders(int *answers) const {
+    std::vector<HeldOrder> orders;
+    if (answers) *answers = 0;
+    if (!impl_->Callbacks) return orders;
+    if (answers) *answers = impl_->Callbacks->HeldAnswers();
+    for (const unstable::held_orders::HeldOrder &held : impl_->Callbacks->HeldOrders()) {
+        std::string command = held.Command;
+        orders.push_back({held.Subtick, held.Player, command, held.Target});
+    }
+    return orders;
+}
+
+std::map<int64_t, int> Client::MemberLevels(int *answers) const {
+    if (answers) *answers = unstable::members::Answers();
+    return unstable::members::Levels();
 }
 
 Outcome Client::MoveShip(int ship, int destination, bool departLater, bool send) {

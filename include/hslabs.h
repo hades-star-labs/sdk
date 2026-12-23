@@ -104,10 +104,87 @@ typedef struct hslabs_connection {
     int maintenance;      /**< the server is in maintenance */
     int reload_requested; /**< the server sent new data tables: close the client and open it again */
     char lost_text[256];  /**< the reason in words */
+    int status_received;  /**< the server has sent the corporation's star status (hslabs_ask_star_status asks) */
+    int white_star_count; /**< how many White Stars the corporation is in, as the last status gave them */
+    int64_t white_stars[8]; /**< the first of them, up to 8 */
+    int visit_refused;    /**< the server would not open the star last visited */
 } hslabs_connection;
 
 /** The connection's state now. Returns 0, or -1 for a client whose state the library does not know. */
 int hslabs_connection_state(hslabs_client *client, hslabs_connection *connection);
+
+/** Gives up a visit under way, as the game does when a star does not open: the client stays in the star it is in.
+ * Sends nothing. HSLABS_SENT; HSLABS_REFUSED when no visit is under way. */
+hslabs_result hslabs_stop_visit(hslabs_client *client, hslabs_outcome *outcome);
+/** Asks the server for the corporation's star status, as the game's White Star screen does: the Quantum Star's id and
+ * the White Stars it is in, which hslabs_connection_state then gives. HSLABS_SENT, or HSLABS_PLANNED without send;
+ * HSLABS_REFUSED when the client is not logged in. */
+hslabs_result hslabs_ask_star_status(hslabs_client *client, int send, hslabs_outcome *outcome);
+/** Asks the server for the orders the corporation holds for later ticks of one of its White Stars, as the game's time
+ * machine does; hslabs_read_held_orders then gives them. Results as hslabs_ask_star_status. */
+hslabs_result hslabs_ask_held_orders(hslabs_client *client, int64_t star, int send, hslabs_outcome *outcome);
+/** Asks the server for a corporation's member list, as the corporation screen does; hslabs_read_member_levels then
+ * gives each member's Red Star level. Results as hslabs_ask_star_status. */
+hslabs_result hslabs_ask_members(hslabs_client *client, int64_t corporation, int send, hslabs_outcome *outcome);
+
+/** An order a corporation holds for a later tick of its White Star. */
+typedef struct hslabs_held_order {
+    int subtick;       /**< the tick it runs at */
+    int64_t player;    /**< whose it is */
+    char command[64];  /**< its type, such as "SetStaticObjectWaypoint" */
+    int target;        /**< the object it acts on, such as a moved ship's fleet; -1 for none */
+} hslabs_held_order;
+
+/** Reads the held orders the last answer gave, by tick then in the answer's order: at most capacity into orders,
+ * *count set to how many there are and *answers to how many answers have come. HSLABS_OK. */
+hslabs_result hslabs_read_held_orders(hslabs_client *client, hslabs_held_order *orders, int capacity, int *count,
+                                      int *answers);
+/** Reads each corporation member's Red Star level (1 plus their highest Red Star) the answers to hslabs_ask_members
+ * have given, for the process: at most capacity players and levels, *count set to how many there are and *answers to
+ * how many answers have come. HSLABS_OK. */
+hslabs_result hslabs_read_member_levels(hslabs_client *client, int64_t *players, int *levels, int capacity, int *count,
+                                        int *answers);
+
+/** Follows the fights in the stars the client ticks while on (1) or stops (0): the events and tallies the takes below
+ * give. Ships in the star when it starts, or after the server replaced the star, are taken as present. Sends nothing. */
+void hslabs_record_fights(hslabs_client *client, int on);
+
+/** What became of a ship in a fight. */
+typedef enum hslabs_fight_event_kind {
+    HSLABS_FIGHT_KILL = 0,    /**< a Cerberus ship destroyed, credited to the player the game gives the kill's influence */
+    HSLABS_FIGHT_LOSS = 1,    /**< a player's Transport, Miner or Battleship destroyed */
+    HSLABS_FIGHT_JUMP = 2,    /**< a player's Transport, Miner or Battleship new in the star */
+    HSLABS_FIGHT_REFRESH = 3  /**< one destroyed and back (Refresh Ship) */
+} hslabs_fight_event_kind;
+
+/** One event of a fight. */
+typedef struct hslabs_fight_event {
+    int kind;        /**< an hslabs_fight_event_kind */
+    char ship[64];   /**< its data name, such as "Battleship" */
+    int level;       /**< its level */
+    int64_t owner;   /**< its player; 0 for a Cerberus ship */
+    int64_t by;      /**< a kill: the player credited; a loss: the player who last damaged it; else 0 */
+    int cost;        /**< a jump or refresh: the hydrogen it cost; -1 while the player's Red Star level is unknown */
+} hslabs_fight_event;
+
+/** What one player dealt, took and gathered while fights were recorded. */
+typedef struct hslabs_fight_tally {
+    int64_t player;
+    int64_t to_cerberus;        /**< hit points dealt to Cerberus ships */
+    int64_t to_bases;           /**< hit points dealt to Cerberus bases */
+    int64_t received;           /**< hit points the player's ships took from Cerberus */
+    int64_t hydrogen_mined;     /**< hydrogen the player's Miners took from fields */
+    int64_t hydrogen_uploaded;  /**< hydrogen a Hydrogen Upload module gave the player */
+    int64_t hydrogen_delivered; /**< hydrogen a Miner delivered at the player's planet */
+} hslabs_fight_tally;
+
+/** Steps the fight tracker on the client's star (about every quarter second, between steps) and reads the events since
+ * the last step: at most capacity into events, *count set to how many were written; those with no room wait for the
+ * next call, before any new ones. HSLABS_OK; HSLABS_FAILED on an error. */
+hslabs_result hslabs_take_fight_events(hslabs_client *client, hslabs_fight_event *events, int capacity, int *count);
+/** Reads each player's tally since the last call, then zeroed (but for a part of a unit of hydrogen mined): at most
+ * capacity, *count set to how many were written; those with no room wait for the next call. HSLABS_OK. */
+hslabs_result hslabs_take_fight_tallies(hslabs_client *client, hslabs_fight_tally *tallies, int capacity, int *count);
 
 /** Visits a star, as the game's star map does (ModeManager.visitSystem): the client leaves the star it is in and opens
  * that one, and the server may refuse. */

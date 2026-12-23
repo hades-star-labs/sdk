@@ -9,7 +9,9 @@
 
 #include <atomic>
 #include <exception>
+#include <map>
 #include <string>
+#include <vector>
 
 namespace hslabs::capi {
 
@@ -131,9 +133,136 @@ int hslabs_connection_state(hslabs_client *handle, hslabs_connection *connection
         connection->maintenance = state.Maintenance ? 1 : 0;
         connection->reload_requested = state.ReloadRequested ? 1 : 0;
         CopyText(connection->lost_text, state.LostText);
+        connection->status_received = state.StatusReceived ? 1 : 0;
+        connection->white_star_count = (int)state.WhiteStars.size();
+        for (size_t i = 0; i < state.WhiteStars.size() && i < 8; i++) connection->white_stars[i] = state.WhiteStars[i];
+        connection->visit_refused = state.VisitRefused ? 1 : 0;
         return 0;
     } catch (const std::exception &) {
         return -1;
+    }
+}
+
+hslabs_result hslabs_stop_visit(hslabs_client *handle, hslabs_outcome *outcome) {
+    if (!handle) return Fill(outcome, hslabs::capi::Failure("no client", hslabs::Result::NoStar));
+    return Fill(outcome, handle->Self->StopVisit());
+}
+
+hslabs_result hslabs_ask_star_status(hslabs_client *handle, int send, hslabs_outcome *outcome) {
+    if (!handle) return Fill(outcome, hslabs::capi::Failure("no client", hslabs::Result::NoStar));
+    return Fill(outcome, handle->Self->AskForStarStatus(send != 0));
+}
+
+hslabs_result hslabs_ask_held_orders(hslabs_client *handle, int64_t star, int send, hslabs_outcome *outcome) {
+    if (!handle) return Fill(outcome, hslabs::capi::Failure("no client", hslabs::Result::NoStar));
+    return Fill(outcome, handle->Self->AskForHeldOrders(star, send != 0));
+}
+
+hslabs_result hslabs_ask_members(hslabs_client *handle, int64_t corporation, int send, hslabs_outcome *outcome) {
+    if (!handle) return Fill(outcome, hslabs::capi::Failure("no client", hslabs::Result::NoStar));
+    return Fill(outcome, handle->Self->AskForMembers(corporation, send != 0));
+}
+
+hslabs_result hslabs_read_held_orders(hslabs_client *handle, hslabs_held_order *orders, int capacity, int *count,
+                                      int *answers) {
+    if (count) *count = 0;
+    if (answers) *answers = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        int answered = 0;
+        std::vector<hslabs::HeldOrder> held = handle->Self->HeldOrders(&answered);
+        for (size_t i = 0; orders && i < held.size() && (int)i < capacity; i++) {
+            orders[i] = hslabs_held_order{};
+            orders[i].subtick = held[i].Subtick;
+            orders[i].player = held[i].Player;
+            CopyText(orders[i].command, held[i].Command);
+            orders[i].target = held[i].Target;
+        }
+        if (count) *count = (int)held.size();
+        if (answers) *answers = answered;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_member_levels(hslabs_client *handle, int64_t *players, int *levels, int capacity, int *count,
+                                        int *answers) {
+    if (count) *count = 0;
+    if (answers) *answers = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        int answered = 0;
+        std::map<int64_t, int> found = handle->Self->MemberLevels(&answered);
+        int i = 0;
+        for (const auto &[player, level] : found) {
+            if (i < capacity) {
+                if (players) players[i] = player;
+                if (levels) levels[i] = level;
+            }
+            i++;
+        }
+        if (count) *count = i;
+        if (answers) *answers = answered;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_record_fights(hslabs_client *handle, int on) {
+    if (!handle) return;
+    try {
+        handle->Self->RecordFights(on != 0);
+        if (!on) {
+            handle->FightEvents.clear();
+            handle->FightTallies.clear();
+        }
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
+    }
+}
+
+hslabs_result hslabs_take_fight_events(hslabs_client *handle, hslabs_fight_event *events, int capacity, int *count) {
+    if (count) *count = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        for (hslabs::FightEvent &event : handle->Self->TakeFightEvents()) handle->FightEvents.push_back(event);
+        int written = 0;
+        while (events && written < capacity && !handle->FightEvents.empty()) {
+            const hslabs::FightEvent &event = handle->FightEvents.front();
+            hslabs_fight_event &out = events[written++];
+            out = hslabs_fight_event{};
+            out.kind = static_cast<int>(event.Kind);
+            CopyText(out.ship, event.Ship);
+            out.level = event.Level;
+            out.owner = event.Owner;
+            out.by = event.By;
+            out.cost = event.Cost;
+            handle->FightEvents.pop_front();
+        }
+        if (count) *count = written;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_take_fight_tallies(hslabs_client *handle, hslabs_fight_tally *tallies, int capacity, int *count) {
+    if (count) *count = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        for (hslabs::FightTally &tally : handle->Self->TakeFightTallies()) handle->FightTallies.push_back(tally);
+        int written = 0;
+        while (tallies && written < capacity && !handle->FightTallies.empty()) {
+            const hslabs::FightTally &tally = handle->FightTallies.front();
+            tallies[written++] = {tally.Player,        tally.ToCerberus,       tally.ToBases,          tally.Received,
+                                  tally.HydrogenMined, tally.HydrogenUploaded, tally.HydrogenDelivered};
+            handle->FightTallies.pop_front();
+        }
+        if (count) *count = written;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
     }
 }
 
