@@ -91,4 +91,10 @@ int Answers() {
     return answers;
 }
 
+void Forget() {
+    game::LockGuard guard(lock);
+    levels.clear();
+    answers = 0;
+}
+
 }  // namespace hslabs::unstable::members

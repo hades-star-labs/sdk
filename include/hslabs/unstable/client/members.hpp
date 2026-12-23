@@ -22,5 +22,7 @@ std::map<int64_t, int> Read(game::Object *message);
 std::map<int64_t, int> Levels();
 /// How many answers have come.
 int Answers();
+/// Forgets the levels and answers, as a new process starts: for a program's tests that read an answer.
+void Forget();
 
 }  // namespace hslabs::unstable::members
