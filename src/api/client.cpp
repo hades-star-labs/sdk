@@ -805,6 +805,24 @@ std::optional<int> Client::Counter() const {
     return read;
 }
 
+std::optional<std::vector<int>> Client::MovePath(int ship, int destination) const {
+    std::optional<std::vector<int>> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        Object *to = ObjectOf(here, destination);
+        if (!found || !to) return Finish(Result::Ok);
+        actions::PlannedMove plan = actions::PlanMove(found, to);
+        if (!plan) return Finish(Result::Ok);
+        read.emplace();
+        if (plan.Path) {
+            for (Object *hub : *plan.Path) read->push_back(objects::ObjectId(hub));
+        }
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
 std::optional<views::PlayerView> Client::ReadPlayer() const {
     std::optional<views::PlayerView> read;
     Outcome outcome = Act(*impl_, [&](const Here &here) {

@@ -566,6 +566,12 @@ hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view);
 /** Reads the star's generation counter now, alone: what a scan reveals its sector from. Cheaper than
  * hslabs_read_star for a loop that follows each roll. HSLABS_OK, or HSLABS_NO_STAR. */
 hslabs_result hslabs_read_counter(hslabs_client *client, int *counter);
+/** Reads the warp lane hubs a move of a ship to an object would fly through, in order, as the client's lane search
+ * gives them to hslabs_move_ship's move: none for a straight flight. Writes at most capacity ids to hubs and the
+ * number there are to *count. HSLABS_OK; HSLABS_REFUSED when there is no such move (no such ship or object, or the
+ * game has no move there); HSLABS_NO_STAR. */
+hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
+                                    int *count);
 void hslabs_free_star(hslabs_star_view *view);
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star);
 /** Each getter returns 0, or -1 for an index out of range. */

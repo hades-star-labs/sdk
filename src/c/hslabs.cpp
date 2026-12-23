@@ -302,6 +302,22 @@ hslabs_result hslabs_read_counter(hslabs_client *handle, int *counter) {
     }
 }
 
+hslabs_result hslabs_read_move_path(hslabs_client *handle, int ship, int destination, int *hubs, int capacity,
+                                    int *count) {
+    if (count) *count = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::optional<std::vector<int>> path = handle->Self->MovePath(ship, destination);
+        if (!path) return HSLABS_REFUSED;
+        for (int i = 0; hubs && i < capacity && i < (int)path->size(); i++) hubs[i] = (*path)[i];
+        if (count) *count = (int)path->size();
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
 void hslabs_free_star(hslabs_star_view *view) { delete view; }
 
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {

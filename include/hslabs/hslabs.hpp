@@ -285,6 +285,10 @@ public:
     /// gives it. Cheaper than ReadStar for a loop that follows each roll, such as a forecast's step. None when the
     /// client is in no star. Throws as ReadStar does.
     std::optional<int> Counter() const;
+    /// The warp lane hubs a move of the ship to an object would fly through, in order, as the client's own lane
+    /// search (WarpLanePathfinding) gives them to the move MoveShip makes: empty for a straight flight, none when the
+    /// game has no move there or the client is in no star. Throws as ReadStar does.
+    std::optional<std::vector<int>> MovePath(int ship, int destination) const;
     /// The player's saved designs, as the replace loadout list offers them, in the library's order; none when the
     /// client is in no star. Throws as ReadStar does.
     std::optional<std::vector<views::DesignView>> ReadDesigns() const;
