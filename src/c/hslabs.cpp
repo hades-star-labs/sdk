@@ -47,6 +47,18 @@ void FillShipment(hslabs_shipment *to, const views::ShipmentView &from) {
     to->relic = from.Relic ? 1 : 0;
     to->artifact_level = from.ArtifactLevel.value_or(-1);
     to->pickup_restricted_to = from.PickupRestrictedTo;
+    to->resource_type = from.ResourceType;
+    to->paid_crystal = from.PaidCrystal ? 1 : 0;
+    to->ever_boosted = from.EverBoosted ? 1 : 0;
+    to->artifact_slot_type = from.ArtifactSlotType;
+    Copy(to->artifact_slot_type_name, from.ArtifactSlotTypeName);
+    to->artifact_credit_reward = from.ArtifactCreditReward;
+    to->artifact_research_seconds = from.ArtifactResearchSeconds;
+    to->artifact_yield = from.ArtifactYield;
+    to->quantum_artifact = from.QuantumArtifact ? 1 : 0;
+    to->quantum_boosted = from.QuantumBoosted ? 1 : 0;
+    to->quantum_credits = from.QuantumCredits;
+    to->origin = from.Origin;
 }
 
 template <typename T>
@@ -289,6 +301,78 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
             star->anomaly_r = view->Star.Anomaly->Sector->second;
         }
     }
+    star->access_count = int(view->Star.PlayersWithAccess.size());
+    star->player_count = int(view->Star.Players.size());
+    star->log_count = int(view->Star.Log.size());
+    if (const auto &q = view->Star.Quantum) {
+        star->quantum = 1;
+        star->quantum_level = q->Level;
+        star->quantum_alliance = q->Alliance;
+        star->quantum_ticks_to_reveal = q->TicksToReveal;
+        star->quantum_ticks_to_conceal = q->TicksToConceal;
+        star->quantum_days_per_reveal = q->DaysPerReveal;
+        star->quantum_hours_rushed = q->HoursRushed;
+        star->quantum_supernova = q->Supernova;
+        star->quantum_last_total_hydrogen = q->LastTotalHydrogen;
+        star->quantum_last_collected_hydrogen = q->LastCollectedHydrogen;
+        star->quantum_shipment_multiplier_fp = q->ShipmentMultiplierFP;
+        star->quantum_shipments_collected = q->ShipmentsCollected;
+        star->quantum_bases_destroyed = q->BasesDestroyed;
+        star->quantum_show_ice_planet = q->ShowIcePlanet ? 1 : 0;
+        star->gate_count = int(q->Gates.size());
+    }
+}
+
+namespace {
+
+int CopyInfo(const std::optional<views::PlayerInfoView> &from, hslabs_player_info *to) {
+    *to = hslabs_player_info{};
+    if (!from) return 0;
+    to->id = from->Id;
+    Copy(to->name, from->Name);
+    to->red_star_level = from->RedStarLevel;
+    return 1;
+}
+
+}  // namespace
+
+int hslabs_star_player(const hslabs_star_view *view, int index, hslabs_player_info *player) {
+    if (!view || !player || !InRange(view->Star.Players, index)) return -1;
+    CopyInfo(view->Star.Players[index], player);
+    return 0;
+}
+
+int hslabs_star_quantum_gate(const hslabs_star_view *view, int index, hslabs_quantum_gate *gate) {
+    if (!view || !gate || !view->Star.Quantum || !InRange(view->Star.Quantum->Gates, index)) return -1;
+    const views::QuantumGateView &from = view->Star.Quantum->Gates[index];
+    *gate = hslabs_quantum_gate{};
+    gate->object = from.Object;
+    gate->has_member = CopyInfo(from.Member, &gate->member);
+    gate->boosts = from.Boosts ? 1 : 0;
+    return 0;
+}
+
+int hslabs_star_log_entry(const hslabs_star_view *view, int index, hslabs_log_entry *entry) {
+    if (!view || !entry || !InRange(view->Star.Log, index)) return -1;
+    const views::LogEntryView &from = view->Star.Log[index];
+    *entry = hslabs_log_entry{};
+    Copy(entry->type, from.Type);
+    entry->time = from.Time;
+    entry->has_player = CopyInfo(from.Player, &entry->player);
+    entry->player_id = from.PlayerId;
+    entry->has_player2 = CopyInfo(from.Player2, &entry->player2);
+    entry->object = from.Object;
+    entry->data = from.Data;
+    entry->x = from.Position.X;
+    entry->y = from.Position.Y;
+    entry->channel = from.Channel;
+    return 0;
+}
+
+int hslabs_star_player_with_access(const hslabs_star_view *view, int index, int64_t *player) {
+    if (!view || !player || !InRange(view->Star.PlayersWithAccess, index)) return -1;
+    *player = view->Star.PlayersWithAccess[index];
+    return 0;
 }
 
 int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *out) {
@@ -314,6 +398,7 @@ int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *
     out->body_count = int(from.PlanetsAndMoons.size());
     out->field_count = int(from.AsteroidFields.size());
     out->building_count = int(from.Buildings.size());
+    out->scannable = from.Scannable ? 1 : 0;
     return 0;
 }
 
@@ -392,6 +477,13 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->module_count = int(from.Modules.size());
     out->miner = from.Miner ? 1 : 0;
     out->wears_count = int(from.Wears.size());
+    out->hold_used = from.HoldUsed;
+    out->hold_size = from.HoldSize;
+    if (from.ShipmentDrone) {
+        out->shipment_drone = 1;
+        out->drone_hydrogen = from.ShipmentDrone->first;
+        out->drone_seconds_left = from.ShipmentDrone->second;
+    }
     return 0;
 }
 
@@ -458,6 +550,56 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
         out->sector_q = from.Sector->first;
         out->sector_r = from.Sector->second;
     }
+    out->lane_activation_seconds = from.Lane ? from.Lane->ActivationSeconds : 0;
+    out->has_level = from.Level ? 1 : 0;
+    out->level = from.Level.value_or(0);
+    if (from.Construction) {
+        out->construction_seconds_left = from.Construction->SecondsLeft;
+        out->construction_seconds_in_all = from.Construction->SecondsInAll;
+    }
+    if (from.Scanner) {
+        out->scanner = 1;
+        out->scan_ticks_left = from.Scanner->TicksLeft;
+        out->scan_seconds_left = from.Scanner->SecondsLeft;
+        out->scan_seconds = from.Scanner->ScanSeconds;
+        if (from.Scanner->Target) {
+            out->scanning = 1;
+            out->scan_q = from.Scanner->Target->first;
+            out->scan_r = from.Scanner->Target->second;
+        }
+    }
+    if (from.Moon) {
+        out->moon = 1;
+        out->moon_size = from.Moon->Size;
+        out->moon_planet = from.Moon->Planet;
+        out->orbit_x = from.Moon->Center.X;
+        out->orbit_y = from.Moon->Center.Y;
+        out->orbit_radius = from.Moon->Radius;
+        out->orbit_angle = from.Moon->Angle;
+        out->orbit_period_seconds = from.Moon->PeriodSeconds;
+    }
+    out->has_hydrogen_left = from.HydrogenLeft ? 1 : 0;
+    out->hydrogen_left = from.HydrogenLeft.value_or(0);
+    out->makes_shipments = from.MakesShipments ? 1 : 0;
+    out->max_shipments = from.MaxShipments;
+    out->can_make_shipments_now = from.CanMakeShipmentsNow ? 1 : 0;
+    out->storage_max = from.StorageMax;
+    if (from.Transfer) {
+        out->transfer = 1;
+        out->transfer_hydrogen_deposit = from.Transfer->HydrogenDeposit;
+        out->transfer_auto = from.Transfer->Auto ? 1 : 0;
+    }
+    if (from.ArtifactBoost) {
+        out->artifact_boost = 1;
+        out->boost_max = from.ArtifactBoost->first;
+        out->boost_count = from.ArtifactBoost->second;
+    }
+    if (from.CerberusBase) {
+        out->cerberus_base = 1;
+        out->base_hp = from.CerberusBase->HP;
+        out->base_shield = from.CerberusBase->Shield;
+        out->base_vulnerable = CopyInfo(from.CerberusBase->VulnerableTo, &out->base_vulnerable_to);
+    }
     return 0;
 }
 
@@ -502,7 +644,27 @@ hslabs_result hslabs_read_player(hslabs_client *handle, hslabs_player *player) {
     try {
         std::optional<views::PlayerView> read = handle->Self->ReadPlayer();
         if (!read) return HSLABS_NO_STAR;
-        if (player) *player = hslabs_player{read->Id, read->HomeStar, read->Credits, read->HydrogenFP3};
+        if (player) {
+            *player = hslabs_player{};
+            player->id = read->Id;
+            player->home_star = read->HomeStar;
+            player->credits = read->Credits;
+            player->hydrogen_fp3 = read->HydrogenFP3;
+            Copy(player->name, read->Name);
+            player->level = read->Level;
+            player->xp = read->XP;
+            player->level_xp = read->LevelXP;
+            player->next_level_xp = read->NextLevelXP;
+            player->credit_cap = read->CreditCap;
+            player->hydrogen = read->Hydrogen;
+            player->hydrogen_cap = read->HydrogenCap;
+            player->credits_per_hour = read->CreditsPerHour;
+            player->hydrogen_per_hour = read->HydrogenPerHour;
+            player->next_income_seconds = read->NextIncomeSeconds;
+            player->crystals = read->Crystals;
+            player->ships = read->Ships;
+            player->ship_slots = read->ShipSlots;
+        }
         return HSLABS_OK;
     } catch (const std::exception &) {
         return HSLABS_FAILED;

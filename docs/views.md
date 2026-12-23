@@ -15,7 +15,10 @@ Each returns none (C: `HSLABS_NO_STAR`) when the client is not in a star.
 
 `StarView` has `Ships` and `Objects`, each with the id the actions take, and `Sectors`. It also gives the star's
 generation `Counter`, the value a scan reveals its sector from when it ends, and, in a Yellow Star that has one, the Blue
-Star `Anomaly`, with its id, position and sector (C: `hslabs_star_info`).
+Star `Anomaly`, with its id, position and sector (C: `hslabs_star_info`). `PlayersWithAccess` are the players who may
+enter it, `Players` those in it now, by id, name and Red Star level (C: `hslabs_star_player`), and `Log` the star's log,
+oldest first (C: `hslabs_star_log_entry`). A Quantum Star has `Quantum`: its level, corporation, reveal and supernova
+timers, what its last flare-up gave, and its gates, each with the member it is for (C: `hslabs_star_quantum_gate`).
 
 **A ship** (`ShipView`) says whose it is (`Owner`), what it is (`Type`, such as "Transport", and `Level`), where it is,
 its hull (`HP` of `MaxHP`), where it is docked (`DockedAt`, -1 for none), and whether it is travelling or waiting to
@@ -32,6 +35,9 @@ depart. It also lists:
 - `Wears`, for your own ships: the saved designs it wears module for module, as the game's own check finds them,
   by design index (C: `hslabs_star_ship_wears`).
 
+It also gives the hold its cargo takes of the hold it has (`HoldUsed`, `HoldSize`) and, for a Shipment Drone, the
+hydrogen it carries and the seconds it has left (`ShipmentDrone`).
+
 **An object** (`ObjectView`) is a planet, moon, station, gate or other building. It has its owner, its game class (such
 as "LogicPlanet") and data type, its position, the `Shipments` offered there and, for a building that stores artifacts,
 its `Storage`. A building says whether it is being built or upgraded (`UnderConstruction`). A warp lane hub has its
@@ -39,6 +45,22 @@ its `Storage`. A building says whether it is being built or upgraded (`UnderCons
 has lapsed. A research station has its `Research` slots, each with the artifact in it, the ticks left and whether it is
 being researched or ready to collect (C: `hslabs_star_object_research`). Every object gives the `Sector` it is in: the
 grid's cell nearest it, as the game finds it.
+
+A planet or building also has its upgrade `Level` and, while it is at work, its `Construction` time left and in all. A
+scanner building has its `Scanner`: the sector it is revealing, the time left and the time a scan takes. A moon has its
+orbit (`Moon`), and an asteroid field the hydrogen left in it for you (`HydrogenLeft`). An object that makes shipments
+says how many it offers at once and whether it could make them now. The Quantum Star's parts have theirs: the most a
+storage holds (`StorageMax`), a gate's artifact `Transfer`, the Ice Planet's `ArtifactBoost`, and a `CerberusBase`'s hull,
+shield and the player it can be hurt by.
+
+**A shipment** (`ShipmentView`) gives its reward, what it is paid in, the hold it takes and who may pick it up. An
+artifact also gives the module slot type its research gives, the credits it pays and the time it takes, its yield, and
+whether it is a quantum one; any shipment says whether a boost was ever applied to it, the Quantum Credits it pays and
+the player it came from.
+
+**A sector** says whether it is explored and whether it is `Scannable`: hidden, but next to one of your idle scanners.
+**The player** (`ReadPlayer`) gives their name, level and experience, credits and hydrogen against their storage, the
+hourly incomes and the seconds to the next payment, crystals, and the fleet slots in use and in all.
 
 ## Saved designs
 

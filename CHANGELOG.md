@@ -6,6 +6,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- The star view gives what the Yellow Star's screens show: levels, construction and scan timers, moons' orbits,
+  asteroid fields' hydrogen, shipment details, ships' holds, scannable sectors and the player's HUD.
+- The star view gives a Quantum Star's data, gates, players and log, its storage, transfers, Ice Planet and Cerberus
+  bases.
 - Actions for scanning a Yellow Star's sectors and finishing a scan at once, collecting research, and programming a
   Miner.
 - Actions for linking warp lane hubs and refitting a ship from a saved design, and the designs offered for a ship.

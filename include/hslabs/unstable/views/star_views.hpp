@@ -21,9 +21,10 @@ PlayerView ReadPlayer(unstable::game::Object *player);
 std::vector<DesignView> ReadDesigns(unstable::game::Object *player);
 /// One shipment, artifact or relic object, as the views give each.
 ShipmentView ReadShipmentObject(unstable::game::Object *item);
-/// One static object of a star (a planet, a building, a field...) as ReadStar reads each; with a null `system`, its
-/// Sector is left out.
-ObjectView ReadStaticObject(unstable::game::Object *system, unstable::game::Object *item);
+/// One static object of a star (a planet, a building, a field...) as ReadStar reads each for `player`; with a null
+/// `system`, its Sector is left out, and with a null `player`, an asteroid field's hydrogen is read for no player.
+ObjectView ReadStaticObject(unstable::game::Object *system, unstable::game::Object *item,
+                            unstable::game::Object *player = nullptr);
 /// A warp lane hub's lane component, as ObjectView::Lane gives it.
 WarpLaneView ReadWarpLane(unstable::game::Object *lane);
 /// One ship object of a star, read for `player` as ReadStar reads each.

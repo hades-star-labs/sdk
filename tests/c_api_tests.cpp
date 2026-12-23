@@ -43,6 +43,14 @@ TEST_CASE("The C API's designs and view getters answer without a client or a vie
     CHECK(hslabs_star_sector_body(nullptr, 0, 0, &id) == -1);
     CHECK(hslabs_star_sector_field(nullptr, 0, 0, &id) == -1);
     CHECK(hslabs_star_sector_building(nullptr, 0, 0, &id) == -1);
+    int64_t player = 0;
+    CHECK(hslabs_star_player_with_access(nullptr, 0, &player) == -1);
+    hslabs_player_info info;
+    CHECK(hslabs_star_player(nullptr, 0, &info) == -1);
+    hslabs_quantum_gate gate;
+    CHECK(hslabs_star_quantum_gate(nullptr, 0, &gate) == -1);
+    hslabs_log_entry entry;
+    CHECK(hslabs_star_log_entry(nullptr, 0, &entry) == -1);
     CHECK(id == 7);
 }
 

@@ -279,6 +279,24 @@ typedef struct hslabs_star {
     int anomaly_in_sector;  /**< when it has: anomaly_q and anomaly_r name the sector it is in */
     int anomaly_q;          /**< the sector the anomaly is in */
     int anomaly_r;          /**< the sector the anomaly is in */
+    int access_count;       /**< the players who may enter it: hslabs_star_player_with_access */
+    int player_count;       /**< the players in it now: hslabs_star_player */
+    int log_count;          /**< the star's log, oldest first: hslabs_star_log_entry */
+    int quantum;            /**< a Quantum Star: the quantum_ fields and its gates */
+    int quantum_level; /**< the Quantum Star's level */
+    int64_t quantum_alliance;          /**< the corporation it is */
+    int quantum_ticks_to_reveal; /**< the ticks until its dark nebula is revealed */
+    int quantum_ticks_to_conceal; /**< the ticks until its dark nebula is hidden again */
+    int quantum_days_per_reveal; /**< the days between reveals */
+    int quantum_hours_rushed; /**< the hours already rushed */
+    int quantum_supernova; /**< when its supernova comes, as the game times it */
+    int64_t quantum_last_total_hydrogen;     /**< the last flare-up's hydrogen */
+    int64_t quantum_last_collected_hydrogen; /**< and what of it was collected */
+    int quantum_shipment_multiplier_fp; /**< the shipments' value multiplier, in thousandths */
+    int quantum_shipments_collected;         /**< on the last flare-up */
+    int quantum_bases_destroyed; /**< the Cerberus bases destroyed */
+    int quantum_show_ice_planet;             /**< on the next flare-up */
+    int gate_count;                          /**< its gates: hslabs_star_quantum_gate */
 } hslabs_star;
 
 /** A sector of the star's hex grid, by the game's axial coordinates. */
@@ -300,6 +318,7 @@ typedef struct hslabs_sector {
     int body_count;         /**< its planets and moons: hslabs_star_sector_body */
     int field_count;        /**< its asteroid fields: hslabs_star_sector_field */
     int building_count;     /**< its buildings: hslabs_star_sector_building */
+    int scannable;          /**< hidden, but next to one of the player's idle scanners, which could reveal it */
 } hslabs_sector;
 
 /** What a Miner is doing. */
@@ -333,6 +352,11 @@ typedef struct hslabs_ship {
     int module_count;        /**< its modules: hslabs_star_ship_module */
     int miner;               /**< a Miner: hslabs_star_ship_miner reads what it is doing */
     int wears_count;         /**< the player's own ships: the saved designs it wears, hslabs_star_ship_wears */
+    int hold_used;           /**< the shipment slots its cargo takes */
+    int hold_size;           /**< the shipment slots it has */
+    int shipment_drone;      /**< a Shipment Drone: drone_hydrogen and drone_seconds_left */
+    int drone_hydrogen;      /**< the hydrogen it carries */
+    int drone_seconds_left;  /**< the seconds it has left */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -363,7 +387,50 @@ typedef struct hslabs_shipment {
     int relic;       /**< a relic */
     int artifact_level; /**< from 0; -1 for a plain shipment or a relic */
     int64_t pickup_restricted_to; /**< 0 for anyone */
+    int resource_type;            /**< what its reward is paid in, 0 for credits */
+    int paid_crystal;             /**< a shipment paid in crystals */
+    int ever_boosted;             /**< an artifact boost was ever applied to it */
+    int artifact_slot_type;       /**< an artifact's module slot type, or -1 */
+    char artifact_slot_type_name[64]; /**< its name, or empty */
+    int artifact_credit_reward;   /**< the credits an artifact's research pays */
+    int artifact_research_seconds; /**< the time an artifact's research takes */
+    int artifact_yield;            /**< an artifact's yield bonus */
+    int quantum_artifact;          /**< a quantum artifact */
+    int quantum_boosted;           /**< a quantum boost was ever applied to it */
+    int quantum_credits;           /**< the Quantum Credits it pays */
+    int64_t origin;                /**< the player it came from, or 0 */
 } hslabs_shipment;
+
+/** A player as a star names them. */
+typedef struct hslabs_player_info {
+    int64_t id; /**< the player */
+    char name[64]; /**< the name they go by */
+    int red_star_level; /**< 1 + their highest Red Star as the star knows it; 0 when it does not */
+} hslabs_player_info;
+
+/** A gate of a Quantum Star, a corporation member's way in. */
+typedef struct hslabs_quantum_gate {
+    int object;                /**< the gate's object */
+    int has_member;            /**< the gate is a member's: member says whose */
+    hslabs_player_info member; /**< when has_member: the member it is for */
+    int boosts;                /**< quantum boosts are on during a flare-up */
+} hslabs_quantum_gate;
+
+/** An entry of a star's log. */
+typedef struct hslabs_log_entry {
+    char type[64];               /**< the entry's type, by the game's name */
+    int time; /**< its Timestamp */
+    int has_player;              /**< player is set; otherwise player_id is the entry's older player id */
+    hslabs_player_info player; /**< when has_player: the player it is about */
+    int64_t player_id; /**< the older player id field, for an entry with no player */
+    int has_player2; /**< player2 is set */
+    hslabs_player_info player2; /**< when has_player2: the second player it is about */
+    int object; /**< the object it is about */
+    int data; /**< the data row it is about */
+    int x; /**< where, in the game's units */
+    int y; /**< where, in the game's units */
+    int channel; /**< the chat channel it went to */
+} hslabs_log_entry;
 
 /** A planet, moon, station, building or other object of the star that is not a ship. */
 typedef struct hslabs_object {
@@ -387,6 +454,43 @@ typedef struct hslabs_object {
     int in_sector;          /**< sector_q and sector_r name the sector it is in */
     int sector_q;           /**< the sector it is in */
     int sector_r;           /**< the sector it is in */
+    int lane_activation_seconds; /**< a warp lane hub: how long a link stays active */
+    int has_level;          /**< a planet or building: level is its upgrade level, from 0 */
+    int level;              /**< its upgrade level */
+    int construction_seconds_left;   /**< under construction: the seconds the work takes still */
+    int construction_seconds_in_all; /**< under construction: the seconds the work takes in all */
+    int scanner;            /**< a building that scans sectors: the scan_ fields */
+    int scanning;           /**< it scans now: scan_q, scan_r and scan_ticks_left */
+    int scan_q;             /**< the sector it reveals */
+    int scan_r;             /**< the sector it reveals */
+    int scan_ticks_left;    /**< the ticks until the sector is revealed */
+    int scan_seconds_left;  /**< the same in whole seconds */
+    int scan_seconds;       /**< the time a scan takes at the building's level */
+    int moon;               /**< a moon: the moon_ and orbit_ fields */
+    int moon_size;          /**< its size */
+    int moon_planet;        /**< the planet it orbits */
+    int orbit_x;            /**< the orbit's centre */
+    int orbit_y;            /**< the orbit's centre */
+    int orbit_radius;       /**< the orbit's radius */
+    int orbit_angle;        /**< its angle now, in whole degrees */
+    int orbit_period_seconds; /**< the time a turn takes */
+    int has_hydrogen_left;  /**< an asteroid field: hydrogen_left */
+    int hydrogen_left;      /**< the whole hydrogen left in it for the viewing player */
+    int makes_shipments;    /**< it makes shipments */
+    int max_shipments;      /**< the most shipments it offers at once */
+    int can_make_shipments_now; /**< it could make shipments now */
+    int storage_max;            /**< for a building that stores artifacts: the most it holds */
+    int transfer;               /**< it transfers artifacts, as a Quantum Star's gates: transfer_ fields */
+    int transfer_hydrogen_deposit; /**< the hydrogen a transfer takes */
+    int transfer_auto; /**< transfers are automatic */
+    int artifact_boost;         /**< it boosts artifacts, as the Quantum Star's Ice Planet: boost_ fields */
+    int boost_max;              /**< the most it boosts */
+    int boost_count;            /**< how many it has boosted */
+    int cerberus_base;          /**< a Cerberus base: base_ fields */
+    int base_hp; /**< the base's hull */
+    int base_shield; /**< the base's shield */
+    int base_vulnerable;        /**< it is set against a player: base_vulnerable_to */
+    hslabs_player_info base_vulnerable_to; /**< when base_vulnerable: the player it can be hurt by */
 } hslabs_object;
 
 /** A slot of a research station. */
@@ -412,6 +516,20 @@ typedef struct hslabs_player {
     int64_t home_star; /**< the player's own star, where the game starts them */
     int credits;       /**< credits now */
     int hydrogen_fp3;  /**< hydrogen now, in thousandths */
+    char name[64];     /**< the name the player goes by */
+    int level;         /**< the player's level, from 0 (the HUD shows one more) */
+    int xp;            /**< experience now */
+    int level_xp;      /**< the experience the level starts at */
+    int next_level_xp; /**< the experience the next level starts at */
+    int credit_cap;    /**< the credits storage holds */
+    int hydrogen;      /**< whole hydrogen now */
+    int hydrogen_cap;  /**< the whole hydrogen storage holds */
+    int credits_per_hour;    /**< hourly credit income, the corporation's bonus included */
+    int hydrogen_per_hour;   /**< hourly hydrogen income, the corporation's bonus included */
+    int next_income_seconds; /**< the seconds to the next hourly payment */
+    int crystals;      /**< crystals now */
+    int ships;         /**< fleet slots in use */
+    int ship_slots;    /**< fleet slots the player has */
 } hslabs_player;
 
 /** Reads the star the client is in. *view is null unless the result is HSLABS_OK. */
@@ -440,6 +558,14 @@ int hslabs_star_sector_planet_type(const hslabs_star_view *view, int sector, int
 int hslabs_star_sector_body(const hslabs_star_view *view, int sector, int index, int *id);
 int hslabs_star_sector_field(const hslabs_star_view *view, int sector, int index, int *id);
 int hslabs_star_sector_building(const hslabs_star_view *view, int sector, int index, int *id);
+/** A player who may enter the star, in the game's order. */
+int hslabs_star_player_with_access(const hslabs_star_view *view, int index, int64_t *player);
+/** A player in the star now. */
+int hslabs_star_player(const hslabs_star_view *view, int index, hslabs_player_info *player);
+/** A gate of a Quantum Star. */
+int hslabs_star_quantum_gate(const hslabs_star_view *view, int index, hslabs_quantum_gate *gate);
+/** An entry of the star's log, oldest first. */
+int hslabs_star_log_entry(const hslabs_star_view *view, int index, hslabs_log_entry *entry);
 
 /** What a jump to the corporation's Quantum Star costs the ship, in whole hydrogen, for a player of the given Red Star
  * level (1 + their highest Red Star), or -1 for no such ship. */

@@ -32,6 +32,27 @@ struct ShipmentView {
     bool Relic = false;                ///< a relic
     std::optional<int> ArtifactLevel;  ///< an artifact's level, from 0; none for a plain shipment or a relic
     int64_t PickupRestrictedTo = 0;    ///< the player only who may pick it up, or 0 for anyone
+    int ResourceType = 0;              ///< what its reward is paid in (ShipmentResourceType), 0 for credits
+    bool PaidCrystal = false;          ///< a shipment paid in crystals (IsPaidCrystalShipment)
+    bool EverBoosted = false;          ///< an artifact boost was ever applied to it (HasEverBeenAppliedArtifactBoost)
+    /// For an artifact: the module slot type it researches into (LogicModuleData.ModuleSlotType), by value and name;
+    /// -1 and empty for none.
+    int ArtifactSlotType = -1;
+    std::string ArtifactSlotTypeName;  ///< the slot type by the game's name
+    int ArtifactCreditReward = 0;      ///< for an artifact: the credits its research pays (CreditResearchReward)
+    int ArtifactResearchSeconds = 0;   ///< for an artifact: the time its research takes (TimeToResearchInSec)
+    int ArtifactYield = 0;             ///< for an artifact: its yield bonus (ArtifactYieldBonus)
+    bool QuantumArtifact = false;      ///< for an artifact: a quantum one (it has QuantumData)
+    bool QuantumBoosted = false;       ///< a quantum boost was ever applied to it (HasEverBeenQuantumBoosted)
+    int QuantumCredits = 0;            ///< the Quantum Credits it pays (QuantumCreditReward)
+    int64_t Origin = 0;                ///< the player it came from (ShipmentOriginPlayerId), or 0
+};
+
+/// A player as a star names them (LogicPlayerInfo).
+struct PlayerInfoView {
+    int64_t Id = 0;        ///< PlayerID
+    std::string Name;      ///< PlayerName
+    int RedStarLevel = 0;  ///< 1 + their highest Red Star as the star knows it (RSLevel); 0 when it does not
 };
 
 /// An artifact in a building's storage, at its position there.
@@ -66,6 +87,45 @@ struct WarpLaneView {
     int LastLinkedTo = -1;         ///< the hub it was last linked to, or -1 (m_lastLinkedObjectId)
     int ActivationTicksLeft = -1;  ///< while its link is active, the ticks it stays so; negative once it has lapsed
                                    ///< or before it was ever active (m_activationTicksRemaining)
+    int ActivationSeconds = 0;     ///< how long a link stays active (LogicGlobals.WarpLaneActivationTimeHrs)
+};
+
+/// A building's construction or upgrade under way.
+struct ConstructionView {
+    int SecondsLeft = 0;   ///< GetRemainingConstructionOrUpgradeTimeInSeconds
+    int SecondsInAll = 0;  ///< the time the work takes in all
+};
+
+/// A building's sector scanner (LogicSectorScannerComponent).
+struct ScannerView {
+    std::optional<std::pair<int, int>> Target;  ///< while it scans: the sector it reveals (q, r)
+    int TicksLeft = -1;                         ///< while it scans: the ticks until the sector is revealed; else -1
+    int SecondsLeft = -1;                       ///< the same in whole seconds
+    int ScanSeconds = 0;                        ///< the time a scan takes at the building's level (SectorUnlockTime)
+};
+
+/// A Cerberus base: its hull and shield now, and the player it can be hurt by.
+struct CerberusBaseView {
+    int HP = 0;                                  ///< m_hp
+    int Shield = 0;                              ///< m_shield
+    std::optional<PlayerInfoView> VulnerableTo;  ///< VulnerableToPlayer, when it is set against one
+};
+
+/// A building's artifact transfer (LogicArtifactTransferComponent), as a Quantum Star's gates have.
+struct TransferView {
+    int HydrogenDeposit = 0;  ///< HydrogenDeposit
+    bool Auto = false;        ///< AutoTransferEnabled
+};
+
+/// A moon and its orbit round its planet (LogicOrbitComponent): its angle, in whole degrees, moves 359 a period, and
+/// it sits at the centre plus the radius at that angle, anticlockwise.
+struct MoonView {
+    int Size = 0;           ///< get_MoonSize
+    int Planet = -1;        ///< the planet it orbits (m_orbitingPlanetId)
+    Point Center;           ///< the orbit's centre
+    int Radius = 0;         ///< the orbit's radius
+    int Angle = 0;          ///< its angle now
+    int PeriodSeconds = 0;  ///< the time a turn takes
 };
 
 /// A slot of a research station (LogicResearchComponent.ResearchItem), in the station's order.
@@ -114,6 +174,8 @@ struct SectorView {
     std::vector<int> PlanetsAndMoons;    ///< the ids of its planets and moons, in the game's order
     std::vector<int> AsteroidFields;     ///< the ids of its asteroid fields, in the game's order
     std::vector<int> Buildings;          ///< the ids of its buildings, in the game's order
+    /// Hidden from the player but next to one of their idle scanners, which could reveal it (CanBeUnlocked).
+    bool Scannable = false;
 };
 
 /// What a Miner is doing (its LogicMiningComponent).
@@ -144,6 +206,10 @@ struct ShipView {
     std::vector<ShipmentView> Cargo;  ///< m_lstCarriedJobs
     std::vector<ModuleView> Modules;  ///< its modules, by slot
     std::optional<MinerView> Miner;   ///< for a Miner: what it is doing
+    int HoldUsed = 0;                 ///< the shipment slots its cargo takes (GetTradeJobCapacity)
+    int HoldSize = 0;                 ///< the shipment slots it has
+    /// For a Shipment Drone: the hydrogen it carries (m_hydroOnBoard) and the seconds it has left.
+    std::optional<std::pair<int, int>> ShipmentDrone;
     /// For the viewing player's own ships: the player's saved designs it wears, module for module
     /// (LogicShipDesign.MatchesShip), as design indexes.
     std::vector<int> Wears;
@@ -162,6 +228,59 @@ struct ObjectView {
     std::optional<WarpLaneView> Lane;                        ///< for a warp lane hub: its lane
     std::optional<std::vector<ResearchSlotView>> Research;   ///< for a research station: its slots
     std::optional<std::pair<int, int>> Sector;               ///< the sector it is in (q, r): the grid's cell nearest
+    std::optional<int> Level;                                ///< a planet's or building's upgrade level, from 0
+    std::optional<ConstructionView> Construction;            ///< a building's work under way
+    std::optional<ScannerView> Scanner;                      ///< for a building that scans sectors
+    std::optional<MoonView> Moon;                            ///< for a moon: its size and orbit
+    std::optional<int> HydrogenLeft;  ///< for an asteroid field: the whole hydrogen left in it for the viewing player
+    bool MakesShipments = false;      ///< it makes shipments (m_jobRefreshEnabled)
+    int MaxShipments = 0;             ///< the most shipments it offers at once
+    /// It could make shipments now (CanGenerateShipmentsNow and CanGenerateShipmentsBecauseOfArtifacts).
+    bool CanMakeShipmentsNow = false;
+    int StorageMax = 0;                    ///< for a building that stores artifacts: the most it holds
+    std::optional<TransferView> Transfer;  ///< for a building that transfers artifacts
+    /// For a planet that boosts artifacts (LogicArtifact2xBoostComponent, the Quantum Star's Ice Planet): the most it
+    /// boosts and how many it has.
+    std::optional<std::pair<int, int>> ArtifactBoost;
+    std::optional<CerberusBaseView> CerberusBase;  ///< for a Cerberus base
+};
+
+/// A gate of a Quantum Star (LogicQuantumStarIncomingGate), a corporation member's way in.
+struct QuantumGateView {
+    int Object = 0;                        ///< the gate's object (GateObjectID)
+    std::optional<PlayerInfoView> Member;  ///< the member it is for; none for a free slot
+    bool Boosts = false;                   ///< quantum boosts are on during a flare-up
+};
+
+/// A Quantum Star's own data (LogicQuantumStarInstanceData).
+struct QuantumStarView {
+    int Level = 0;                       ///< StarLevel
+    int64_t Alliance = 0;                ///< the corporation it is (AllianceID)
+    int TicksToReveal = 0;               ///< TicksRemainingUntilDarkNebulaAreaIsRevealed
+    int TicksToConceal = 0;              ///< TicksRemainingUntilDarkNebulaAreaIsConcealed
+    int DaysPerReveal = 0;               ///< NumDaysPerReveal
+    int HoursRushed = 0;                 ///< NumHoursAlreadyRushed
+    int Supernova = 0;                   ///< SupernovaTimestamp
+    int64_t LastTotalHydrogen = 0;       ///< LastFlareupTotalHydro
+    int64_t LastCollectedHydrogen = 0;   ///< LastFlareupCollectedHydro
+    int ShipmentMultiplierFP = 0;        ///< ShipmentValueMultiplierFP
+    int ShipmentsCollected = 0;          ///< ShipmentsCollectedOnLastFlareup
+    int BasesDestroyed = 0;              ///< CerberusBasesDestroyedCounter
+    bool ShowIcePlanet = false;          ///< ShowIcePlanetOnNextFlareup
+    std::vector<QuantumGateView> Gates;  ///< m_lstGates
+};
+
+/// An entry of a star's log (LogicStarSystemLogEntry).
+struct LogEntryView {
+    std::string Type;                       ///< the entry's type, by the game's name (LogEntryType)
+    int Time = 0;                           ///< Timestamp
+    std::optional<PlayerInfoView> Player;   ///< PlayerInfo, when set
+    int64_t PlayerId = 0;                   ///< the older player id field, for an entry with no PlayerInfo
+    std::optional<PlayerInfoView> Player2;  ///< PlayerInfo2, when set
+    int Object = 0;                         ///< ObjectID
+    int Data = 0;                           ///< DataIdx
+    Point Position;                         ///< Position
+    int Channel = 0;                        ///< ChannelIdx
 };
 
 /// The Blue Star anomaly of a Yellow Star.
@@ -183,15 +302,33 @@ struct StarView {
     /// The star's generation counter (m_planetGenerationSeed): a scan reveals its sector from the value it has when
     /// the scan ends, and the star's events move it on.
     int Counter = 0;
-    std::optional<AnomalyView> Anomaly;  ///< the Blue Star anomaly, when the star has one
+    std::optional<AnomalyView> Anomaly;      ///< the Blue Star anomaly, when the star has one
+    std::vector<int64_t> PlayersWithAccess;  ///< the players who may enter it, in the game's order
+    std::vector<PlayerInfoView> Players;     ///< the players in it now (m_lstAllPlayersInThisSystem)
+    std::optional<QuantumStarView> Quantum;  ///< for a Quantum Star: its own data
+    std::vector<LogEntryView> Log;           ///< the star's log (SystemLog), oldest first
 };
 
 /// The player logged in.
 struct PlayerView {
-    int64_t Id = 0;        ///< the player's id, as owners give it
-    int64_t HomeStar = 0;  ///< the player's own star, where the game starts them
-    int Credits = 0;       ///< credits now
-    int HydrogenFP3 = 0;   ///< hydrogen now, in thousandths
+    int64_t Id = 0;             ///< the player's id, as owners give it
+    int64_t HomeStar = 0;       ///< the player's own star, where the game starts them
+    int Credits = 0;            ///< credits now
+    int HydrogenFP3 = 0;        ///< hydrogen now, in thousandths
+    std::string Name;           ///< the name the player goes by
+    int Level = 0;              ///< the player's level, from 0 (the HUD shows one more)
+    int XP = 0;                 ///< experience now
+    int LevelXP = 0;            ///< the experience the level starts at
+    int NextLevelXP = 0;        ///< the experience the next level starts at
+    int CreditCap = 0;          ///< the credits storage holds
+    int Hydrogen = 0;           ///< whole hydrogen now, as the HUD shows it
+    int HydrogenCap = 0;        ///< the whole hydrogen storage holds
+    int CreditsPerHour = 0;     ///< the hourly credit income, the corporation's bonus included
+    int HydrogenPerHour = 0;    ///< the hourly hydrogen income, the corporation's bonus included
+    int NextIncomeSeconds = 0;  ///< the seconds to the next hourly payment
+    int Crystals = 0;           ///< crystals now
+    int Ships = 0;              ///< the fleet slots in use
+    int ShipSlots = 0;          ///< the fleet slots the player has
 };
 
 }  // namespace hslabs::views

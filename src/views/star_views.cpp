@@ -5,6 +5,8 @@
 #include <hslabs/unstable/actions/module.hpp>
 #include <hslabs/unstable/client/move_record.hpp>
 
+#include "star_details.hpp"
+
 namespace hslabs::views {
 
 using namespace hslabs::unstable;
@@ -178,6 +180,7 @@ std::vector<SectorView> ReadSectors(Object *system, Object *player) {
         view.R = SectorR.Read<int>(sector);
         view.Center = PointOf(game::Run<Vector2>(CenterPosition, sector, grid));
         view.Explored = player && game::Run<bool>(IsVisibleByPlayer, sector, playerId);
+        details::AddSector(system, sector, playerId, view);
         view.Cerberus = game::Run<bool>(HasCerberus, sector);
         view.Data = ReadSectorData(sector);
         view.PlanetsAndMoons = Ids(SortedPlanetsAndMoons.Read<Object *>(sector));
@@ -210,6 +213,7 @@ ShipmentView ReadShipment(Object *item) {
     shipment.Relic = IsRelic(item);
     if (Artifact(item) && !shipment.Relic) shipment.ArtifactLevel = ArtifactLevel(item);
     shipment.PickupRestrictedTo = RestrictPickup(item);
+    details::AddShipment(item, shipment);
     return shipment;
 }
 
@@ -228,7 +232,7 @@ std::optional<std::pair<int, int>> SectorOf(Object *system, Vector2 position) {
     return std::pair{SectorQ.Read<int>(cell), SectorR.Read<int>(cell)};
 }
 
-ObjectView ReadObject(Object *system, Object *item) {
+ObjectView ReadObject(Object *system, Object *item, int64_t playerId) {
     ObjectView view;
     view.Id = ObjectId(item);
     view.Owner = Owner(item);
@@ -250,6 +254,7 @@ ObjectView ReadObject(Object *system, Object *item) {
     view.Lane = ReadLane(item);
     view.Research = ReadResearch(item);
     view.Sector = SectorOf(system, Position(item));
+    details::AddObject(item, playerId, view);
     return view;
 }
 
@@ -257,7 +262,9 @@ ObjectView ReadObject(Object *system, Object *item) {
 
 ShipmentView ReadShipmentObject(Object *item) { return ReadShipment(item); }
 
-ObjectView ReadStaticObject(Object *system, Object *item) { return ReadObject(system, item); }
+ObjectView ReadStaticObject(Object *system, Object *item, Object *player) {
+    return ReadObject(system, item, player ? names::PlayerId(player) : 0);
+}
 
 WarpLaneView ReadWarpLane(Object *lane) { return LaneOf(lane); }
 
@@ -282,6 +289,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
     }
     view.Cargo = ReadShipments(CarriedJobs(ship));
     view.Miner = ReadMiner(ship);
+    details::AddShip(ship, view);
     bool own = player && view.Owner == names::PlayerId(player);
     int slot = 0;
     for (const game::Ref &ref : SlotModules(ship)) {
@@ -340,12 +348,19 @@ StarView ReadStar(Object *system, Object *player) {
     for (const game::Ref &ship : SortedValues(SortedShips.Read<Object *>(system))) {
         star.Ships.push_back(ReadShipObject(ship.Get(), player));
     }
-    for (const game::Ref &item : StaticObjects(system)) star.Objects.push_back(ReadObject(system, item.Get()));
+    int64_t playerId = player ? names::PlayerId(player) : 0;
+    for (const game::Ref &item : StaticObjects(system)) {
+        star.Objects.push_back(ReadObject(system, item.Get(), playerId));
+    }
     star.Sectors = ReadSectors(system, player);
     star.Counter = GenerationCounter.Read<int>(system);
     if (Object *anomaly = BSAnomaly.Read<Object *>(system)) {
         star.Anomaly = AnomalyView{ObjectId(anomaly), PointOf(Position(anomaly)), SectorOf(system, Position(anomaly))};
     }
+    star.PlayersWithAccess = details::PlayersWithAccess(system);
+    star.Players = details::Players(system);
+    star.Quantum = details::Quantum(system);
+    star.Log = details::Log(system);
     return star;
 }
 
@@ -361,6 +376,7 @@ PlayerView ReadPlayer(Object *player) {
     view.HomeStar = names::HomeSolarSystemId(player);
     view.Credits = StoredCredits(player);
     view.HydrogenFP3 = StoredHydrogenFP3(player);
+    details::AddPlayer(player, view);
     return view;
 }
 
