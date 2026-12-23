@@ -64,6 +64,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   table, each sector's planets, moons, asteroid fields and buildings, and the sector each object is in.
 
 ### Changed
+- A warp lane link refused by the star's check or for want of hydrogen gives its cost.
 - Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.
 - The SDK makes the game's name index from the library at start: `Start` (`hslabs_start`) takes the library alone, and
   the examples and the self-check need no index file.

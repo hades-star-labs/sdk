@@ -46,9 +46,16 @@ PlannedOrder PlanLinkWarpLanes(Object *player, Object *system, Object *hub, Obje
     if (!objects::IsValidForSolarSystem(plan.Command.Get(), system, playerId)) {
         game::String *tid = ErrorTID.Read<game::String *>(plan.Command.Get());
         std::string text = tid ? game::Text(tid) : "";
-        return Refuse("", text.empty() ? "TID_CMD_FAILED_SS" : text);
+        PlannedOrder refused = Refuse("", text.empty() ? "TID_CMD_FAILED_SS" : text);
+        refused.HydrogenFP3 = plan.HydrogenFP3;
+        return refused;
     }
-    if (objects::StoredHydrogenFP3(player) < plan.HydrogenFP3) return Refuse("not enough hydrogen");
+    // HUD.ConfirmFuelSpend: the UI offers hydrogen for sale instead of sending.
+    if (objects::StoredHydrogenFP3(player) < plan.HydrogenFP3) {
+        PlannedOrder refused = Refuse("not enough hydrogen");
+        refused.HydrogenFP3 = plan.HydrogenFP3;
+        return refused;
+    }
     return order_checks::Checked(std::move(plan), player, system);
 }
 
