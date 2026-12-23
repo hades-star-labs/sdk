@@ -108,11 +108,15 @@ std::string ModuleDataName(int index) {
     return NameOfData(modules->items->m_Items[index]).value_or("");
 }
 
+WarpLaneView LaneOf(Object *lane) {
+    return WarpLaneView{LinkedObjectId.Read<int>(lane), LastLinkedObjectId.Read<int>(lane),
+                        ActivationTicksRemaining.Read<int>(lane)};
+}
+
 std::optional<WarpLaneView> ReadLane(Object *item) {
     Object *lane = Component(item, LogicWarpLaneComponent);
     if (!lane) return std::nullopt;
-    return WarpLaneView{LinkedObjectId.Read<int>(lane), LastLinkedObjectId.Read<int>(lane),
-                        ActivationTicksRemaining.Read<int>(lane)};
+    return LaneOf(lane);
 }
 
 std::optional<std::vector<ResearchSlotView>> ReadResearch(Object *item) {
@@ -158,26 +162,6 @@ std::vector<int> Ids(Object *sorted) {
     if (!sorted) return ids;
     for (const game::Ref &item : SortedValues(sorted)) ids.push_back(ObjectId(item.Get()));
     return ids;
-}
-
-// A revealed sector's row of the sector table, as the sector's own index names it.
-std::optional<SectorDataView> ReadSectorData(Object *sector) {
-    int index = SectorDataIndex.Read<int>(sector);
-    if (index < 0) return std::nullopt;
-    auto *rows = YellowStarSectors.Read<game::List<Object *> *>(TablesInstance.Read<Object *>(nullptr));
-    if (!rows || index >= rows->size) return std::nullopt;
-    Object *data = rows->items->m_Items[index];
-    if (!data) return std::nullopt;
-    SectorDataView view;
-    view.Index = index;
-    view.Name = NameOfData(data).value_or("");
-    auto *types = game::CallVirtual<game::Array<game::String *> *>(data, GetPlanetTypes);
-    for (size_t i = 0; types && i < types->capacity; i++) {
-        view.PlanetTypes.push_back(types->m_Items[i] ? game::Text(types->m_Items[i]) : "");
-    }
-    view.Bases = NumBases.Read<int>(data);
-    view.BlueStarAnomaly = SectorHasAnomaly.Read<bool>(data);
-    return view;
 }
 
 std::vector<SectorView> ReadSectors(Object *system, Object *player) {
@@ -237,6 +221,47 @@ std::vector<ShipmentView> ReadShipments(game::List<Object *> *items) {
     return shipments;
 }
 
+std::optional<std::pair<int, int>> SectorOf(Object *system, Vector2 position) {
+    Object *grid = system ? HexGrid.Read<Object *>(system) : nullptr;
+    Object *cell = grid ? game::Run<Object *>(GetClosestCell, grid, position) : nullptr;
+    if (!cell) return std::nullopt;
+    return std::pair{SectorQ.Read<int>(cell), SectorR.Read<int>(cell)};
+}
+
+ObjectView ReadObject(Object *system, Object *item) {
+    ObjectView view;
+    view.Id = ObjectId(item);
+    view.Owner = Owner(item);
+    view.Class = TypeName(item);
+    view.Type = DataName(item);
+    view.Position = PointOf(Position(item));
+    view.Shipments = ReadShipments(TradeJobs(item));
+    if (Object *storage = Component(item, ArtifactStorage)) {
+        std::vector<StoredArtifactView> stored;
+        auto *list = StoredArtifacts.Read<game::List<Object *> *>(storage);
+        for (int i = 0; list && i < list->size; i++) {
+            Object *entry = list->items->m_Items[i];
+            Object *artifact = entry ? StoredItem.Read<Object *>(entry) : nullptr;
+            if (artifact) stored.push_back({i, ReadShipment(artifact), PickupDisabled.Read<bool>(entry)});
+        }
+        view.Storage = std::move(stored);
+    }
+    view.UnderConstruction = game::IsA(item, LogicSpaceBuilding) && IsUnderConstruction(item);
+    view.Lane = ReadLane(item);
+    view.Research = ReadResearch(item);
+    view.Sector = SectorOf(system, Position(item));
+    return view;
+}
+
+}  // namespace
+
+ShipmentView ReadShipmentObject(Object *item) { return ReadShipment(item); }
+
+ObjectView ReadStaticObject(Object *system, Object *item) { return ReadObject(system, item); }
+
+WarpLaneView ReadWarpLane(Object *lane) { return LaneOf(lane); }
+
+// A revealed sector's row of the sector table, as the sector's own index names it.
 ShipView ReadShipObject(Object *ship, Object *player) {
     ShipView view;
     view.Id = ObjectId(ship);
@@ -287,39 +312,24 @@ ShipView ReadShipObject(Object *ship, Object *player) {
     return view;
 }
 
-std::optional<std::pair<int, int>> SectorOf(Object *system, Vector2 position) {
-    Object *grid = HexGrid.Read<Object *>(system);
-    Object *cell = grid ? game::Run<Object *>(GetClosestCell, grid, position) : nullptr;
-    if (!cell) return std::nullopt;
-    return std::pair{SectorQ.Read<int>(cell), SectorR.Read<int>(cell)};
-}
-
-ObjectView ReadObject(Object *system, Object *item) {
-    ObjectView view;
-    view.Id = ObjectId(item);
-    view.Owner = Owner(item);
-    view.Class = TypeName(item);
-    view.Type = DataName(item);
-    view.Position = PointOf(Position(item));
-    view.Shipments = ReadShipments(TradeJobs(item));
-    if (Object *storage = Component(item, ArtifactStorage)) {
-        std::vector<StoredArtifactView> stored;
-        auto *list = StoredArtifacts.Read<game::List<Object *> *>(storage);
-        for (int i = 0; list && i < list->size; i++) {
-            Object *entry = list->items->m_Items[i];
-            Object *artifact = entry ? StoredItem.Read<Object *>(entry) : nullptr;
-            if (artifact) stored.push_back({i, ReadShipment(artifact), PickupDisabled.Read<bool>(entry)});
-        }
-        view.Storage = std::move(stored);
+std::optional<SectorDataView> ReadSectorData(Object *sector) {
+    int index = SectorDataIndex.Read<int>(sector);
+    if (index < 0) return std::nullopt;
+    auto *rows = YellowStarSectors.Read<game::List<Object *> *>(TablesInstance.Read<Object *>(nullptr));
+    if (!rows || index >= rows->size) return std::nullopt;
+    Object *data = rows->items->m_Items[index];
+    if (!data) return std::nullopt;
+    SectorDataView view;
+    view.Index = index;
+    view.Name = NameOfData(data).value_or("");
+    auto *types = game::CallVirtual<game::Array<game::String *> *>(data, GetPlanetTypes);
+    for (size_t i = 0; types && i < types->capacity; i++) {
+        view.PlanetTypes.push_back(types->m_Items[i] ? game::Text(types->m_Items[i]) : "");
     }
-    view.UnderConstruction = game::IsA(item, LogicSpaceBuilding) && IsUnderConstruction(item);
-    view.Lane = ReadLane(item);
-    view.Research = ReadResearch(item);
-    view.Sector = SectorOf(system, Position(item));
+    view.Bases = NumBases.Read<int>(data);
+    view.BlueStarAnomaly = SectorHasAnomaly.Read<bool>(data);
     return view;
 }
-
-}  // namespace
 
 StarView ReadStar(Object *system, Object *player) {
     StarView star;

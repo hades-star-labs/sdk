@@ -19,5 +19,16 @@ std::optional<ShipView> ReadShip(unstable::game::Object *system, unstable::game:
 PlayerView ReadPlayer(unstable::game::Object *player);
 /// The player's saved designs, in the library's order.
 std::vector<DesignView> ReadDesigns(unstable::game::Object *player);
+/// One shipment, artifact or relic object, as the views give each.
+ShipmentView ReadShipmentObject(unstable::game::Object *item);
+/// One static object of a star (a planet, a building, a field...) as ReadStar reads each; with a null `system`, its
+/// Sector is left out.
+ObjectView ReadStaticObject(unstable::game::Object *system, unstable::game::Object *item);
+/// A warp lane hub's lane component, as ObjectView::Lane gives it.
+WarpLaneView ReadWarpLane(unstable::game::Object *lane);
+/// One ship object of a star, read for `player` as ReadStar reads each.
+ShipView ReadShipObject(unstable::game::Object *ship, unstable::game::Object *player);
+/// A sector's row of the sector table, as SectorView::Data gives it; none before it is revealed.
+std::optional<SectorDataView> ReadSectorData(unstable::game::Object *sector);
 
 }  // namespace hslabs::views

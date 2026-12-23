@@ -23,6 +23,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   and unlinking it.
 - Actions for finishing research at once (one item or all), salvaging an artifact or those aboard docked ships, and
   reordering the research queue.
+- Readers in the unstable tier for one ship, static object, shipment, warp lane or sector row, each as the star view
+  gives it.
 - `libhslabs.so`, the SDK as one shared library, for C programs and bindings in other languages to link as any other.
 - The self-check shows what the name index holds and how long it took to make.
 - The star view gives each warp lane hub's link and activation, whether a building is under construction, a research
