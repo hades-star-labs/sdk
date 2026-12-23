@@ -715,6 +715,10 @@ hslabs_result hslabs_read_tables_checksum(hslabs_client *client, char checksum[3
 /** Reads what speeding up that many seconds costs in crystals, as the speed-up buttons price it. HSLABS_OK, or
  * HSLABS_NO_STAR when the client is in none. */
 hslabs_result hslabs_crystals_for_seconds(hslabs_client *client, int seconds, int *crystals);
+/** Reads the same from the game's tables, which stay loaded in the process once a client has loaded them, with no
+ * client: for a program that prices between logins. HSLABS_OK, or HSLABS_NOT_FOUND before any client has loaded
+ * them. */
+hslabs_result hslabs_crystals_for_seconds_in_tables(int seconds, int *crystals);
 hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
                                     int *count);
 /** Reads the sector at a point as the star's hex grid places it. HSLABS_OK; HSLABS_REFUSED outside the grid;

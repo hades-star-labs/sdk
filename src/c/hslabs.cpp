@@ -332,6 +332,14 @@ hslabs_result hslabs_read_tables_checksum(hslabs_client *handle, char checksum[3
     }
 }
 
+hslabs_result hslabs_crystals_for_seconds_in_tables(int seconds, int *crystals) {
+    if (crystals) *crystals = 0;
+    std::optional<int> read = hslabs::CrystalsForSeconds(seconds);
+    if (!read) return HSLABS_NOT_FOUND;
+    if (crystals) *crystals = *read;
+    return HSLABS_OK;
+}
+
 hslabs_result hslabs_crystals_for_seconds(hslabs_client *handle, int seconds, int *crystals) {
     if (crystals) *crystals = 0;
     if (!handle) return HSLABS_NO_STAR;

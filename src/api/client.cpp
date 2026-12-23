@@ -1061,6 +1061,15 @@ std::string Client::TablesChecksum() const {
     return text;
 }
 
+std::optional<int> CrystalsForSeconds(int seconds) {
+    try {
+        if (!objects::Tables() || !objects::Globals()) return std::nullopt;
+        return game::Run<int>(CrystalsForTime, objects::Globals(), seconds);
+    } catch (const std::exception &) {
+        return std::nullopt;
+    }
+}
+
 int Client::CrystalsForSeconds(int seconds) const {
     int crystals = 0;
     Outcome outcome = Act(*impl_, [&](const Here &) {

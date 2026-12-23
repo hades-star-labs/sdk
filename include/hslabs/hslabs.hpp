@@ -171,6 +171,11 @@ struct ConnectionMessage {
 /// (hslabs::unstable::taps::OnMessage): setting either replaces the other.
 void SetMessageListener(std::function<void(const ConnectionMessage &)> listener);
 
+/// What speeding up that many seconds costs in crystals, as the speed-up buttons price it
+/// (LogicGlobals.GetNumPremiumCurrencyForTime), read from the game's tables, which stay loaded in the process once a
+/// client has loaded them: for a program that prices between logins. None before any client has loaded them.
+std::optional<int> CrystalsForSeconds(int seconds);
+
 /// The game's client: a connection and its login. One at a time, made by Open and left when destroyed.
 class Client {
 public:
