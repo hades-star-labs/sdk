@@ -707,6 +707,99 @@ int hslabs_tables_planet_upgrade(const hslabs_tables_view *tables, int level, hs
  * such type. */
 hslabs_result hslabs_quote_building(hslabs_client *client, const char *type, hslabs_building_quote *quote);
 
+/* ---- Rebuilt stars ---- */
+
+/** What a message is, as far as a rebuild needs it (hslabs_recorded_message's kind). */
+typedef enum hslabs_recorded_kind {
+    HSLABS_RECORDED_UNREADABLE = 0,       /**< too short, or cut short */
+    HSLABS_RECORDED_UNKNOWN = 1,          /**< of a type the game does not make */
+    HSLABS_RECORDED_OTHER = 2,            /**< a message a rebuild does not use */
+    HSLABS_RECORDED_STAR_DATA = 3,        /**< a star's snapshot, as the client gets it on arriving */
+    HSLABS_RECORDED_PLAYER_UPDATE = 4,    /**< the player's whole record */
+    HSLABS_RECORDED_SCHEDULED_ORDERS = 5, /**< orders the server confirmed for a star's ticks */
+    HSLABS_RECORDED_HELD_ORDERS = 6,      /**< the orders a corporation holds for a White Star's later ticks */
+    HSLABS_RECORDED_CLIENT_TURN = 7,      /**< the client's checksum of a star at a tick, which the client sends */
+    HSLABS_RECORDED_CHECKPOINT = 8        /**< the server's checkpoint of a star at a tick */
+} hslabs_recorded_kind;
+
+/** What a message says, as far as a rebuild needs it. */
+typedef struct hslabs_recorded_message {
+    int kind;                 /**< an hslabs_recorded_kind */
+    int type;                 /**< its type, the bytes' first two; -1 for fewer than two bytes */
+    char name[96];            /**< its class; "unknown" for a type the game does not make */
+    int64_t star;             /**< star data, scheduled orders, a client turn, a checkpoint: the star */
+    int64_t player;           /**< a player update: the player */
+    int subtick;              /**< star data: the tick it starts at; a client turn, a checkpoint: the tick */
+    int checksum;             /**< a client turn: the client's checksum */
+    int orders;               /**< star data, scheduled orders, held orders: how many orders it carries */
+    int fast_forward_seconds; /**< star data: the seconds the client fast-forwards the star on arriving */
+} hslabs_recorded_message;
+
+/** Reads what a message's bytes (its type then its body, as the message listener gives them) say. Needs the runtime
+ * started. HSLABS_OK, or HSLABS_FAILED on an error inside the library. */
+hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_message *out);
+
+/** A star rebuilt from its snapshot and played on in the process, never reaching a server. */
+typedef struct hslabs_rebuilt_star hslabs_rebuilt_star;
+
+/** An order the star was to run at its next tick (hslabs_rebuilt_star_due). */
+typedef struct hslabs_rebuilt_order {
+    int subtick;     /**< the tick it is for */
+    char class_name[96]; /**< its class, such as "LogicCommandActivateModule" */
+    int64_t player;  /**< whose it is */
+    int ship;        /**< the ship it names, or -1 */
+    char module[64]; /**< the type of the ship's module it names, or "" */
+    int runs;        /**< 1 when the star takes it, checked now */
+} hslabs_rebuilt_order;
+
+/** A ship as the rebuilt star has it now (hslabs_rebuilt_star_ship). */
+typedef struct hslabs_rebuilt_ship {
+    int id;                       /**< its object id */
+    int64_t owner;                /**< the player it belongs to; 0 for Cerberus */
+    char type[64];                /**< its data name, such as "Battleship" */
+    int level;                    /**< ShipUpgradeLevel, from 0 */
+    int hp;                       /**< its hull now */
+    int max_hp;                   /**< its hull when whole */
+    int64_t last_damaged_by;      /**< the player who damaged it last; 0 for none */
+    int jumping;                  /**< 1 for a jump under way */
+    int destroyed_pending_jump;   /**< 1 when destroyed and jumping home */
+    int drone;                    /**< 1 for a drone */
+    int drone_lifetime_ticks;     /**< for a drone: the ticks it has left */
+} hslabs_rebuilt_ship;
+
+/** Sets up the star a star data message's bytes give, as the client sets it up on arriving, fast-forward included.
+ * HSLABS_REFUSED for bytes that are not a readable star data message, HSLABS_FAILED on an error inside the library;
+ * *star is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star);
+void hslabs_free_rebuilt_star(hslabs_rebuilt_star *star);
+int64_t hslabs_rebuilt_star_id(const hslabs_rebuilt_star *star);
+/** The tick the star is at. */
+int hslabs_rebuilt_star_subtick(const hslabs_rebuilt_star *star);
+/** The client's checksum of the star now. */
+int hslabs_rebuilt_star_checksum(const hslabs_rebuilt_star *star);
+/** The game's ticks a second. Needs the runtime started. */
+int hslabs_ticks_per_second(void);
+/** Schedules the orders a scheduled orders message for the star holds, those for ticks it has passed left out; gives
+ * how many and sets *last_subtick to the last tick one is for, or gives -1 for bytes that are not a readable scheduled
+ * orders message. */
+int hslabs_rebuilt_star_schedule(hslabs_rebuilt_star *star, const uint8_t *bytes, int size, int *last_subtick);
+/** Schedules a held orders message's orders for the star's later ticks; gives how many and sets *last_subtick to the
+ * last tick one is for, or gives -1 for bytes that are not a readable held orders message. */
+int hslabs_rebuilt_star_schedule_held(hslabs_rebuilt_star *star, const uint8_t *bytes, int size, int *last_subtick);
+/** Reads the orders scheduled for the next tick into the star's due list, checked as the star checks them, and gives
+ * how many; hslabs_rebuilt_star_due_order reads each. */
+int hslabs_rebuilt_star_due(hslabs_rebuilt_star *star);
+int hslabs_rebuilt_star_due_order(const hslabs_rebuilt_star *star, int index, hslabs_rebuilt_order *out);
+/** Plays the star on one tick. HSLABS_OK, or HSLABS_FAILED on an error inside the library. */
+hslabs_result hslabs_rebuilt_star_tick(hslabs_rebuilt_star *star);
+/** Reads the star's ships into its ship list, by id, and gives how many; hslabs_rebuilt_star_ship reads each. */
+int hslabs_rebuilt_star_ships(hslabs_rebuilt_star *star);
+int hslabs_rebuilt_star_ship(const hslabs_rebuilt_star *star, int index, hslabs_rebuilt_ship *out);
+/** The name a player goes by in the star: "Cerberus" for 0, "player <id>" for one it does not name. */
+void hslabs_rebuilt_star_player_name(const hslabs_rebuilt_star *star, int64_t player, char *name, int capacity);
+/** Reads the star in full, for no player, as hslabs_read_star reads a client's. */
+hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_star_view **view);
+
 #ifdef __cplusplus
 }
 #endif

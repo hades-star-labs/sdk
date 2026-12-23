@@ -95,6 +95,12 @@ The actions plan on a copy as on the star. A copy holds the star, not the player
 crystals stay as they are now, since on the client only the server spends them, and the orders sent and not yet run
 by the server are not in the copy.
 
+## Rebuilt stars' objects
+
+`<hslabs/unstable/rebuilt_star.hpp>` gives a rebuilt star's `LogicSolarSystem` (`rebuilt::System`, for the C++
+`RebuiltStar` or the C API's handle) for a program that reads more of it than the views give, and `rebuilt::Unpack`,
+a message's bytes read into the game's message.
+
 ## The runtime
 
 `<hslabs/unstable/game.hpp>` is the SDK's access to the game's runtime: classes, methods and fields by name (through

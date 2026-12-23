@@ -70,6 +70,31 @@ TEST_CASE("The C API's designs and view getters answer without a client or a vie
     CHECK(id == 7);
 }
 
+TEST_CASE("The C API's rebuilt star answers a null star without touching it") {
+    CHECK(hslabs_rebuilt_star_id(nullptr) == 0);
+    CHECK(hslabs_rebuilt_star_subtick(nullptr) == 0);
+    CHECK(hslabs_rebuilt_star_checksum(nullptr) == 0);
+    int last = 7;
+    CHECK(hslabs_rebuilt_star_schedule(nullptr, nullptr, 0, &last) == -1);
+    CHECK(hslabs_rebuilt_star_schedule_held(nullptr, nullptr, 0, &last) == -1);
+    CHECK(last == 7);
+    CHECK(hslabs_rebuilt_star_due(nullptr) == 0);
+    hslabs_rebuilt_order order;
+    CHECK(hslabs_rebuilt_star_due_order(nullptr, 0, &order) == -1);
+    CHECK(hslabs_rebuilt_star_tick(nullptr) == HSLABS_FAILED);
+    CHECK(hslabs_rebuilt_star_ships(nullptr) == 0);
+    hslabs_rebuilt_ship ship;
+    CHECK(hslabs_rebuilt_star_ship(nullptr, 0, &ship) == -1);
+    char name[16] = "x";
+    hslabs_rebuilt_star_player_name(nullptr, 1, name, sizeof name);
+    CHECK(std::string(name).empty());
+    hslabs_star_view *view = reinterpret_cast<hslabs_star_view *>(1);
+    CHECK(hslabs_rebuilt_star_read(nullptr, &view) == HSLABS_FAILED);
+    CHECK(view == nullptr);
+    CHECK(hslabs_read_recorded_message(nullptr, 0, nullptr) == HSLABS_FAILED);
+    hslabs_free_rebuilt_star(nullptr);
+}
+
 TEST_CASE("The C API refuses to open a client without a state folder") {
     hslabs_client *client = reinterpret_cast<hslabs_client *>(1);
     hslabs_outcome outcome;

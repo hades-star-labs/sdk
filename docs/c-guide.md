@@ -148,6 +148,13 @@ The listener is called with every message the client sends and receives, a sent 
 through. Its bytes and name last only for the call. A message that carries a login has `withheld` set and no bytes. It runs on the
 connection's threads and must not block.
 
+## Rebuilt stars
+
+`hslabs_read_recorded_message` says what a kept message is; `hslabs_load_rebuilt_star` sets up the star a snapshot
+message gives, and `hslabs_rebuilt_star_schedule`, `_due`, `_tick` and `_checksum` play it on as the C++ guide's
+`RebuiltStar` does. Lists are read into the handle (`_due`, `_ships`) and then item by item. Free the star with
+`hslabs_free_rebuilt_star`.
+
 ## Writing bindings
 
 - Every structure is plain data with fixed-size text buffers, safe to mirror in another language's FFI.

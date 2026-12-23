@@ -3,9 +3,12 @@
 #include "capi_client.hpp"
 #include "capi_outcome.hpp"
 
+#include <hslabs/unstable/rebuilt_star.hpp>
+
 #include <algorithm>
 #include <cstring>
 #include <exception>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -20,6 +23,12 @@ struct hslabs_tables_view {
 
 struct hslabs_star_view {
     hslabs::views::StarView Star;
+};
+
+struct hslabs_rebuilt_star {
+    std::unique_ptr<hslabs::RebuiltStar> Self;
+    std::vector<hslabs::RebuiltStar::Order> Due;
+    std::vector<hslabs::RebuiltStar::Ship> Ships;
 };
 
 namespace {
@@ -853,3 +862,147 @@ hslabs_result hslabs_quote_building(hslabs_client *handle, const char *type, hsl
         return HSLABS_FAILED;
     }
 }
+
+// ---- Rebuilt stars ----
+
+hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_message *out) {
+    if (!out) return HSLABS_FAILED;
+    *out = hslabs_recorded_message{};
+    try {
+        hslabs::RecordedMessage read =
+            hslabs::ReadRecordedMessage(std::vector<uint8_t>(bytes, bytes + (bytes && size > 0 ? size : 0)));
+        out->kind = static_cast<int>(read.Kind);
+        out->type = read.Type;
+        Copy(out->name, read.Name);
+        out->star = read.Star;
+        out->player = read.Player;
+        out->subtick = read.Subtick;
+        out->checksum = read.Checksum;
+        out->orders = read.Orders;
+        out->fast_forward_seconds = read.FastForwardSeconds;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star) {
+    if (star) *star = nullptr;
+    try {
+        auto loaded = hslabs::RebuiltStar::Load(std::vector<uint8_t>(bytes, bytes + (bytes && size > 0 ? size : 0)));
+        if (star) *star = new hslabs_rebuilt_star{std::move(loaded), {}, {}};
+        return HSLABS_OK;
+    } catch (const std::invalid_argument &) {
+        return HSLABS_REFUSED;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_rebuilt_star(hslabs_rebuilt_star *star) { delete star; }
+
+int64_t hslabs_rebuilt_star_id(const hslabs_rebuilt_star *star) { return star ? star->Self->Id() : 0; }
+
+int hslabs_rebuilt_star_subtick(const hslabs_rebuilt_star *star) { return star ? star->Self->Subtick() : 0; }
+
+int hslabs_rebuilt_star_checksum(const hslabs_rebuilt_star *star) { return star ? star->Self->Checksum() : 0; }
+
+int hslabs_ticks_per_second(void) { return hslabs::RebuiltStar::TicksPerSecond(); }
+
+int hslabs_rebuilt_star_schedule(hslabs_rebuilt_star *star, const uint8_t *bytes, int size, int *last_subtick) {
+    if (!star) return -1;
+    try {
+        auto [orders, last] = star->Self->Schedule(std::vector<uint8_t>(bytes, bytes + (bytes && size > 0 ? size : 0)));
+        if (last_subtick) *last_subtick = last;
+        return orders;
+    } catch (const std::exception &) {
+        return -1;
+    }
+}
+
+int hslabs_rebuilt_star_schedule_held(hslabs_rebuilt_star *star, const uint8_t *bytes, int size, int *last_subtick) {
+    if (!star) return -1;
+    try {
+        auto [orders, last] =
+            star->Self->ScheduleHeld(std::vector<uint8_t>(bytes, bytes + (bytes && size > 0 ? size : 0)));
+        if (last_subtick) *last_subtick = last;
+        return orders;
+    } catch (const std::exception &) {
+        return -1;
+    }
+}
+
+int hslabs_rebuilt_star_due(hslabs_rebuilt_star *star) {
+    if (!star) return 0;
+    star->Due = star->Self->Due();
+    return int(star->Due.size());
+}
+
+int hslabs_rebuilt_star_due_order(const hslabs_rebuilt_star *star, int index, hslabs_rebuilt_order *out) {
+    if (!star || !out || index < 0 || index >= int(star->Due.size())) return -1;
+    const hslabs::RebuiltStar::Order &order = star->Due[index];
+    *out = hslabs_rebuilt_order{};
+    out->subtick = order.Subtick;
+    Copy(out->class_name, order.Class);
+    out->player = order.Player;
+    out->ship = order.Ship.value_or(-1);
+    Copy(out->module, order.Module.value_or(""));
+    out->runs = order.Runs ? 1 : 0;
+    return 0;
+}
+
+hslabs_result hslabs_rebuilt_star_tick(hslabs_rebuilt_star *star) {
+    if (!star) return HSLABS_FAILED;
+    try {
+        star->Self->Tick();
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+int hslabs_rebuilt_star_ships(hslabs_rebuilt_star *star) {
+    if (!star) return 0;
+    star->Ships = star->Self->Ships();
+    return int(star->Ships.size());
+}
+
+int hslabs_rebuilt_star_ship(const hslabs_rebuilt_star *star, int index, hslabs_rebuilt_ship *out) {
+    if (!star || !out || index < 0 || index >= int(star->Ships.size())) return -1;
+    const hslabs::RebuiltStar::Ship &ship = star->Ships[index];
+    *out = hslabs_rebuilt_ship{};
+    out->id = ship.Id;
+    out->owner = ship.Owner;
+    Copy(out->type, ship.Type);
+    out->level = ship.Level;
+    out->hp = ship.HP;
+    out->max_hp = ship.MaxHP;
+    out->last_damaged_by = ship.LastDamagedBy;
+    out->jumping = ship.Jumping ? 1 : 0;
+    out->destroyed_pending_jump = ship.DestroyedPendingJump ? 1 : 0;
+    out->drone = ship.Drone ? 1 : 0;
+    out->drone_lifetime_ticks = ship.DroneLifetimeTicks;
+    return 0;
+}
+
+void hslabs_rebuilt_star_player_name(const hslabs_rebuilt_star *star, int64_t player, char *name, int capacity) {
+    if (!name || capacity <= 0) return;
+    hslabs::capi::CopyText(name, capacity, star ? star->Self->PlayerName(player) : "");
+}
+
+hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_star_view **view) {
+    if (view) *view = nullptr;
+    if (!star) return HSLABS_FAILED;
+    try {
+        if (view) *view = new hslabs_star_view{star->Self->Read()};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+namespace hslabs::unstable::rebuilt {
+
+game::Object *System(const hslabs_rebuilt_star *star) { return star ? System(*star->Self) : nullptr; }
+
+}  // namespace hslabs::unstable::rebuilt

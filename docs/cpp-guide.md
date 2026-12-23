@@ -171,6 +171,25 @@ the send gate let it through. Messages that carry a login (the login, the handsh
 type and size and no bytes. The bytes are in the game build's own format, which this API does not keep stable: a
 program stores them as they are. The listener runs on the connection's threads, so keep it quick.
 
+## Rebuild a star from its messages
+
+A program that keeps what the message listener gives can play a star again from it, offline: `hslabs::RebuiltStar`
+sets up a star from its snapshot message as the client does on arriving, schedules the orders the server confirmed,
+and ticks it on the game's own logic. Nothing reaches a server, and no client need be open.
+
+```cpp
+hslabs::RecordedMessage read = hslabs::ReadRecordedMessage(bytes);  // what a kept message is
+if (read.Kind == hslabs::RecordedMessage::Kinds::StarData) {
+    auto star = hslabs::RebuiltStar::Load(bytes);
+    star->Schedule(ordersMessage);              // a ScheduledOrders message for the star
+    for (const auto &order : star->Due()) { /* the orders the next tick runs, and whether the star takes them */ }
+    star->Tick();
+    int sum = star->Checksum();                 // compare with a ClientTurn message's
+}
+```
+
+`Ships()` gives what a rebuild follows each tick, cheaply; `Read()` the star in full.
+
 ## The log
 
 The SDK and the game's client write log lines to standard output. To take them yourself, use the C API's

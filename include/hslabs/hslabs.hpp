@@ -10,6 +10,7 @@
 // game's UI would not send.
 #pragma once
 
+#include <hslabs/rebuilt_star.hpp>
 #include <hslabs/views.hpp>
 
 #include <cstdint>
