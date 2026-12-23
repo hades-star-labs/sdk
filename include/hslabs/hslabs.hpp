@@ -86,6 +86,26 @@ struct OutgoingMessage {
 /// when it throws. An empty gate lets everything through again.
 void SetSendGate(std::function<bool(const OutgoingMessage &)> gate);
 
+/// A message the client sent or received, as the message listener gives it.
+struct ConnectionMessage {
+    bool FromServer = false;  ///< received; false for sent
+    int Type = 0;             ///< its type (LogicMessage's ushort)
+    std::string Name;         ///< its class, such as "LogicMessageSolarSystemData"; "unknown" for a type the game
+                              ///< does not make
+    /// Its type then its body, as the client encrypts or decrypts it; empty when withheld. The body is in the game
+    /// build's own format, which this API does not keep stable.
+    std::vector<uint8_t> Bytes;
+    int WireBytes = 0;      ///< its size encrypted
+    bool Withheld = false;  ///< a message that carries a login (the login, the handshake, a new account, a device
+                            ///< link), whose bytes are not given
+};
+
+/// Sets the message listener, for every client in the process, called on the connection's threads with each message
+/// sent and received, a sent one only once the send gate let it through: for a program that records its sessions. The
+/// listener must not block for long; an empty one stops the calls. It is the unstable tier's message listener
+/// (hslabs::unstable::taps::OnMessage): setting either replaces the other.
+void SetMessageListener(std::function<void(const ConnectionMessage &)> listener);
+
 /// The game's client: a connection and its login. One at a time, made by Open and left when destroyed.
 class Client {
 public:

@@ -285,8 +285,8 @@ std::vector<int64_t> PlayersWithAccess(Object *system) {
 }
 
 int RedStarScannerLevel(Object *system) {
-    Object *scanner = game::Run<Object *>(GetOwnerPlayerBuilding, system,
-                                          game::Run<Object *>(GetRedStarScanner, Tables()), false);
+    Object *scanner =
+        game::Run<Object *>(GetOwnerPlayerBuilding, system, game::Run<Object *>(GetRedStarScanner, Tables()), false);
     return scanner ? game::Run<int>(BuildingUpgradeLevel, scanner) + 1 : 0;
 }
 

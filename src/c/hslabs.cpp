@@ -785,8 +785,7 @@ int hslabs_tables_planet_type(const hslabs_tables_view *tables, int type, hslabs
     return 0;
 }
 
-int hslabs_tables_planet_type_model(const hslabs_tables_view *tables, int type, int index, char *model,
-                                    int capacity) {
+int hslabs_tables_planet_type_model(const hslabs_tables_view *tables, int type, int index, char *model, int capacity) {
     if (!tables || !model || capacity <= 0 || !InRange(tables->Tables.PlanetTypes, type)) return -1;
     const auto &models = tables->Tables.PlanetTypes[type].Models;
     if (!InRange(models, index)) return -1;

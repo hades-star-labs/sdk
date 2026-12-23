@@ -163,6 +163,14 @@ hslabs::SetSendGate([](const hslabs::OutgoingMessage &message) {
 The gate can only refuse, never add. It runs on the connection's thread, so keep it quick and do not call the client
 from it. A refused order is logged.
 
+## Record a session
+
+`hslabs::SetMessageListener` is called with every message the client sends and receives: its type, its class, its
+bytes as the client encrypts or decrypts them, and its size on the wire. A sent message reaches the listener only once
+the send gate let it through. Messages that carry a login (the login, the handshake, a new account, a device link) come with their
+type and size and no bytes. The bytes are in the game build's own format, which this API does not keep stable: a
+program stores them as they are. The listener runs on the connection's threads, so keep it quick.
+
 ## The log
 
 The SDK and the game's client write log lines to standard output. To take them yourself, use the C API's

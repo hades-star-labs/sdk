@@ -334,9 +334,9 @@ struct PlayerView {
     int ShipSlots = 0;          ///< the fleet slots the player has
 };
 
-/// A row of the Yellow Star sector table (LogicYellowStarSectorData): what a scan can reveal. A scan reveals a fixed row
-/// (Weight of 100 or more) first, in table order, else one of the unused rows at the lowest MinScannerLevel with any
-/// unused, the star's random counter choosing.
+/// A row of the Yellow Star sector table (LogicYellowStarSectorData): what a scan can reveal. A scan reveals a fixed
+/// row (Weight of 100 or more) first, in table order, else one of the unused rows at the lowest MinScannerLevel with
+/// any unused, the star's random counter choosing.
 struct YellowStarSectorRowView {
     int Index = 0;                         ///< its row of the table
     std::string Name;                      ///< such as "SL4_1"
@@ -362,14 +362,14 @@ struct PlanetTypeView {
 
 /// A building type (LogicSpaceBuildingData), by level from 0.
 struct BuildingTypeView {
-    std::string Name;               ///< such as "Scanner"
-    int Levels = 0;                 ///< NumLevels
-    bool SeparatePerLevel = false;  ///< each one built is a level higher (SeparateBuildingPerLevel)
-    std::vector<int> Costs;         ///< m_costs
-    std::vector<int> BuildSeconds;  ///< m_ConstructionTimeSeconds
-    std::vector<int> RedStarLevels; ///< the Red Star level each needs (RSLevelReq)
-    std::vector<int> ScanCosts;     ///< for a scanner: what a scan costs (SectorUnlockCost)
-    std::vector<int> ScanSeconds;   ///< for a scanner: the time a scan takes (SectorUnlockTime)
+    std::string Name;                ///< such as "Scanner"
+    int Levels = 0;                  ///< NumLevels
+    bool SeparatePerLevel = false;   ///< each one built is a level higher (SeparateBuildingPerLevel)
+    std::vector<int> Costs;          ///< m_costs
+    std::vector<int> BuildSeconds;   ///< m_ConstructionTimeSeconds
+    std::vector<int> RedStarLevels;  ///< the Red Star level each needs (RSLevelReq)
+    std::vector<int> ScanCosts;      ///< for a scanner: what a scan costs (SectorUnlockCost)
+    std::vector<int> ScanSeconds;    ///< for a scanner: the time a scan takes (SectorUnlockTime)
 };
 
 /// A level of planet upgrade, as LogicGlobals gives it.

@@ -57,6 +57,20 @@ void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *conte
     });
 }
 
+void hslabs_set_message_listener(void (*listener)(const hslabs_connection_message *message, void *context),
+                                 void *context) {
+    if (!listener) {
+        hslabs::SetMessageListener(nullptr);
+        return;
+    }
+    hslabs::SetMessageListener([listener, context](const hslabs::ConnectionMessage &message) {
+        hslabs_connection_message plain{
+            message.FromServer ? 1 : 0, message.Type,      message.Name.c_str(),    message.Bytes.data(),
+            int(message.Bytes.size()),  message.WireBytes, message.Withheld ? 1 : 0};
+        listener(&plain, context);
+    });
+}
+
 int hslabs_start(const char *library, char *error, int error_size) {
     try {
         if (!library) throw std::runtime_error("no library");

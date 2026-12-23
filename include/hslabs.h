@@ -144,6 +144,25 @@ typedef struct hslabs_message {
  * must not block. A null `gate` lets everything through again. */
 void hslabs_set_send_gate(int (*gate)(const hslabs_message *message, void *context), void *context);
 
+/** A message the client sent or received, as the message listener gives it. Its bytes and name last only for the call. */
+typedef struct hslabs_connection_message {
+    int from_server;      /**< received; 0 for sent */
+    int type;             /**< its type (LogicMessage's ushort) */
+    const char *name;     /**< its class, such as "LogicMessageSolarSystemData"; "unknown" for a type the game does not
+                             make */
+    const uint8_t *bytes; /**< its type then its body, as the client encrypts or decrypts it; the body is in the game
+                             build's own format, which this API does not keep stable */
+    int size;             /**< the bytes' length; 0 when withheld */
+    int wire_bytes;       /**< its size encrypted */
+    int withheld;         /**< a message that carries a login, whose bytes are not given */
+} hslabs_connection_message;
+
+/** Sets the message listener, for every client in the process, called on the connection's threads with each message
+ * sent and received, a sent one only once the send gate let it through: for a program that records its sessions.
+ * `listener` must not block for long. A null `listener` stops the calls. */
+void hslabs_set_message_listener(void (*listener)(const hslabs_connection_message *message, void *context),
+                                 void *context);
+
 /* ---- Actions ---- */
 
 /** Moves a ship to an object of the star; depart_later: in a Red Star, the "depart later" answer. */

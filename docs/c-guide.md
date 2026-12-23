@@ -134,6 +134,20 @@ hslabs_set_send_gate(only_moves, NULL);
 The gate sees each message before it is sent and refuses it by returning 0. Its strings last only for the call. It
 runs on the connection's thread and must not block or call the client.
 
+## The message listener
+
+```c
+static void record(const hslabs_connection_message *message, void *context) {
+    fprintf(context, "%d %s %d\n", message->from_server, message->name, message->size);
+}
+
+hslabs_set_message_listener(record, stdout);
+```
+
+The listener is called with every message the client sends and receives, a sent one once the send gate let it
+through. Its bytes and name last only for the call. A message that carries a login has `withheld` set and no bytes. It runs on the
+connection's threads and must not block.
+
 ## Writing bindings
 
 - Every structure is plain data with fixed-size text buffers, safe to mirror in another language's FFI.

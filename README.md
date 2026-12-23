@@ -18,7 +18,8 @@ game build 66253 (`COMPATIBILITY.md`).
   Each is checked against the game's own UI code, which sends the same order (`docs/actions.md`).
 - **Views**: plain snapshots of the star, its ships, their modules, cargo and Miner programs, its sectors, and the
   player, with whether each module's button can be pressed now.
-- **A send gate** to narrow what a program may send, and a log you can take over.
+- **A send gate** to narrow what a program may send, a message listener to record what it sends and receives, and a
+  log you can take over.
 - **An unstable tier**, opt-in, for programs that record, replay or predict: events raised from inside the game's
   logic (ships arriving and leaving, orders run or skipped), every message's bytes, a forecast (a copy of a star given
   orders and played on, never reaching the server), and the game's runtime itself.
