@@ -50,6 +50,7 @@ const game::FieldName ModeManagerField{names::ClientApplication, "m_modeManager"
 const game::FieldName InTransition{names::ClientApplication, "m_inTransition"};
 const game::ClassName ModeManager{"client_lib", "client_lib", "ModeManager"};
 const game::MethodName ReceiveMessage{names::ClientApplication, "ReceiveMessage", 1};
+const game::FieldName GenerationCounter{names::LogicSolarSystem, "m_planetGenerationSeed"};
 const game::MethodName VisitSystem{ModeManager, "visitSystem", 1};
 
 // The one client Open has open, and whether the runtime has started.
@@ -788,6 +789,16 @@ std::optional<views::StarView> Client::ReadStar() const {
     std::optional<views::StarView> read;
     Outcome outcome = Act(*impl_, [&](const Here &here) {
         read = views::ReadStar(here.System, here.Player);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+std::optional<int> Client::Counter() const {
+    std::optional<int> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = GenerationCounter.Read<int>(here.System);
         return Finish(Result::Ok);
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);

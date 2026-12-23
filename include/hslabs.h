@@ -563,6 +563,9 @@ typedef struct hslabs_player {
 
 /** Reads the star the client is in. *view is null unless the result is HSLABS_OK. */
 hslabs_result hslabs_read_star(hslabs_client *client, hslabs_star_view **view);
+/** Reads the star's generation counter now, alone: what a scan reveals its sector from. Cheaper than
+ * hslabs_read_star for a loop that follows each roll. HSLABS_OK, or HSLABS_NO_STAR. */
+hslabs_result hslabs_read_counter(hslabs_client *client, int *counter);
 void hslabs_free_star(hslabs_star_view *view);
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star);
 /** Each getter returns 0, or -1 for an index out of range. */

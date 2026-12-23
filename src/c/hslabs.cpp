@@ -290,6 +290,18 @@ hslabs_result hslabs_read_star(hslabs_client *handle, hslabs_star_view **view) {
     }
 }
 
+hslabs_result hslabs_read_counter(hslabs_client *handle, int *counter) {
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        std::optional<int> read = handle->Self->Counter();
+        if (!read) return HSLABS_NO_STAR;
+        if (counter) *counter = *read;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
 void hslabs_free_star(hslabs_star_view *view) { delete view; }
 
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {

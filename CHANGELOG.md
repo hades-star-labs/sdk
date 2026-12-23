@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- The star's generation counter read alone (`Client::Counter`, `hslabs_read_counter`), for a loop that follows each
+  roll.
 - A ship's view says whether a saved design can be put on it now, as the ship screen offers its refit
   (`Refittable`, `hslabs_ship.refittable`).
 - Replaying a recording (`Client::Replay`, `hslabs_replay_message`): a recorded login and star data put a client
