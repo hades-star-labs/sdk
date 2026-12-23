@@ -170,6 +170,28 @@ std::vector<Event> Tracker::Step(Object *system) {
     return found;
 }
 
+Departures::Departures() {
+    listening_ = events::ListenShipLeft([this](const events::ShipLeft &ship) {
+        Departure left{ship.Ship, ship.Owner, ship.Type, 0, ship.Drone, ship.LastDamager, ship.How};
+        // The star still holds the ship as the game removes it: its level is read here.
+        for (Object *each : SortedValues(SortedShips.Read<Object *>(ship.System))) {
+            if (ObjectId(each) == ship.Ship) left.Level = ShipUpgradeLevel.Read<int>(each);
+        }
+        left_.emplace_back(ship.Star, std::move(left));
+    });
+}
+
+Departures::~Departures() { events::StopListening(listening_); }
+
+std::vector<Departure> Departures::Take(int64_t star) {
+    std::vector<Departure> taken;
+    for (auto &[from, left] : left_) {
+        if (from == star) taken.push_back(std::move(left));
+    }
+    left_.clear();
+    return taken;
+}
+
 namespace {
 
 struct Counted {

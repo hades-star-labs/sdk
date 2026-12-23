@@ -166,6 +166,9 @@ The game's screens ask the server for some things the client does not keep up to
 second, gives the Cerberus ships destroyed with the player credited, players' ships lost, jumped in and refreshed with
 the hydrogen it cost; `TakeFightTallies()` gives the hit points each player dealt to Cerberus ships and bases and took
 from them, and the hydrogen they mined, uploaded and delivered. Ships in the star at the first step are taken as present.
+`TakeDepartures()` gives each ship that left the star with how the game says it left (destroyed, expired, jumped away,
+disbanded or removed) and the player it credits. `ReadShipStates()` reads each ship as a rebuild follows it, and
+`PlayerCorporation(player)` the corporation the star lists a player in; `ReadPlayer().Corporation` is the account's own.
 
 ## Look ahead with a forecast
 

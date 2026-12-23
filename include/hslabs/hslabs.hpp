@@ -107,6 +107,26 @@ struct FightTally {
     int64_t HydrogenDelivered = 0;  ///< hydrogen a Miner delivered at the player's planet
 };
 
+/// How a ship left a star.
+enum class DepartureKind {
+    Destroyed,   ///< destroyed in combat
+    Expired,     ///< destroyed otherwise: a drone at the end of its lifetime
+    JumpedAway,  ///< jumped to another star
+    Disbanded,   ///< disbanded by its player
+    Removed      ///< taken away by the star itself
+};
+
+/// A ship that left the client's star, as the game told it while it left.
+struct ShipDeparture {
+    int Ship = 0;             ///< its object id
+    int64_t Owner = 0;        ///< its player; 0 for Cerberus
+    std::string Type;         ///< its data name, such as "Battleship"
+    int Level = 0;            ///< ShipUpgradeLevel, from 0
+    bool Drone = false;       ///< a drone
+    int64_t LastDamager = 0;  ///< the player the game credits; 0 for none
+    DepartureKind How = DepartureKind::Removed;
+};
+
 /// An order a corporation holds for a later tick of its White Star, as the server's answer to AskForHeldOrders gives
 /// it: a move, jump or module use its players set ahead in the time machine.
 struct HeldOrder {
@@ -223,6 +243,14 @@ public:
     std::vector<FightEvent> TakeFightEvents();
     /// Each player's tally since the last call, then zeroed (but for a part of a unit of hydrogen mined).
     std::vector<FightTally> TakeFightTallies();
+    /// The ships that left the client's star since the last call while RecordFights was on, in the order they left.
+    std::vector<ShipDeparture> TakeDepartures();
+    /// Each ship of the client's star as a rebuild follows it (RebuiltStar::Ships): its hull, last damager, a jump
+    /// under way, destroyed, a drone's lifetime; by object id. Empty in no star.
+    std::vector<RebuiltStar::Ship> ReadShipStates() const;
+    /// A player's corporation as the client's star knows it (LogicPlayerInfo.AllianceID), 0 for none; nothing for a
+    /// player the star does not list, or no star.
+    std::optional<int64_t> PlayerCorporation(int64_t player) const;
     /// The held orders the last answer gave, by tick then in the answer's order, and how many answers have come.
     std::vector<HeldOrder> HeldOrders(int *answers = nullptr) const;
     /// Each corporation member's Red Star level (1 plus their highest Red Star) the answers to AskForMembers have

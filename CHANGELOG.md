@@ -11,6 +11,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   Stars and a refused visit.
 - Recording a fight: Cerberus ships destroyed with the player credited, players' ships lost, jumped in and refreshed,
   and each player's damage dealt and taken and hydrogen gathered (`RecordFights`, `hslabs_record_fights`).
+- The ships that left the star and how (`TakeDepartures`), each ship's state as a rebuild follows it
+  (`ReadShipStates`), a player's corporation as the star lists it (`PlayerCorporation`) and the player's own
+  (`PlayerView::Corporation`).
 - The data tables' checksum the client sends the server when it connects (`Client::TablesChecksum`, `hslabs_read_tables_checksum`).
 - A ship's Shipment Drone bay (its module, the drone's hold, a launch's hydrogen and the drone's payout bonus) and a launched drone's root, the sector at a point, the sectors a drone reaches, a ship's hold in a saved design, and the shipments a trade dialog order takes.
 - An object's shipment timer: the ticks to its next firing, its period and whether it makes shipments now.

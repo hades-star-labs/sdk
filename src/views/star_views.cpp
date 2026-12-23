@@ -400,6 +400,8 @@ PlayerView ReadPlayer(Object *player) {
     view.HomeStar = names::HomeSolarSystemId(player);
     view.Credits = StoredCredits(player);
     view.HydrogenFP3 = StoredHydrogenFP3(player);
+    static const game::FieldName PlayerAllianceId{names::LogicHumanPlayer, "AllianceId"};
+    view.Corporation = PlayerAllianceId.Read<int64_t>(player);
     details::AddPlayer(player, view);
     return view;
 }

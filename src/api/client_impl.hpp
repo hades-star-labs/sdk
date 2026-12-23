@@ -6,6 +6,7 @@
 #include <hslabs/hslabs.hpp>
 #include <hslabs/unstable/client/callbacks.hpp>
 #include <hslabs/unstable/client/client.hpp>
+#include <hslabs/rebuilt_star.hpp>
 #include <hslabs/unstable/fights.hpp>
 #include <hslabs/unstable/game.hpp>
 
@@ -31,6 +32,7 @@ struct Client::Impl {
     unstable::game::Handle Copy;
     // The fights followed (RecordFights): the tracker of the star's ships while on.
     std::unique_ptr<unstable::fights::Tracker> Fights;
+    std::unique_ptr<unstable::fights::Departures> Departures;
 
     // A Client round a client a program made itself, owning nothing. `callbacks`: the client's, for State, or null.
     static std::unique_ptr<Client> Wrap(unstable::game::Object *app, unstable::Callbacks *callbacks);
@@ -41,6 +43,8 @@ namespace detail {
 // For a program that started the runtime itself (game::Start, crypto::Install, outcomes::Install): clients then open
 // on it, and Start refuses.
 void UseStartedRuntime();
+// Each ship of a star as a rebuild follows it, by object id (RebuiltStar::Ships, Client::ReadShipStates).
+std::vector<RebuiltStar::Ship> ShipStates(unstable::game::Object *system);
 
 }  // namespace detail
 

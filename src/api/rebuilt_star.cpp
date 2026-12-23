@@ -1,6 +1,8 @@
 // A star rebuilt from its snapshot and played on (rebuilt_star.hpp): the client's own setting up of a star it arrives
 // in (LogicMessageSolarSystemDataHandler), on a star of its own with a plain listener, as the server gives a star.
 #include <hslabs/rebuilt_star.hpp>
+
+#include "client_impl.hpp"
 #include <hslabs/unstable/client/held_orders.hpp>
 #include <hslabs/unstable/client/messages.hpp>
 #include <hslabs/unstable/game_names.hpp>
@@ -307,9 +309,12 @@ std::vector<RebuiltStar::Order> RebuiltStar::Due() const {
 
 void RebuiltStar::Tick() { game::Run<void>(SystemTick, impl_->System.Get()); }
 
-std::vector<RebuiltStar::Ship> RebuiltStar::Ships() const {
+std::vector<RebuiltStar::Ship> RebuiltStar::Ships() const { return detail::ShipStates(impl_->System.Get()); }
+
+std::vector<RebuiltStar::Ship> detail::ShipStates(Object *system) {
+    using Ship = RebuiltStar::Ship;
     std::vector<Ship> ships;
-    for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(impl_->System.Get()))) {
+    for (Object *ship : objects::SortedValues(SortedShips.Read<Object *>(system))) {
         Ship read;
         read.Id = objects::ObjectId(ship);
         read.Owner = objects::Owner(ship);

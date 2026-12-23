@@ -835,6 +835,7 @@ hslabs_result hslabs_read_player(hslabs_client *handle, hslabs_player *player) {
             player->crystals = read->Crystals;
             player->ships = read->Ships;
             player->ship_slots = read->ShipSlots;
+            player->corporation = read->Corporation;
         }
         return HSLABS_OK;
     } catch (const std::exception &) {

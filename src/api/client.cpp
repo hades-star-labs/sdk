@@ -491,8 +491,10 @@ void Client::RecordFights(bool on) {
     if (on) {
         unstable::fights::Install();
         if (!impl_->Fights) impl_->Fights = std::make_unique<unstable::fights::Tracker>();
+        if (!impl_->Departures) impl_->Departures = std::make_unique<unstable::fights::Departures>();
     } else {
         impl_->Fights.reset();
+        impl_->Departures.reset();
     }
     unstable::fights::Count(on);
 }
@@ -518,6 +520,41 @@ std::vector<FightTally> Client::TakeFightTallies() {
                          tally.HydrogenUploaded, tally.HydrogenDelivered});
     }
     return taken;
+}
+
+std::vector<ShipDeparture> Client::TakeDepartures() {
+    std::vector<ShipDeparture> taken;
+    if (!impl_->Departures) return taken;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        for (unstable::fights::Departure &left :
+             impl_->Departures->Take(names::SolarSystemId.Read<int64_t>(here.System))) {
+            taken.push_back({left.Ship, left.Owner, std::move(left.Type), left.Level, left.Drone, left.LastDamager,
+                             static_cast<DepartureKind>(left.How)});
+        }
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return taken;
+}
+
+std::vector<RebuiltStar::Ship> Client::ReadShipStates() const {
+    std::vector<RebuiltStar::Ship> ships;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        ships = detail::ShipStates(here.System);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return ships;
+}
+
+std::optional<int64_t> Client::PlayerCorporation(int64_t player) const {
+    std::optional<int64_t> corporation;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        corporation = objects::AllianceOf(here.System, player);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return corporation;
 }
 
 std::vector<HeldOrder> Client::HeldOrders(int *answers) const {

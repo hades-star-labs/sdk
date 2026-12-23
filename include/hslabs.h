@@ -186,6 +186,33 @@ hslabs_result hslabs_take_fight_events(hslabs_client *client, hslabs_fight_event
  * capacity, *count set to how many were written; those with no room wait for the next call. HSLABS_OK. */
 hslabs_result hslabs_take_fight_tallies(hslabs_client *client, hslabs_fight_tally *tallies, int capacity, int *count);
 
+/** How a ship left a star. */
+typedef enum hslabs_departure_kind {
+    HSLABS_LEFT_DESTROYED = 0,   /**< destroyed in combat */
+    HSLABS_LEFT_EXPIRED = 1,     /**< destroyed otherwise: a drone at the end of its lifetime */
+    HSLABS_LEFT_JUMPED_AWAY = 2, /**< jumped to another star */
+    HSLABS_LEFT_DISBANDED = 3,   /**< disbanded by its player */
+    HSLABS_LEFT_REMOVED = 4      /**< taken away by the star itself */
+} hslabs_departure_kind;
+
+/** A ship that left the client's star, as the game told it while it left. */
+typedef struct hslabs_departure {
+    int ship;             /**< its object id */
+    int64_t owner;        /**< its player; 0 for Cerberus */
+    char type[64];        /**< its data name, such as "Battleship" */
+    int level;            /**< ShipUpgradeLevel, from 0 */
+    int drone;            /**< 1 for a drone */
+    int64_t last_damager; /**< the player the game credits; 0 for none */
+    int how;              /**< an hslabs_departure_kind */
+} hslabs_departure;
+
+/** Reads the ships that left the client's star since the last call while fights were recorded, in the order they left:
+ * at most capacity, *count set to how many were written; those with no room wait for the next call. HSLABS_OK. */
+hslabs_result hslabs_take_departures(hslabs_client *client, hslabs_departure *departures, int capacity, int *count);
+/** Reads a player's corporation as the client's star knows it, 0 for none. HSLABS_OK; HSLABS_NOT_FOUND for a player
+ * the star does not list; HSLABS_NO_STAR. */
+hslabs_result hslabs_read_player_corporation(hslabs_client *client, int64_t player, int64_t *corporation);
+
 /** Visits a star, as the game's star map does (ModeManager.visitSystem): the client leaves the star it is in and opens
  * that one, and the server may refuse. */
 hslabs_result hslabs_visit_star(hslabs_client *client, int64_t star, int send, hslabs_outcome *outcome);
@@ -657,6 +684,7 @@ typedef struct hslabs_player {
     int crystals;      /**< crystals now */
     int ships;         /**< fleet slots in use */
     int ship_slots;    /**< fleet slots the player has */
+    int64_t corporation; /**< the player's corporation; 0 for none */
 } hslabs_player;
 
 /** Reads the star the client is in. *view is null unless the result is HSLABS_OK. */
@@ -946,6 +974,10 @@ typedef struct hslabs_rebuilt_ship {
     int drone;                    /**< 1 for a drone */
     int drone_lifetime_ticks;     /**< for a drone: the ticks it has left */
 } hslabs_rebuilt_ship;
+
+/** Reads each ship of the client's star as a rebuild follows it, by object id: at most capacity into ships, *count set
+ * to how many there are. HSLABS_OK; HSLABS_NO_STAR. */
+hslabs_result hslabs_read_ship_states(hslabs_client *client, hslabs_rebuilt_ship *ships, int capacity, int *count);
 
 /** Sets up the star a star data message's bytes give, as the client sets it up on arriving, fast-forward included.
  * HSLABS_REFUSED for bytes that are not a readable star data message, HSLABS_FAILED on an error inside the library;

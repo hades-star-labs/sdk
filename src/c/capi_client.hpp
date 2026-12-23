@@ -16,6 +16,7 @@ struct hslabs_client {
     // Fight events and tallies taken from the client and not yet read: a read takes as many as it has room for.
     std::deque<hslabs::FightEvent> FightEvents;
     std::deque<hslabs::FightTally> FightTallies;
+    std::deque<hslabs::ShipDeparture> Departures;
 };
 
 namespace hslabs::capi {

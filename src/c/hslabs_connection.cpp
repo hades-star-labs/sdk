@@ -10,6 +10,7 @@
 #include <atomic>
 #include <exception>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -217,6 +218,7 @@ void hslabs_record_fights(hslabs_client *handle, int on) {
         if (!on) {
             handle->FightEvents.clear();
             handle->FightTallies.clear();
+            handle->Departures.clear();
         }
     } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
     }
@@ -260,6 +262,75 @@ hslabs_result hslabs_take_fight_tallies(hslabs_client *handle, hslabs_fight_tall
             handle->FightTallies.pop_front();
         }
         if (count) *count = written;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_take_departures(hslabs_client *handle, hslabs_departure *departures, int capacity, int *count) {
+    if (count) *count = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        for (hslabs::ShipDeparture &left : handle->Self->TakeDepartures()) handle->Departures.push_back(left);
+        int written = 0;
+        while (departures && written < capacity && !handle->Departures.empty()) {
+            const hslabs::ShipDeparture &left = handle->Departures.front();
+            hslabs_departure &out = departures[written++];
+            out = hslabs_departure{};
+            out.ship = left.Ship;
+            out.owner = left.Owner;
+            CopyText(out.type, left.Type);
+            out.level = left.Level;
+            out.drone = left.Drone ? 1 : 0;
+            out.last_damager = left.LastDamager;
+            out.how = static_cast<int>(left.How);
+            handle->Departures.pop_front();
+        }
+        if (count) *count = written;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_player_corporation(hslabs_client *handle, int64_t player, int64_t *corporation) {
+    if (corporation) *corporation = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::optional<int64_t> found = handle->Self->PlayerCorporation(player);
+        if (!found) return HSLABS_NOT_FOUND;
+        if (corporation) *corporation = *found;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_ship_states(hslabs_client *handle, hslabs_rebuilt_ship *ships, int capacity, int *count) {
+    if (count) *count = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::vector<hslabs::RebuiltStar::Ship> states = handle->Self->ReadShipStates();
+        for (size_t i = 0; ships && i < states.size() && (int)i < capacity; i++) {
+            const hslabs::RebuiltStar::Ship &ship = states[i];
+            hslabs_rebuilt_ship &out = ships[i];
+            out = hslabs_rebuilt_ship{};
+            out.id = ship.Id;
+            out.owner = ship.Owner;
+            CopyText(out.type, ship.Type);
+            out.level = ship.Level;
+            out.hp = ship.HP;
+            out.max_hp = ship.MaxHP;
+            out.last_damaged_by = ship.LastDamagedBy;
+            out.jumping = ship.Jumping ? 1 : 0;
+            out.destroyed_pending_jump = ship.DestroyedPendingJump ? 1 : 0;
+            out.drone = ship.Drone ? 1 : 0;
+            out.drone_lifetime_ticks = ship.DroneLifetimeTicks;
+        }
+        if (count) *count = (int)states.size();
         return HSLABS_OK;
     } catch (const std::exception &) {
         return HSLABS_FAILED;

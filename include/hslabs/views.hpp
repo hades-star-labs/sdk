@@ -400,6 +400,7 @@ struct PlayerView {
     int Crystals = 0;           ///< crystals now
     int Ships = 0;              ///< the fleet slots in use
     int ShipSlots = 0;          ///< the fleet slots the player has
+    int64_t Corporation = 0;    ///< the player's corporation (AllianceId); 0 for none
 };
 
 /// A row of the Yellow Star sector table (LogicYellowStarSectorData): what a scan can reveal. A scan reveals a fixed

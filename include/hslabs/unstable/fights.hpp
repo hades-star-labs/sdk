@@ -3,6 +3,7 @@
 #pragma once
 
 #include <hslabs/unstable/tier.hpp>
+#include <hslabs/unstable/events.hpp>
 #include <hslabs/unstable/game.hpp>
 
 #include <cstdint>
@@ -70,6 +71,33 @@ private:
     int listening_ = 0;
     int64_t star_ = 0;
     bool baseline_ = true;
+};
+
+/// A ship that left a star, told by the game as it left (events::ListenShipLeft).
+struct Departure {
+    int Ship = 0;             ///< its object id
+    int64_t Owner = 0;        ///< its player; 0 for Cerberus
+    std::string Type;         ///< its data name
+    int Level = 0;            ///< ShipUpgradeLevel, from 0
+    bool Drone = false;       ///< a drone
+    int64_t LastDamager = 0;  ///< the player the game credits; 0 for none
+    events::Departure How = events::Departure::Removed;
+};
+
+/// The ships that leave the stars the process ticks while it lives, kept by star until taken.
+class Departures {
+public:
+    Departures();
+    ~Departures();
+    Departures(const Departures &) = delete;
+    Departures &operator=(const Departures &) = delete;
+
+    /// The ships that left the star since the last take, in the order they left; those of other stars are dropped.
+    std::vector<Departure> Take(int64_t star);
+
+private:
+    std::vector<std::pair<int64_t, Departure>> left_;
+    int listening_ = 0;
 };
 
 /// What a player dealt, took and gathered: hit points from hooks on the game's ApplyDamage (LogicCapitalShip,
