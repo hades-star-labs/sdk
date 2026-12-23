@@ -446,6 +446,7 @@ int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner 
     *out = hslabs_miner{};
     out->mining = from.Mining ? 1 : 0;
     if (from.MiningSector) {
+        out->has_mining_sector = 1;
         out->mining_q = from.MiningSector->first;
         out->mining_r = from.MiningSector->second;
     }

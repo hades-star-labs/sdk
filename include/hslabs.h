@@ -345,14 +345,15 @@ typedef struct hslabs_sector {
 /** What a Miner is doing. */
 typedef struct hslabs_miner {
     int mining;          /**< mining a field now */
-    int mining_q;        /**< when mining: the sector it mines in */
-    int mining_r;        /**< when mining: the sector it mines in */
+    int mining_q;        /**< with has_mining_sector: the sector it mines in */
+    int mining_r;        /**< with has_mining_sector: the sector it mines in */
     int target_field;    /**< the asteroid field it last made for, or -1 */
     int hydrogen_fp3;    /**< hydrogen aboard, in thousandths */
     int capacity_fp3;    /**< its hold, in thousandths */
     int program_count;   /**< the sectors of its program: hslabs_star_ship_program */
     int program_length;  /**< how many sectors a program of it takes */
     int waiting_for_storage; /**< docked after unloading, waiting for the server's word on the hydrogen storage */
+    int has_mining_sector;   /**< mining, and the game names the sector it mines in (mining_q, mining_r) */
 } hslabs_miner;
 
 /** A ship of the star. */

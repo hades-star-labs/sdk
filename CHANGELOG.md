@@ -59,6 +59,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ### Removed
 - The name index file (`names.tsv`) and the Python tool that wrote it (`make index`).
 
+### Fixed
+- The C API says whether a mining Miner's sector is known (`hslabs_miner.has_mining_sector`), so a Miner mining where
+  the game names no sector no longer reads as mining the centre sector.
+
 ## [0.1.0] - 2026-12-21
 
 The first release, checked against game build 66253 (6.625).
