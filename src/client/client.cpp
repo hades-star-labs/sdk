@@ -1,5 +1,6 @@
 #include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/events.hpp>
+#include <hslabs/unstable/forecast.hpp>
 
 #include <hslabs/unstable/callbacks_glue.hpp>
 #include <hslabs/common/account.hpp>
@@ -204,6 +205,11 @@ bool SendCommand(game::Object *app, game::Object *command) {
     if (events::Dispatching()) {
         log::Line("LOCAL: an order was sent from an event's listener: not sent");
         return false;
+    }
+    if (const forecast::Scheduling *scheduling = forecast::Scheduling::Active()) {
+        std::optional<std::string> refusal = forecast::Schedule(scheduling->Copy(), scheduling->Player(), command);
+        scheduling->Refused(refusal);
+        return !refusal;
     }
     return game::Run<bool>(SendClientCommand, app, command, false);
 }

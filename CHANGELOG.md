@@ -6,6 +6,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Forecasts (`Client::Forecast`, `hslabs_open_forecast`): a client on a copy of the star, played on by the star's own
+  logic, that every action and view works on, with its counter rolled and a sector revealed at will; its orders never
+  reach the server.
 - The star view gives what the Yellow Star's screens show: levels, construction and scan timers, moons' orbits,
   asteroid fields' hydrogen, shipment details, ships' holds, scannable sectors and the player's HUD.
 - The star view gives a Quantum Star's data, gates, players and log, its storage, transfers, Ice Planet and Cerberus

@@ -869,6 +869,39 @@ hslabs_result hslabs_quote_building(hslabs_client *handle, const char *type, hsl
     }
 }
 
+// ---- Forecasts ----
+
+hslabs_result hslabs_open_forecast(hslabs_client *handle, hslabs_client **forecast) {
+    if (forecast) *forecast = nullptr;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        std::unique_ptr<hslabs::Client> made = handle->Self->Forecast();
+        if (!made) return HSLABS_NO_STAR;
+        if (forecast) *forecast = new hslabs_client{std::move(made)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+int hslabs_is_forecast(hslabs_client *handle) { return handle && handle->Self->IsForecast() ? 1 : 0; }
+
+hslabs_result hslabs_tick_forecast(hslabs_client *handle, int ticks, int (*step)(void *context, int ticks),
+                                   void *context, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) {
+        if (!step) return c.Tick(ticks);
+        return c.Tick(ticks, [&](int played) { return step(context, played) != 0; });
+    });
+}
+
+hslabs_result hslabs_roll_counter(hslabs_client *handle, int rolls, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RollCounter(rolls); });
+}
+
+hslabs_result hslabs_reveal_sector(hslabs_client *handle, int scanner, int q, int r, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RevealSector(scanner, q, r); });
+}
+
 // ---- Rebuilt stars ----
 
 hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_message *out) {

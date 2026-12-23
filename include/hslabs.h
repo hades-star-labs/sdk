@@ -27,7 +27,7 @@ typedef struct hslabs_client hslabs_client;
 typedef enum hslabs_result {
     HSLABS_PLANNED = 0,   /**< an action: the game's checks take it; nothing sent (send 0) */
     HSLABS_OK = 0,        /**< a view: read */
-    HSLABS_SENT = 1,      /**< sent to the server */
+    HSLABS_SENT = 1,      /**< sent to the server; on a forecast, scheduled into its copy */
     HSLABS_REFUSED = 2,   /**< the game would not send it: the outcome's reason says why */
     HSLABS_NOT_SENT = 3,  /**< the game's checks took it, then the client did not send it */
     HSLABS_NOT_FOUND = 4, /**< no such ship or object in the star the client is in */
@@ -712,6 +712,32 @@ int hslabs_tables_planet_upgrade(const hslabs_tables_view *tables, int level, hs
 /** What buying a building of `type` (a building type's name) costs in the client's star now: HSLABS_REFUSED for no
  * such type. */
 hslabs_result hslabs_quote_building(hslabs_client *client, const char *type, hslabs_building_quote *quote);
+
+/* ---- Forecasts ---- */
+
+/** Opens a forecast: a client on a copy of the star `client` is in now, played on by the star's own logic. Every
+ * action and view works on it: an action's order goes into the copy as the server would take it (the client's checks,
+ * the server's preparation, then the copy's next tick), never to the server: HSLABS_SENT says it was scheduled, and
+ * HSLABS_REFUSED, with the game's reason, that the server would refuse it. The client's records of orders in flight are
+ * of the client's star and play no part. A forecast does not connect or visit, and what lives on the player (credits,
+ * crystals, research) stays as it is now. Made, ticked and read on the client's thread; close it with
+ * hslabs_close_client before the client. *forecast is null unless the result is HSLABS_OK; HSLABS_NO_STAR when the
+ * client is in no star. */
+hslabs_result hslabs_open_forecast(hslabs_client *client, hslabs_client **forecast);
+/** Whether the client is a forecast. */
+int hslabs_is_forecast(hslabs_client *client);
+/** Plays the forecast's star on by `ticks` of its own logic, the orders scheduled for them run. `step`, when not null,
+ * is called after each tick with `context` and the ticks played so far, and stops the forecast there by returning 0.
+ * HSLABS_OK, or HSLABS_REFUSED for a client that is not a forecast. */
+hslabs_result hslabs_tick_forecast(hslabs_client *forecast, int ticks, int (*step)(void *context, int ticks),
+                                   void *context, hslabs_outcome *outcome);
+/** Rolls the forecast's counter `rolls` times now, as the star rolls it: what is revealed or generated next is drawn
+ * from its value then. HSLABS_OK, or HSLABS_REFUSED for a client that is not a forecast. */
+hslabs_result hslabs_roll_counter(hslabs_client *forecast, int rolls, hslabs_outcome *outcome);
+/** Finishes now, on the forecast's star, the scan of sector (q, r) by the player's building `scanner`, as its count
+ * running out does: the sector is revealed from the counter's value now. HSLABS_OK; HSLABS_NOT_FOUND for no building
+ * that scans sectors; HSLABS_REFUSED for a client that is not a forecast. */
+hslabs_result hslabs_reveal_sector(hslabs_client *forecast, int scanner, int q, int r, hslabs_outcome *outcome);
 
 /* ---- Rebuilt stars ---- */
 

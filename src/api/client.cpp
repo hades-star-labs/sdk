@@ -19,6 +19,7 @@
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/events.hpp>
+#include <hslabs/unstable/forecast.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
 #include <hslabs/unstable/views/star_views.hpp>
@@ -76,7 +77,9 @@ struct Here {
     Object *App = nullptr, *System = nullptr, *Player = nullptr;
 };
 
-// Runs a call with the client's star and player, turning anything thrown into Failed.
+// Runs a call with the client's star and player, turning anything thrown into Failed. On a forecast the star is its
+// copy, and an order the actions send is scheduled there (forecast::Scheduling): one the copy refuses is Refused, with
+// the game's reason.
 template <typename Body>
 Outcome Act(const Client::Impl &impl, Body body) {
     if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
@@ -84,11 +87,19 @@ Outcome Act(const Client::Impl &impl, Body body) {
         Here here;
         here.App = impl.App.Get();
         if (here.App) {
-            here.System = names::CurrentSolarSystem.Read<Object *>(here.App);
+            here.System = impl.Copy ? impl.Copy.Get() : names::CurrentSolarSystem.Read<Object *>(here.App);
             here.Player = names::LocalPlayer.Read<Object *>(here.App);
         }
         if (!here.System || !here.Player) return Finish(Result::NoStar, "the client is in no star");
-        return body(here);
+        if (!impl.Copy) return body(here);
+        unstable::forecast::Scheduling scheduling(here.System, here.Player);
+        Outcome outcome = body(here);
+        if (outcome.Status == Result::NotSent && scheduling.Refusal()) {
+            outcome.Status = Result::Refused;
+            outcome.ReasonId = scheduling.Refusal();
+            outcome.Reason = outcomes::Text(*scheduling.Refusal());
+        }
+        return outcome;
     } catch (const std::exception &error) {
         return Finish(Result::Failed, error.what());
     } catch (...) {
@@ -377,6 +388,7 @@ Connection Client::State() const {
 
 Outcome Client::VisitStar(int64_t star, bool send) {
     if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
+    if (impl_->Copy) return Finish(Result::Refused, "a forecast visits no star");
     try {
         Object *app = impl_->App.Get();
         if (!app) return Finish(Result::NoStar, "no client");
@@ -815,6 +827,54 @@ std::optional<std::vector<views::DesignView>> Client::ReadDesigns() const {
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
     return read;
+}
+
+std::unique_ptr<Client> Client::Forecast() const {
+    std::unique_ptr<Client> forecast;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        auto impl = std::make_unique<Impl>();
+        impl->App = game::Ref(here.App);
+        impl->Copy = game::Handle(unstable::forecast::Copy(here.System));
+        forecast.reset(new Client(std::move(impl)));
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return forecast;
+}
+
+bool Client::IsForecast() const { return static_cast<bool>(impl_->Copy); }
+
+namespace {
+
+const char *const NotAForecast = "only a forecast is played on";
+
+}  // namespace
+
+Outcome Client::Tick(int ticks, const std::function<bool(int)> &step) {
+    if (!impl_->Copy) return Finish(Result::Refused, NotAForecast);
+    return Act(*impl_, [&](const Here &here) {
+        for (int tick = 1; tick <= ticks; tick++) {
+            unstable::forecast::Tick(here.System);
+            if (step && !step(tick)) break;
+        }
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome Client::RollCounter(int rolls) {
+    if (!impl_->Copy) return Finish(Result::Refused, NotAForecast);
+    return Act(*impl_, [&](const Here &here) {
+        unstable::forecast::RollCounter(here.System, rolls);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome Client::RevealSector(int scanner, int q, int r) {
+    if (!impl_->Copy) return Finish(Result::Refused, NotAForecast);
+    return Act(*impl_, [&](const Here &here) {
+        if (!unstable::forecast::RevealSector(here.System, scanner, q, r)) return NotFound("scanner", scanner);
+        return Finish(Result::Ok);
+    });
 }
 
 }  // namespace hslabs

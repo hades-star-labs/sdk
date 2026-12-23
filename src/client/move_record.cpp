@@ -1,5 +1,6 @@
 #include <hslabs/unstable/client/move_record.hpp>
 
+#include <hslabs/unstable/forecast.hpp>
 #include <hslabs/unstable/game_names.hpp>
 
 #include <map>
@@ -47,7 +48,9 @@ struct Action {
 std::mutex lock;
 std::map<int, std::vector<Action>> pending;  // by ship
 
+// None on a copy of the star (forecast::Scheduling): the record is of the client's star.
 std::vector<Action> PendingFor(int shipId) {
+    if (forecast::Scheduling::Active()) return {};
     std::lock_guard guard(lock);
     auto found = pending.find(shipId);
     return found == pending.end() ? std::vector<Action>{} : found->second;
@@ -56,6 +59,7 @@ std::vector<Action> PendingFor(int shipId) {
 }  // namespace
 
 void Sent(int shipId, Pending kind, std::optional<PredictedWaypoint> waypoint) {
+    if (forecast::Scheduling::Active()) return;
     std::lock_guard guard(lock);
     pending[shipId].push_back({kind, waypoint});
 }

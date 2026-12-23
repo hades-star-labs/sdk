@@ -30,6 +30,11 @@ const game::MethodName GetCommandManager{names::LogicSolarSystem, "get_CommandMa
 const game::ClassName LogicCommandManager{"Logic", "Logic", "LogicCommandManager"};
 const game::MethodName ScheduleCommand{LogicCommandManager, "ScheduleCommand", 2};
 const game::MethodName GetCurrentSubtick{names::LogicSolarSystem, "get_CurrentSubtick", 0};
+const game::MethodName CreateNewRandom{names::LogicSolarSystem, "CreateNewRandom", 0};
+const game::ClassName ScannerComponent{"Logic", "Logic", "LogicSectorScannerComponent"};
+const game::FieldName ScanningQ{ScannerComponent, "m_sectorQ"};
+const game::FieldName ScanningR{ScannerComponent, "m_sectorR"};
+const game::MethodName FinishSectorReveal{ScannerComponent, "FinishSectorReveal", 0};
 
 std::string Reason(Object *command) {
     game::String *tid = ErrorTID.Read<game::String *>(command);
@@ -73,5 +78,31 @@ std::optional<std::string> Schedule(Object *copy, Object *player, Object *comman
 void Tick(Object *copy, int ticks) {
     for (int i = 0; i < ticks; i++) game::Run<void>(SystemTick, copy);
 }
+
+void RollCounter(Object *copy, int rolls) {
+    for (int i = 0; i < rolls; i++) game::Run<Object *>(CreateNewRandom, copy);
+}
+
+bool RevealSector(Object *copy, int scanner, int q, int r) {
+    Object *building = objects::StaticObject(copy, scanner);
+    Object *scan = building ? objects::Component(building, ScannerComponent) : nullptr;
+    if (!scan) return false;
+    ScanningQ.Write<int>(scan, q);
+    ScanningR.Write<int>(scan, r);
+    game::Run<void>(FinishSectorReveal, scan);
+    return true;
+}
+
+namespace {
+thread_local const Scheduling *active = nullptr;
+}  // namespace
+
+Scheduling::Scheduling(Object *copy, Object *player) : copy_(copy), player_(player), previous_(active) {
+    active = this;
+}
+
+Scheduling::~Scheduling() { active = previous_; }
+
+const Scheduling *Scheduling::Active() { return active; }
 
 }  // namespace hslabs::unstable::forecast

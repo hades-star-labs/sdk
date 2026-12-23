@@ -148,6 +148,25 @@ if (jump && jump.VisitsTarget) client->VisitStar(jump.TargetStar, true);
 `VisitStar(star, send)` does what picking a star on the map does: the client leaves the star it is in and opens the
 other. Step until `State()` shows the new star and `InTransition` is false, then read it.
 
+## Look ahead with a forecast
+
+`Forecast()` gives a client on a copy of the star the client is in now, played on by the star's own logic. Its
+actions and views work on the copy: an order goes into the copy as the server would take it and never to the server,
+and one the server would refuse comes back `Refused` with the game's reason. `Tick` plays the copy on, `RollCounter`
+rolls its counter, and `RevealSector` finishes a scan now, revealing a sector from the counter's value then.
+
+```cpp
+auto ahead = client->Forecast();                         // the star now, as a copy
+ahead->MoveShip(ship, planet, false, /*send=*/true);     // Sent: scheduled into the copy
+ahead->Tick(20 * 60, [&](int ticks) {                    // a minute of the star's clock
+    return ahead->ReadStar()->Counter < wanted;          // false stops it there
+});
+```
+
+A forecast holds the star, not the player: the player's credits, hydrogen and crystals stay as they are now, since on
+the client only the server spends them, and the orders sent and not yet run by the server are not in the copy. It
+does not connect or visit. Make, tick and read it on the client's thread, and let it go before the client.
+
 ## Narrow what may be sent
 
 `hslabs::SetSendGate` sees every message before it goes out and can refuse it. Use it to make sure a program cannot

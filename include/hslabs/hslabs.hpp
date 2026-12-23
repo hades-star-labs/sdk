@@ -27,7 +27,7 @@ namespace hslabs {
 enum class Result {
     Planned = 0,   ///< an action: the game's checks take it; nothing sent (send false)
     Ok = 0,        ///< a call that sends nothing: done
-    Sent = 1,      ///< sent to the server
+    Sent = 1,      ///< sent to the server; on a forecast, scheduled into its copy
     Refused = 2,   ///< the game would not send it: the outcome's reason says why
     NotSent = 3,   ///< the game's checks took it, then the client did not send it
     NotFound = 4,  ///< no such ship or object in the star the client is in
@@ -290,6 +290,31 @@ public:
     /// What buying a building of `type` (a building type's name, such as "Scanner") costs in the client's star now;
     /// none when the client is in no star or there is no such type. Throws as ReadStar does.
     std::optional<views::BuildingQuoteView> QuoteBuilding(const std::string &type) const;
+    ///@}
+
+    /// @name Forecasts: a copy of the star, played on
+    ///@{
+    /// A forecast: a client on a copy of the star this client is in now, played on by the star's own logic. Its
+    /// actions and views work on the copy: an action's order goes into the copy as the server would take it (the
+    /// client's checks, the server's preparation, then the copy's next tick), never to the server, and is refused with
+    /// the game's reason (Refused) when the server would refuse it; the client's records of orders in flight are of
+    /// the client's star and play no part. It does not connect or visit, and what lives on the player (credits,
+    /// crystals, research) stays as it is now. None when the client is in no star. Made, ticked and read on the
+    /// client's thread; it lasts while the client does. Throws as ReadStar does.
+    std::unique_ptr<Client> Forecast() const;
+    /// Whether this client is a forecast.
+    bool IsForecast() const;
+    /// A forecast's star played on by `ticks` of its own logic, the orders scheduled for them run. `step`, when given,
+    /// is called after each tick with the ticks played so far, and stops the forecast there by returning false. Ok,
+    /// or Refused for a client that is not a forecast.
+    Outcome Tick(int ticks, const std::function<bool(int)> &step = {});
+    /// The forecast's counter rolled `rolls` times now, as the star rolls it: what is revealed or generated next is
+    /// drawn from its value then. Ok, or Refused for a client that is not a forecast.
+    Outcome RollCounter(int rolls);
+    /// The scan of sector (q, r) by the player's building `scanner` finished now on the forecast's star, as its count
+    /// running out does: the sector is revealed from the counter's value now. Ok; NotFound for no building that scans
+    /// sectors; Refused for a client that is not a forecast.
+    Outcome RevealSector(int scanner, int q, int r);
     ///@}
 
     /// The library's own state for this client.

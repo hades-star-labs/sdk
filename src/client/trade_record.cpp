@@ -1,5 +1,6 @@
 #include <hslabs/unstable/client/trade_record.hpp>
 
+#include <hslabs/unstable/forecast.hpp>
 #include <hslabs/unstable/game_names.hpp>
 
 namespace hslabs::unstable::trade_record {
@@ -10,6 +11,7 @@ using game::Object;
 
 const game::ClassName Manager{"Assembly-CSharp", "", "TradeCommandManager"};
 const game::MethodName Instance{Manager, "get_Instance", 0};
+const game::MethodName NewManager{Manager, ".ctor", 0};
 const game::FieldName StaticInstance{Manager, "s_instance"};
 const game::MethodName GetAllJobsForShip{Manager, "GetAllJobsForShip", 1};
 const game::MethodName GetAllJobsForStaticObject{Manager, "GetAllJobsForStaticObject", 1};
@@ -38,6 +40,19 @@ constexpr int AddShipments = 0, RemoveShipments = 1;  // TradeCommandManager.Pen
 
 Object *Record() { return game::RunStatic<Object *>(Instance); }
 
+// On a copy of the star (forecast::Scheduling) the client's record is not read or written: it is of the client's star.
+// An empty record of the game's own, made once and never written to, gives a copy's ships and objects what they hold
+// with no order pending, as the game's record does for them.
+Object *Read() {
+    if (!forecast::Scheduling::Active()) return Record();
+    static game::Handle empty = [] {
+        Object *record = Manager.Get().CreateNewInstance();
+        game::Run<void>(NewManager, record);
+        return game::Handle(record);
+    }();
+    return empty.Get();
+}
+
 std::vector<Object *> Items(game::List<Object *> *list) {
     std::vector<Object *> items;
     for (int i = 0; list && i < list->size; i++) items.push_back(list->items->m_Items[i]);
@@ -64,22 +79,25 @@ void Processed(int shipId, int holderId, int shipSide, Object *uids) {
 }  // namespace
 
 std::vector<Object *> JobsForShip(Object *ship) {
-    return Items(game::Run<game::List<Object *> *>(GetAllJobsForShip, Record(), ship));
+    return Items(game::Run<game::List<Object *> *>(GetAllJobsForShip, Read(), ship));
 }
 
 std::vector<Object *> JobsForHolder(Object *holder) {
-    return Items(game::Run<game::List<Object *> *>(GetAllJobsForStaticObject, Record(), holder));
+    return Items(game::Run<game::List<Object *> *>(GetAllJobsForStaticObject, Read(), holder));
 }
 
 void Loaded(int shipId, int holderId, const std::vector<Object *> &shipments) {
+    if (forecast::Scheduling::Active()) return;
     game::Run<void>(OnShipmentsLoaded, Record(), shipId, holderId, NewItemList(shipments));
 }
 
 void Unloaded(int shipId, int holderId, const std::vector<Object *> &shipments) {
+    if (forecast::Scheduling::Active()) return;
     game::Run<void>(OnShipmentsUnloaded, Record(), shipId, holderId, NewItemList(shipments));
 }
 
 void Queued(int shipId, int holderId, Object *artifact) {
+    if (forecast::Scheduling::Active()) return;
     game::Run<void>(OnArtifactAddedToQueue, Record(), shipId, holderId, artifact);
 }
 

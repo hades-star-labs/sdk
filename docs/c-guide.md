@@ -148,6 +148,14 @@ The listener is called with every message the client sends and receives, a sent 
 through. Its bytes and name last only for the call. A message that carries a login has `withheld` set and no bytes. It runs on the
 connection's threads and must not block.
 
+## Forecasts
+
+`hslabs_open_forecast` gives a client on a copy of the star a client is in now; every action and view takes it as it
+takes the client. An order sent to it is scheduled into the copy (`HSLABS_SENT`), never sent to the server, or refused
+with the game's reason. `hslabs_tick_forecast` plays the copy on, calling a step after each tick when one is given;
+`hslabs_roll_counter` rolls its counter and `hslabs_reveal_sector` finishes a scan now. Close it with
+`hslabs_close_client` before the client.
+
 ## Rebuilt stars
 
 `hslabs_read_recorded_message` says what a kept message is; `hslabs_load_rebuilt_star` sets up the star a snapshot
