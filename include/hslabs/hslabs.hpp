@@ -96,6 +96,14 @@ struct FightEvent {
                         ///< while that level is unknown (AskForMembers gives the corporation's), and for the rest
 };
 
+/// A star's replay as RecordReplay records it: the star it is of, its clock (seconds since recording began) and the
+/// replay itself, as JSON in the replay format of the game's C# capture tool (unstable/replay_recorder.hpp).
+struct Replay {
+    int64_t Star = 0;
+    double Clock = 0;
+    std::string Json;
+};
+
 /// What one player dealt, took and gathered while RecordFights was on.
 struct FightTally {
     int64_t Player = 0;
@@ -250,6 +258,12 @@ public:
     std::vector<FightTally> TakeFightTallies();
     /// The ships that left the client's star since the last call while RecordFights was on, in the order they left.
     std::vector<ShipDeparture> TakeDepartures();
+    /// Records a replay of the client's star while on, sampled at each of its ticks as the game's own code ticks it,
+    /// and started again whenever the client's star changes; frames older than keepSeconds are dropped as ReadReplay
+    /// reads it (0 keeps them all). Sends nothing.
+    void RecordReplay(bool on, double keepSeconds = 0);
+    /// The replay recorded so far; none while RecordReplay is off or before the client's star has ticked.
+    std::optional<hslabs::Replay> ReadReplay();
     /// Each ship of the client's star as a rebuild follows it (RebuiltStar::Ships): its hull, last damager, a jump
     /// under way, destroyed, a drone's lifetime; by object id. Empty in no star.
     std::vector<RebuiltStar::Ship> ReadShipStates() const;

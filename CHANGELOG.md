@@ -11,6 +11,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   Stars and a refused visit.
 - Recording a fight: Cerberus ships destroyed with the player credited, players' ships lost, jumped in and refreshed,
   and each player's damage dealt and taken and hydrogen gathered (`RecordFights`, `hslabs_record_fights`).
+- Recording a replay of the client's star at each tick, in the replay format of the game's C# capture tool
+  (`RecordReplay`, `ReadReplay`, `hslabs_record_replay`, `hslabs_read_replay`), and the replay recorder itself in the
+  unstable tier.
 - The ships that left the star and how (`TakeDepartures`), each ship's state as a rebuild follows it
   (`ReadShipStates`), a player's corporation as the star lists it (`PlayerCorporation`) and the player's own
   (`PlayerView::Corporation`).

@@ -148,6 +148,12 @@ The listener is called with every message the client sends and receives, a sent 
 through. Its bytes and name last only for the call. A message that carries a login has `withheld` set and no bytes. It runs on the
 connection's threads and must not block.
 
+## Recording a replay
+
+`hslabs_record_replay(client, 1, keep_seconds)` records the client's star at each tick; `hslabs_read_replay` gives an
+`hslabs_replay` to read with `hslabs_replay_info` (its star and clock) and `hslabs_replay_json` (the replay, in the
+format of the game's C# capture tool), freed with `hslabs_free_replay`.
+
 ## Forecasts
 
 `hslabs_open_forecast` gives a client on a copy of the star a client is in now; every action and view takes it as it

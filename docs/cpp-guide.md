@@ -170,6 +170,14 @@ from them, and the hydrogen they mined, uploaded and delivered. Ships in the sta
 disbanded or removed) and the player it credits. `ReadShipStates()` reads each ship as a rebuild follows it, and
 `PlayerCorporation(player)` the corporation the star lists a player in; `ReadPlayer().Corporation` is the account's own.
 
+## Record a replay
+
+`RecordReplay(true, keepSeconds)` records a replay of the client's star, sampled at each tick as the game's own code
+ticks it and started again whenever the client changes star. `ReadReplay()` gives it as JSON in the replay format of
+the game's C# capture tool (the hex map and objects, a frame every five ticks with each ship and rocket, the rockets'
+ends), with the star it is of and its clock; frames older than `keepSeconds` are dropped as it is read. The recorder
+itself is `unstable::replay::Recorder` (`<hslabs/unstable/replay_recorder.hpp>`), for a star a program ticks itself.
+
 ## Look ahead with a forecast
 
 `Forecast()` gives a client on a copy of the star the client is in now, played on by the star's own logic. Its

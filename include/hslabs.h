@@ -145,6 +145,22 @@ hslabs_result hslabs_read_held_orders(hslabs_client *client, hslabs_held_order *
 hslabs_result hslabs_read_member_levels(hslabs_client *client, int64_t *players, int *levels, int capacity, int *count,
                                         int *answers);
 
+/** A star's replay as hslabs_read_replay gives it. */
+typedef struct hslabs_replay hslabs_replay;
+
+/** Records a replay of the client's star while on (1) or stops (0), sampled at each of its ticks as the game's own code
+ * ticks it and started again whenever the client's star changes; frames older than keep_seconds are dropped as it is
+ * read (0 keeps them all). Sends nothing. */
+void hslabs_record_replay(hslabs_client *client, int on, double keep_seconds);
+/** Reads the replay recorded so far. *replay is null unless the result is HSLABS_OK; HSLABS_NOT_FOUND while recording
+ * is off or before the client's star has ticked. */
+hslabs_result hslabs_read_replay(hslabs_client *client, hslabs_replay **replay);
+void hslabs_free_replay(hslabs_replay *replay);
+/** The star the replay is of, and its clock: the seconds since recording began. */
+void hslabs_replay_info(const hslabs_replay *replay, int64_t *star, double *clock);
+/** The replay as JSON, in the replay format of the game's C# capture tool; valid until the replay is freed. */
+const char *hslabs_replay_json(const hslabs_replay *replay);
+
 /** Follows the fights in the stars the client ticks while on (1) or stops (0): the events and tallies the takes below
  * give. Ships in the star when it starts, or after the server replaced the star, are taken as present. Sends nothing. */
 void hslabs_record_fights(hslabs_client *client, int on);

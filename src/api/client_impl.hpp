@@ -14,6 +14,10 @@
 
 namespace hslabs {
 
+namespace detail {
+struct ReplayRecording;
+}  // namespace detail
+
 struct Client::Impl {
     unstable::game::Ref App;
     unstable::Callbacks *Callbacks = nullptr;  // the connection's state, when the client's callbacks are known
@@ -33,6 +37,8 @@ struct Client::Impl {
     // The fights followed (RecordFights): the tracker of the star's ships while on.
     std::unique_ptr<unstable::fights::Tracker> Fights;
     std::unique_ptr<unstable::fights::Departures> Departures;
+    // The replay recorded (RecordReplay) while on.
+    std::shared_ptr<detail::ReplayRecording> Replay;
 
     // A Client round a client a program made itself, owning nothing. `callbacks`: the client's, for State, or null.
     static std::unique_ptr<Client> Wrap(unstable::game::Object *app, unstable::Callbacks *callbacks);

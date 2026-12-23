@@ -97,4 +97,4 @@ banned. You are responsible for how you use it. The software comes with no warra
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). `third_party/and64inlinehook` is And64InlineHook (MIT, its own `LICENSE`); `third_party/doctest` is doctest (MIT, its own `LICENSE.txt`), for the tests.
+MIT. See [LICENSE](LICENSE). `third_party/and64inlinehook` is And64InlineHook (MIT, its own `LICENSE`); `third_party/doctest` is doctest (MIT, its own `LICENSE.txt`), for the tests; `include/hslabs/unstable/json` is JSON for Modern C++ v3.12.0 (MIT, its own `LICENSE.MIT`), for the replay recorder.
