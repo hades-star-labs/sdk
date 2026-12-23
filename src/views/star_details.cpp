@@ -145,6 +145,11 @@ const game::FieldName EntryDataIdx{LogEntry, "DataIdx"};
 const game::FieldName EntryPosition{LogEntry, "Position"};
 const game::FieldName EntryChannel{LogEntry, "ChannelIdx"};
 
+const game::FieldName TicksLeftToColonizeOrUpgrade{LogicPlanet, "m_ticksLeftToColonizeOrUpgrade"};
+const game::MethodName GetOwnerPlayerBuilding{names::LogicSolarSystem, "GetOwnerPlayerBuilding", 2};
+const game::ClassName LogicDataTables{"Logic", "Logic", "LogicDataTables"};
+const game::MethodName GetRedStarScanner{LogicDataTables, "GetRedStarScanner", 0};
+
 int TicksPerSecond() { return TicksPerSecondField.Read<int>(nullptr); }
 
 std::optional<PlayerInfoView> Info(Object *info) {
@@ -179,7 +184,10 @@ void AddObject(Object *item, int64_t playerId, ObjectView &view) {
     view.CanMakeShipmentsNow =
         game::CallVirtual<bool>(item, CanGenerateNow) && game::CallVirtual<bool>(item, CanGenerateForArtifacts);
     if (view.Lane) view.Lane->ActivationSeconds = LaneActivationSeconds();
-    if (game::IsA(item, LogicPlanet)) view.Level = game::Run<int>(PlanetUpgradeLevel, item);
+    if (game::IsA(item, LogicPlanet)) {
+        view.Level = game::Run<int>(PlanetUpgradeLevel, item);
+        view.Upgrading = TicksLeftToColonizeOrUpgrade.Read<int>(item) > 0;
+    }
     if (game::IsA(item, LogicSpaceBuilding)) {
         int level = game::Run<int>(BuildingUpgradeLevel, item);
         view.Level = level;
@@ -274,6 +282,12 @@ std::vector<int64_t> PlayersWithAccess(Object *system) {
     auto *list = PlayersWithAccessField.Read<game::List<int64_t> *>(system);
     for (int i = 0; list && i < list->size; i++) players.push_back(list->items->m_Items[i]);
     return players;
+}
+
+int RedStarScannerLevel(Object *system) {
+    Object *scanner = game::Run<Object *>(GetOwnerPlayerBuilding, system,
+                                          game::Run<Object *>(GetRedStarScanner, Tables()), false);
+    return scanner ? game::Run<int>(BuildingUpgradeLevel, scanner) + 1 : 0;
 }
 
 std::vector<PlayerInfoView> Players(Object *system) {

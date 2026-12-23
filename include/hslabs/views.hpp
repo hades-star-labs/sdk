@@ -243,6 +243,7 @@ struct ObjectView {
     /// boosts and how many it has.
     std::optional<std::pair<int, int>> ArtifactBoost;
     std::optional<CerberusBaseView> CerberusBase;  ///< for a Cerberus base
+    bool Upgrading = false;  ///< a planet being colonised or upgraded (m_ticksLeftToColonizeOrUpgrade)
 };
 
 /// A gate of a Quantum Star (LogicQuantumStarIncomingGate), a corporation member's way in.
@@ -307,6 +308,8 @@ struct StarView {
     std::vector<PlayerInfoView> Players;     ///< the players in it now (m_lstAllPlayersInThisSystem)
     std::optional<QuantumStarView> Quantum;  ///< for a Quantum Star: its own data
     std::vector<LogEntryView> Log;           ///< the star's log (SystemLog), oldest first
+    /// The level of the owner's Red Star scanner, from 1; 0 without one.
+    int RedStarScannerLevel = 0;
 };
 
 /// The player logged in.
@@ -329,6 +332,67 @@ struct PlayerView {
     int Crystals = 0;           ///< crystals now
     int Ships = 0;              ///< the fleet slots in use
     int ShipSlots = 0;          ///< the fleet slots the player has
+};
+
+/// A row of the Yellow Star sector table (LogicYellowStarSectorData): what a scan can reveal. A scan reveals a fixed row
+/// (Weight of 100 or more) first, in table order, else one of the unused rows at the lowest MinScannerLevel with any
+/// unused, the star's random counter choosing.
+struct YellowStarSectorRowView {
+    int Index = 0;                         ///< its row of the table
+    std::string Name;                      ///< such as "SL4_1"
+    int Weight = 0;                        ///< Weight
+    int MinScannerLevel = 0;               ///< MinScannerLevel
+    bool BlueStarAnomaly = false;          ///< it holds the Blue Star anomaly (BSAnomaly)
+    std::vector<std::string> PlanetTypes;  ///< the planets it holds, by planet type
+    int Moons = 0;                         ///< its moons in all (NumMoons, summed)
+    int AsteroidsMax = 0;                  ///< AsteroidsMax
+    int HydrogenPerDay = 0;                ///< HydrogenPerDay
+    int Bases = 0;                         ///< its Cerberus bases (NumBases)
+    std::optional<std::string> BaseModel;  ///< its bases' model (BaseType's Model)
+};
+
+/// A planet type (LogicPlanetData).
+struct PlanetTypeView {
+    std::string Name;                 ///< such as "gas_lv2"
+    int ColonizeCost = 0;             ///< ColonizeCost
+    std::vector<std::string> Models;  ///< AppearanceModels
+    /// The credit storage a planet of the type gives at each upgrade level, from 0 (GetBCStorageForPlanet).
+    std::vector<int> CreditStorage;
+};
+
+/// A building type (LogicSpaceBuildingData), by level from 0.
+struct BuildingTypeView {
+    std::string Name;               ///< such as "Scanner"
+    int Levels = 0;                 ///< NumLevels
+    bool SeparatePerLevel = false;  ///< each one built is a level higher (SeparateBuildingPerLevel)
+    std::vector<int> Costs;         ///< m_costs
+    std::vector<int> BuildSeconds;  ///< m_ConstructionTimeSeconds
+    std::vector<int> RedStarLevels; ///< the Red Star level each needs (RSLevelReq)
+    std::vector<int> ScanCosts;     ///< for a scanner: what a scan costs (SectorUnlockCost)
+    std::vector<int> ScanSeconds;   ///< for a scanner: the time a scan takes (SectorUnlockTime)
+};
+
+/// A level of planet upgrade, as LogicGlobals gives it.
+struct PlanetUpgradeView {
+    int Cost = 0;          ///< GetCostForPlanetUpgrade
+    int Seconds = 0;       ///< GetPlanetUpgradeTime
+    int RedStarLevel = 0;  ///< the Red Star level it needs, 0 for none (GetRsLevelRequiredForPlanetUpgrade)
+};
+
+/// The game's tables a plan reads: the Yellow Star sectors, planet types, building types and planet upgrades.
+struct TablesView {
+    std::vector<YellowStarSectorRowView> YellowStarSectors;  ///< in table order
+    std::vector<PlanetTypeView> PlanetTypes;                 ///< in table order
+    std::vector<BuildingTypeView> BuildingTypes;             ///< in table order
+    std::vector<PlanetUpgradeView> PlanetUpgrades;           ///< by level, from 0
+    std::string RedStarScanner;                              ///< the Red Star scanner's building type
+};
+
+/// What buying a building of a type costs in a star now, as the game's buy command works it out.
+struct BuildingQuoteView {
+    int Similar = 0;  ///< the player's buildings of the type in the star (GetNumSimilarBuildingsInSolarSystem)
+    int Cost = 0;     ///< GetBuildingCost
+    int Seconds = 0;  ///< GetBuildingConstructionTime
 };
 
 }  // namespace hslabs::views

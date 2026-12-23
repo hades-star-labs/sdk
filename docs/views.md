@@ -62,6 +62,25 @@ the player it came from.
 **The player** (`ReadPlayer`) gives their name, level and experience, credits and hydrogen against their storage, the
 hourly incomes and the seconds to the next payment, crystals, and the fleet slots in use and in all.
 
+## The game's tables
+
+`ReadTables` (C: `hslabs_read_tables`) gives the tables a plan reads, and needs no star:
+
+- `YellowStarSectors`: the rows a Yellow Star scan can reveal, each with its weight, the lowest scanner level that
+  reveals it, the planets, moons, asteroid fields, hydrogen and Cerberus bases it holds, and whether it holds the Blue
+  Star anomaly. A scan reveals a fixed row (weight of 100 or more) first, in table order, else one of the unused rows at
+  the lowest scanner level with any unused, the star's random counter choosing;
+- `PlanetTypes`: each planet type's colonising cost, models and the credit storage it gives at each upgrade level;
+- `BuildingTypes`: each building type's levels, costs, build times and Red Star levels by level, whether each one
+  built is a level higher, and for a scanner what a scan costs and takes;
+- `PlanetUpgrades`: each planet upgrade level's cost, time and the Red Star level it needs;
+- `RedStarScanner`: the Red Star scanner's building type.
+
+`QuoteBuilding` (C: `hslabs_quote_building`) gives what buying a building of a type costs in the star now, as the
+game's buy command works it out: the player's buildings of the type there, the cost and the build time. The star view
+gives the level of the owner's Red Star scanner (`RedStarScannerLevel`), and a planet says whether it is being
+colonised or upgraded (`Upgrading`).
+
 ## Saved designs
 
 `ReadDesigns` gives the player's saved designs in the library's order. Each has its `Index`, the one refits take, the

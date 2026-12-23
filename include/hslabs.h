@@ -297,6 +297,7 @@ typedef struct hslabs_star {
     int quantum_bases_destroyed; /**< the Cerberus bases destroyed */
     int quantum_show_ice_planet;             /**< on the next flare-up */
     int gate_count;                          /**< its gates: hslabs_star_quantum_gate */
+    int red_star_scanner_level;              /**< the owner's Red Star scanner's level, from 1; 0 without one */
 } hslabs_star;
 
 /** A sector of the star's hex grid, by the game's axial coordinates. */
@@ -491,6 +492,7 @@ typedef struct hslabs_object {
     int base_shield; /**< the base's shield */
     int base_vulnerable;        /**< it is set against a player: base_vulnerable_to */
     hslabs_player_info base_vulnerable_to; /**< when base_vulnerable: the player it can be hurt by */
+    int upgrading;              /**< a planet being colonised or upgraded */
 } hslabs_object;
 
 /** A slot of a research station. */
@@ -598,6 +600,93 @@ int hslabs_designs_count(const hslabs_designs_view *designs);
 /** Each returns 0, or -1 for an index out of range. */
 int hslabs_designs_design(const hslabs_designs_view *designs, int design, hslabs_design *out);
 int hslabs_designs_module(const hslabs_designs_view *designs, int design, int index, hslabs_design_module *out);
+
+/** The game's tables a plan reads: the Yellow Star sectors a scan can reveal, planet types, building types and planet
+ * upgrades. */
+typedef struct hslabs_tables_view hslabs_tables_view;
+
+/** The tables' sizes. */
+typedef struct hslabs_tables {
+    int sector_row_count;     /**< the Yellow Star sector table's rows: hslabs_tables_sector_row */
+    int planet_type_count;    /**< hslabs_tables_planet_type */
+    int building_type_count;  /**< hslabs_tables_building_type */
+    int planet_upgrade_count; /**< the planet upgrade levels, from 0: hslabs_tables_planet_upgrade */
+    char red_star_scanner[64]; /**< the Red Star scanner's building type */
+} hslabs_tables;
+
+/** A row of the Yellow Star sector table: what a scan can reveal. A scan reveals a fixed row (weight of 100 or more)
+ * first, in table order, else one of the unused rows at the lowest min_scanner_level with any unused. */
+typedef struct hslabs_sector_row {
+    int index;               /**< its row of the table */
+    char name[64];           /**< such as "SL4_1" */
+    int weight;              /**< its weight */
+    int min_scanner_level;   /**< the lowest scanner level that reveals it */
+    int blue_star_anomaly;   /**< it holds the Blue Star anomaly */
+    int planet_type_count;   /**< the planets it holds: hslabs_tables_sector_row_planet_type */
+    int moons;               /**< its moons in all */
+    int asteroids_max;       /**< its asteroid fields, at most */
+    int hydrogen_per_day;    /**< the hydrogen its fields give a day */
+    int bases;               /**< its Cerberus bases */
+    int has_base_model;      /**< base_model is set */
+    char base_model[64];     /**< its bases' model */
+} hslabs_sector_row;
+
+/** A planet type. */
+typedef struct hslabs_planet_type {
+    char name[64];       /**< such as "gas_lv2" */
+    int colonize_cost;   /**< what colonising a planet of the type costs */
+    int model_count;     /**< its appearance models: hslabs_tables_planet_type_model */
+    int storage_count;   /**< the upgrade levels its credit storage is given for: hslabs_tables_planet_type_storage */
+} hslabs_planet_type;
+
+/** A building type. */
+typedef struct hslabs_building_type {
+    char name[64];           /**< such as "Scanner" */
+    int levels;              /**< its levels */
+    int separate_per_level;  /**< each one built is a level higher */
+    int level_count;         /**< the levels its tables give: hslabs_tables_building_level */
+} hslabs_building_type;
+
+/** A level of a building type, from 0; -1 for a value its tables do not give at that level. */
+typedef struct hslabs_building_level {
+    int cost;           /**< what building it costs */
+    int build_seconds;  /**< the time building it takes */
+    int red_star_level; /**< the Red Star level it needs */
+    int scan_cost;      /**< for a scanner: what a scan costs */
+    int scan_seconds;   /**< for a scanner: the time a scan takes */
+} hslabs_building_level;
+
+/** A level of planet upgrade. */
+typedef struct hslabs_planet_upgrade {
+    int cost;           /**< what the upgrade costs */
+    int seconds;        /**< the time it takes */
+    int red_star_level; /**< the Red Star level it needs, 0 for none */
+} hslabs_planet_upgrade;
+
+/** What buying a building of a type costs in the client's star now, as the game's buy command works it out. */
+typedef struct hslabs_building_quote {
+    int similar; /**< the player's buildings of the type in the star */
+    int cost;    /**< what it costs */
+    int seconds; /**< the time building it takes */
+} hslabs_building_quote;
+
+/** Reads the game's tables. *tables is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_read_tables(hslabs_client *client, hslabs_tables_view **tables);
+void hslabs_free_tables(hslabs_tables_view *tables);
+void hslabs_tables_info(const hslabs_tables_view *tables, hslabs_tables *out);
+/** Each returns 0, or -1 for an index out of range. */
+int hslabs_tables_sector_row(const hslabs_tables_view *tables, int row, hslabs_sector_row *out);
+int hslabs_tables_sector_row_planet_type(const hslabs_tables_view *tables, int row, int index, char *type, int capacity);
+int hslabs_tables_planet_type(const hslabs_tables_view *tables, int type, hslabs_planet_type *out);
+int hslabs_tables_planet_type_model(const hslabs_tables_view *tables, int type, int index, char *model, int capacity);
+int hslabs_tables_planet_type_storage(const hslabs_tables_view *tables, int type, int level, int *storage);
+int hslabs_tables_building_type(const hslabs_tables_view *tables, int type, hslabs_building_type *out);
+int hslabs_tables_building_level(const hslabs_tables_view *tables, int type, int level, hslabs_building_level *out);
+int hslabs_tables_planet_upgrade(const hslabs_tables_view *tables, int level, hslabs_planet_upgrade *out);
+
+/** What buying a building of `type` (a building type's name) costs in the client's star now: HSLABS_REFUSED for no
+ * such type. */
+hslabs_result hslabs_quote_building(hslabs_client *client, const char *type, hslabs_building_quote *quote);
 
 #ifdef __cplusplus
 }

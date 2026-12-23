@@ -51,6 +51,22 @@ TEST_CASE("The C API's designs and view getters answer without a client or a vie
     CHECK(hslabs_star_quantum_gate(nullptr, 0, &gate) == -1);
     hslabs_log_entry entry;
     CHECK(hslabs_star_log_entry(nullptr, 0, &entry) == -1);
+    hslabs_tables_view *tables = reinterpret_cast<hslabs_tables_view *>(1);
+    CHECK(hslabs_read_tables(nullptr, &tables) == HSLABS_FAILED);
+    CHECK(tables == nullptr);
+    hslabs_tables sizes;
+    hslabs_tables_info(nullptr, &sizes);
+    CHECK(sizes.sector_row_count == 0);
+    hslabs_sector_row row;
+    CHECK(hslabs_tables_sector_row(nullptr, 0, &row) == -1);
+    hslabs_planet_type planet;
+    CHECK(hslabs_tables_planet_type(nullptr, 0, &planet) == -1);
+    hslabs_building_level level;
+    CHECK(hslabs_tables_building_level(nullptr, 0, 0, &level) == -1);
+    hslabs_planet_upgrade upgrade;
+    CHECK(hslabs_tables_planet_upgrade(nullptr, 0, &upgrade) == -1);
+    hslabs_building_quote quote;
+    CHECK(hslabs_quote_building(nullptr, "Scanner", &quote) == HSLABS_NO_STAR);
     CHECK(id == 7);
 }
 

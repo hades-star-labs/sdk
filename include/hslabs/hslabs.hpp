@@ -263,6 +263,12 @@ public:
     /// The player's saved designs, as the replace loadout list offers them, in the library's order; none when the
     /// client is in no star. Throws as ReadStar does.
     std::optional<std::vector<views::DesignView>> ReadDesigns() const;
+    /// The game's tables a plan reads: the Yellow Star sectors a scan can reveal, planet types, building types and
+    /// planet upgrades. They need no star; throws as ReadStar does.
+    views::TablesView ReadTables() const;
+    /// What buying a building of `type` (a building type's name, such as "Scanner") costs in the client's star now;
+    /// none when the client is in no star or there is no such type. Throws as ReadStar does.
+    std::optional<views::BuildingQuoteView> QuoteBuilding(const std::string &type) const;
     ///@}
 
     /// The library's own state for this client.

@@ -789,6 +789,24 @@ std::optional<views::PlayerView> Client::ReadPlayer() const {
     return read;
 }
 
+views::TablesView Client::ReadTables() const {
+    try {
+        return views::ReadTables();
+    } catch (const std::exception &error) {
+        throw std::runtime_error(error.what());
+    }
+}
+
+std::optional<views::BuildingQuoteView> Client::QuoteBuilding(const std::string &type) const {
+    std::optional<views::BuildingQuoteView> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::QuoteBuilding(here.System, names::PlayerId(here.Player), type);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
 std::optional<std::vector<views::DesignView>> Client::ReadDesigns() const {
     std::optional<std::vector<views::DesignView>> read;
     Outcome outcome = Act(*impl_, [&](const Here &here) {

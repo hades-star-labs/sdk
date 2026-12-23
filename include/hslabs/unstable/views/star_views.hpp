@@ -31,5 +31,9 @@ WarpLaneView ReadWarpLane(unstable::game::Object *lane);
 ShipView ReadShipObject(unstable::game::Object *ship, unstable::game::Object *player);
 /// A sector's row of the sector table, as SectorView::Data gives it; none before it is revealed.
 std::optional<SectorDataView> ReadSectorData(unstable::game::Object *sector);
+/// The game's tables a plan reads.
+TablesView ReadTables();
+/// What buying a building of `type` costs `player` in the star now; none for no such building type.
+std::optional<BuildingQuoteView> QuoteBuilding(unstable::game::Object *system, int64_t player, const std::string &type);
 
 }  // namespace hslabs::views

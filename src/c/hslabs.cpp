@@ -14,6 +14,10 @@ struct hslabs_designs_view {
     std::vector<hslabs::views::DesignView> Designs;
 };
 
+struct hslabs_tables_view {
+    hslabs::views::TablesView Tables;
+};
+
 struct hslabs_star_view {
     hslabs::views::StarView Star;
 };
@@ -321,6 +325,7 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
         star->quantum_show_ice_planet = q->ShowIcePlanet ? 1 : 0;
         star->gate_count = int(q->Gates.size());
     }
+    star->red_star_scanner_level = view->Star.RedStarScannerLevel;
 }
 
 namespace {
@@ -600,6 +605,7 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
         out->base_shield = from.CerberusBase->Shield;
         out->base_vulnerable = CopyInfo(from.CerberusBase->VulnerableTo, &out->base_vulnerable_to);
     }
+    out->upgrading = from.Upgrading ? 1 : 0;
     return 0;
 }
 
@@ -712,3 +718,139 @@ int hslabs_designs_module(const hslabs_designs_view *designs, int design, int in
 }
 
 }  // extern "C"
+
+hslabs_result hslabs_read_tables(hslabs_client *handle, hslabs_tables_view **tables) {
+    if (tables) *tables = nullptr;
+    if (!handle) return HSLABS_FAILED;
+    try {
+        views::TablesView read = handle->Self->ReadTables();
+        if (tables) *tables = new hslabs_tables_view{std::move(read)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_tables(hslabs_tables_view *tables) { delete tables; }
+
+void hslabs_tables_info(const hslabs_tables_view *tables, hslabs_tables *out) {
+    if (!out) return;
+    *out = hslabs_tables{};
+    if (!tables) return;
+    out->sector_row_count = int(tables->Tables.YellowStarSectors.size());
+    out->planet_type_count = int(tables->Tables.PlanetTypes.size());
+    out->building_type_count = int(tables->Tables.BuildingTypes.size());
+    out->planet_upgrade_count = int(tables->Tables.PlanetUpgrades.size());
+    Copy(out->red_star_scanner, tables->Tables.RedStarScanner);
+}
+
+int hslabs_tables_sector_row(const hslabs_tables_view *tables, int row, hslabs_sector_row *out) {
+    if (!tables || !out || !InRange(tables->Tables.YellowStarSectors, row)) return -1;
+    const views::YellowStarSectorRowView &from = tables->Tables.YellowStarSectors[row];
+    *out = hslabs_sector_row{};
+    out->index = from.Index;
+    Copy(out->name, from.Name);
+    out->weight = from.Weight;
+    out->min_scanner_level = from.MinScannerLevel;
+    out->blue_star_anomaly = from.BlueStarAnomaly ? 1 : 0;
+    out->planet_type_count = int(from.PlanetTypes.size());
+    out->moons = from.Moons;
+    out->asteroids_max = from.AsteroidsMax;
+    out->hydrogen_per_day = from.HydrogenPerDay;
+    out->bases = from.Bases;
+    if (from.BaseModel) {
+        out->has_base_model = 1;
+        Copy(out->base_model, *from.BaseModel);
+    }
+    return 0;
+}
+
+int hslabs_tables_sector_row_planet_type(const hslabs_tables_view *tables, int row, int index, char *type,
+                                         int capacity) {
+    if (!tables || !type || capacity <= 0 || !InRange(tables->Tables.YellowStarSectors, row)) return -1;
+    const auto &types = tables->Tables.YellowStarSectors[row].PlanetTypes;
+    if (!InRange(types, index)) return -1;
+    hslabs::capi::CopyText(type, capacity, types[index]);
+    return 0;
+}
+
+int hslabs_tables_planet_type(const hslabs_tables_view *tables, int type, hslabs_planet_type *out) {
+    if (!tables || !out || !InRange(tables->Tables.PlanetTypes, type)) return -1;
+    const views::PlanetTypeView &from = tables->Tables.PlanetTypes[type];
+    *out = hslabs_planet_type{};
+    Copy(out->name, from.Name);
+    out->colonize_cost = from.ColonizeCost;
+    out->model_count = int(from.Models.size());
+    out->storage_count = int(from.CreditStorage.size());
+    return 0;
+}
+
+int hslabs_tables_planet_type_model(const hslabs_tables_view *tables, int type, int index, char *model,
+                                    int capacity) {
+    if (!tables || !model || capacity <= 0 || !InRange(tables->Tables.PlanetTypes, type)) return -1;
+    const auto &models = tables->Tables.PlanetTypes[type].Models;
+    if (!InRange(models, index)) return -1;
+    hslabs::capi::CopyText(model, capacity, models[index]);
+    return 0;
+}
+
+int hslabs_tables_planet_type_storage(const hslabs_tables_view *tables, int type, int level, int *storage) {
+    if (!tables || !storage || !InRange(tables->Tables.PlanetTypes, type)) return -1;
+    const auto &levels = tables->Tables.PlanetTypes[type].CreditStorage;
+    if (!InRange(levels, level)) return -1;
+    *storage = levels[level];
+    return 0;
+}
+
+namespace {
+
+size_t LevelCount(const views::BuildingTypeView &type) {
+    return std::max({type.Costs.size(), type.BuildSeconds.size(), type.RedStarLevels.size(), type.ScanCosts.size(),
+                     type.ScanSeconds.size()});
+}
+
+int At(const std::vector<int> &values, int index) { return index < int(values.size()) ? values[index] : -1; }
+
+}  // namespace
+
+int hslabs_tables_building_type(const hslabs_tables_view *tables, int type, hslabs_building_type *out) {
+    if (!tables || !out || !InRange(tables->Tables.BuildingTypes, type)) return -1;
+    const views::BuildingTypeView &from = tables->Tables.BuildingTypes[type];
+    *out = hslabs_building_type{};
+    Copy(out->name, from.Name);
+    out->levels = from.Levels;
+    out->separate_per_level = from.SeparatePerLevel ? 1 : 0;
+    out->level_count = int(LevelCount(from));
+    return 0;
+}
+
+int hslabs_tables_building_level(const hslabs_tables_view *tables, int type, int level, hslabs_building_level *out) {
+    if (!tables || !out || !InRange(tables->Tables.BuildingTypes, type)) return -1;
+    const views::BuildingTypeView &from = tables->Tables.BuildingTypes[type];
+    if (level < 0 || size_t(level) >= LevelCount(from)) return -1;
+    *out = hslabs_building_level{At(from.Costs, level), At(from.BuildSeconds, level), At(from.RedStarLevels, level),
+                                 At(from.ScanCosts, level), At(from.ScanSeconds, level)};
+    return 0;
+}
+
+int hslabs_tables_planet_upgrade(const hslabs_tables_view *tables, int level, hslabs_planet_upgrade *out) {
+    if (!tables || !out || !InRange(tables->Tables.PlanetUpgrades, level)) return -1;
+    const views::PlanetUpgradeView &from = tables->Tables.PlanetUpgrades[level];
+    *out = hslabs_planet_upgrade{from.Cost, from.Seconds, from.RedStarLevel};
+    return 0;
+}
+
+hslabs_result hslabs_quote_building(hslabs_client *handle, const char *type, hslabs_building_quote *quote) {
+    if (quote) *quote = hslabs_building_quote{};
+    if (!handle) return HSLABS_NO_STAR;
+    if (!type || !quote) return HSLABS_FAILED;
+    try {
+        if (!handle->Self->ReadPlayer()) return HSLABS_NO_STAR;
+        std::optional<views::BuildingQuoteView> read = handle->Self->QuoteBuilding(type);
+        if (!read) return HSLABS_REFUSED;
+        *quote = hslabs_building_quote{read->Similar, read->Cost, read->Seconds};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}

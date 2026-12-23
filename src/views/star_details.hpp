@@ -20,6 +20,7 @@ void AddPlayer(unstable::game::Object *player, PlayerView &view);
 int LaneActivationSeconds();
 std::vector<int64_t> PlayersWithAccess(unstable::game::Object *system);
 std::vector<PlayerInfoView> Players(unstable::game::Object *system);
+int RedStarScannerLevel(unstable::game::Object *system);
 std::optional<QuantumStarView> Quantum(unstable::game::Object *system);
 std::vector<LogEntryView> Log(unstable::game::Object *system);
 

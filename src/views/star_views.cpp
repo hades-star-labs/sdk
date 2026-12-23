@@ -361,6 +361,7 @@ StarView ReadStar(Object *system, Object *player) {
     star.Players = details::Players(system);
     star.Quantum = details::Quantum(system);
     star.Log = details::Log(system);
+    star.RedStarScannerLevel = details::RedStarScannerLevel(system);
     return star;
 }
 
