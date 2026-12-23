@@ -167,6 +167,19 @@ A forecast holds the star, not the player: the player's credits, hydrogen and cr
 the client only the server spends them, and the orders sent and not yet run by the server are not in the copy. It
 does not connect or visit. Make, tick and read it on the client's thread, and let it go before the client.
 
+## Replay a recorded login
+
+`Replay(bytes)` hands a client that never connected a message a recording kept, as its connection would hand it what
+it receives. The login and star data a session recorded put it in that star, to read, plan on and forecast from,
+offline. A client that replayed a message stays offline: `Connect` refuses it.
+
+```cpp
+auto client = hslabs::Client::Open("state");
+client->Replay(login);                                   // the recorded login, then the star's data
+client->Replay(starData);
+auto ahead = client->Forecast();                         // that star, played on
+```
+
 ## Narrow what may be sent
 
 `hslabs::SetSendGate` sees every message before it goes out and can refuse it. Use it to make sure a program cannot

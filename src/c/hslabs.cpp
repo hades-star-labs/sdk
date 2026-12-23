@@ -902,6 +902,13 @@ hslabs_result hslabs_reveal_sector(hslabs_client *handle, int scanner, int q, in
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.RevealSector(scanner, q, r); });
 }
 
+// ---- Replaying a recording ----
+
+hslabs_result hslabs_replay_message(hslabs_client *handle, const uint8_t *bytes, int size, hslabs_outcome *outcome) {
+    std::vector<uint8_t> message(bytes, bytes + (bytes && size > 0 ? size : 0));
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.Replay(message); });
+}
+
 // ---- Rebuilt stars ----
 
 hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_message *out) {

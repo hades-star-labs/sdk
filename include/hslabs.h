@@ -739,6 +739,15 @@ hslabs_result hslabs_roll_counter(hslabs_client *forecast, int rolls, hslabs_out
  * that scans sectors; HSLABS_REFUSED for a client that is not a forecast. */
 hslabs_result hslabs_reveal_sector(hslabs_client *forecast, int scanner, int q, int r, hslabs_outcome *outcome);
 
+/* ---- Replaying a recording ---- */
+
+/** Hands the client a message a recording kept (`size` bytes, as the message listener gave them), as its connection
+ * hands what it receives: a recorded login and star data put a client that never connected in that star. Only before
+ * hslabs_connect; a client that replayed a message stays offline, and hslabs_connect refuses it. HSLABS_OK;
+ * HSLABS_NOT_FOUND for bytes that are no message of the game's; HSLABS_REFUSED for a client that connected or a
+ * forecast. */
+hslabs_result hslabs_replay_message(hslabs_client *client, const uint8_t *bytes, int size, hslabs_outcome *outcome);
+
 /* ---- Rebuilt stars ---- */
 
 /** What a message is, as far as a rebuild needs it (hslabs_recorded_message's kind). */

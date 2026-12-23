@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Replaying a recording (`Client::Replay`, `hslabs_replay_message`): a recorded login and star data put a client
+  that never connected in that star, offline.
 - Forecasts (`Client::Forecast`, `hslabs_open_forecast`): a client on a copy of the star, played on by the star's own
   logic, that every action and view works on, with its counter rolled and a sector revealed at will; its orders never
   reach the server.

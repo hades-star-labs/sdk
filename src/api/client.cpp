@@ -22,6 +22,7 @@
 #include <hslabs/unstable/forecast.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
+#include <hslabs/unstable/rebuilt_star.hpp>
 #include <hslabs/unstable/views/star_views.hpp>
 
 #include <atomic>
@@ -48,6 +49,7 @@ namespace outcomes = unstable::outcomes;
 const game::FieldName ModeManagerField{names::ClientApplication, "m_modeManager"};
 const game::FieldName InTransition{names::ClientApplication, "m_inTransition"};
 const game::ClassName ModeManager{"client_lib", "client_lib", "ModeManager"};
+const game::MethodName ReceiveMessage{names::ClientApplication, "ReceiveMessage", 1};
 const game::MethodName VisitSystem{ModeManager, "visitSystem", 1};
 
 // The one client Open has open, and whether the runtime has started.
@@ -350,6 +352,7 @@ Outcome Client::Connect() {
     try {
         if (!impl_->OwnCallbacks) return Finish(Result::Failed, "only a client Open made connects");
         if (impl_->Connected) return Finish(Result::Refused, "the client is connected already");
+        if (impl_->Replayed) return Finish(Result::Refused, "a client that replayed a recording stays offline");
         if (!HasAccount()) return Finish(Result::NotFound, "the state folder holds no account: link one first");
         impl_->Callbacks->Reset();
         client::ConnectAndLogIn(impl_->Handle.Get(), impl_->Accounts.Get(), *impl_->Callbacks);
@@ -875,6 +878,23 @@ Outcome Client::RevealSector(int scanner, int q, int r) {
         if (!unstable::forecast::RevealSector(here.System, scanner, q, r)) return NotFound("scanner", scanner);
         return Finish(Result::Ok);
     });
+}
+
+Outcome Client::Replay(const std::vector<uint8_t> &bytes) {
+    if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);
+    if (impl_->Copy) return Finish(Result::Refused, "a forecast takes no messages");
+    if (impl_->Connected) return Finish(Result::Refused, "the client is connected");
+    try {
+        Object *app = impl_->App.Get();
+        if (!app) return Finish(Result::NoStar, "no client");
+        game::Handle message(unstable::rebuilt::Unpack(bytes));
+        if (!message) return Finish(Result::NotFound, "the bytes are no message of the game's");
+        impl_->Replayed = true;
+        game::Invoke([&] { ReceiveMessage.As<void>()[app](message.Get()); });
+        return Finish(Result::Ok);
+    } catch (const std::exception &failure) {
+        return Finish(Result::Failed, failure.what());
+    }
 }
 
 }  // namespace hslabs

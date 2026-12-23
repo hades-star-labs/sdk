@@ -317,6 +317,16 @@ public:
     Outcome RevealSector(int scanner, int q, int r);
     ///@}
 
+    /// @name Replaying a recording
+    ///@{
+    /// A message a recording kept (its bytes, as the message listener gave them) handed to the client as its
+    /// connection hands what it receives: a recorded login and star data put a client that never connected in that
+    /// star, to read, act on as a plan and forecast from. Only before Connect; a client that replayed a message stays
+    /// offline, and Connect refuses it. Ok; NotFound for bytes that are no message of the game's; Refused for a client
+    /// that connected or a forecast.
+    Outcome Replay(const std::vector<uint8_t> &bytes);
+    ///@}
+
     /// The library's own state for this client.
     struct Impl;
 

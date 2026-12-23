@@ -156,6 +156,11 @@ with the game's reason. `hslabs_tick_forecast` plays the copy on, calling a step
 `hslabs_roll_counter` rolls its counter and `hslabs_reveal_sector` finishes a scan now. Close it with
 `hslabs_close_client` before the client.
 
+## Replaying a recording
+
+`hslabs_replay_message` hands a client that never connected a message a recording kept, as its connection would: a
+recorded login and star data put it in that star, offline. `hslabs_connect` refuses it afterwards.
+
 ## Rebuilt stars
 
 `hslabs_read_recorded_message` says what a kept message is; `hslabs_load_rebuilt_star` sets up the star a snapshot
