@@ -6,6 +6,7 @@
 #include <hslabs/unstable/rebuilt_star.hpp>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <exception>
 #include <memory>
@@ -312,6 +313,19 @@ hslabs_result hslabs_read_leg(hslabs_client *handle, int from, int to, hslabs_le
         for (int i = 0; hubs && i < capacity && i < (int)read->Hubs.size(); i++) hubs[i] = read->Hubs[i];
         if (leg)
             *leg = hslabs_leg{read->Distance, read->Straight, read->CrossesUnexplored ? 1 : 0, (int)read->Hubs.size()};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_tables_checksum(hslabs_client *handle, char checksum[33]) {
+    if (checksum) checksum[0] = 0;
+    if (!handle) return HSLABS_NOT_FOUND;
+    try {
+        std::string read = handle->Self->TablesChecksum();
+        if (read.size() != 32) return HSLABS_NOT_FOUND;
+        if (checksum) std::snprintf(checksum, 33, "%s", read.c_str());
         return HSLABS_OK;
     } catch (const std::exception &) {
         return HSLABS_FAILED;

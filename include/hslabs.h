@@ -603,6 +603,10 @@ typedef struct hslabs_leg {
 /** Reads the leg from one object's dock to another's, writing at most capacity of its hubs, in order, to hubs.
  * HSLABS_OK; HSLABS_NOT_FOUND for no such object; HSLABS_NO_STAR. */
 hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_leg *leg, int *hubs, int capacity);
+/** Reads the data tables' checksum the client sends the server when it connects, as 32 lowercase hexadecimal digits
+ * and a null into checksum, which holds 33. HSLABS_OK; HSLABS_NOT_FOUND for a client that holds no tables (a
+ * forecast). */
+hslabs_result hslabs_read_tables_checksum(hslabs_client *client, char checksum[33]);
 /** Reads what speeding up that many seconds costs in crystals, as the speed-up buttons price it. HSLABS_OK, or
  * HSLABS_NO_STAR when the client is in none. */
 hslabs_result hslabs_crystals_for_seconds(hslabs_client *client, int seconds, int *crystals);

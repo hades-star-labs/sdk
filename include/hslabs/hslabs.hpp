@@ -307,6 +307,10 @@ public:
     /// the ship's job capacity at its level and each module's ExtraTradeSlots at the player's unlock level of it.
     /// None for no such ship or design or when the client is in no star. Throws as ReadStar does.
     std::optional<int> DesignHold(int ship, int design) const;
+    /// The data tables' checksum the client sends the server when it connects (CsvHashes.OverallMD5), as 32 lowercase
+    /// hexadecimal digits: it names the set of tables the client runs. Empty for a client that holds no tables, such
+    /// as a forecast. Throws when the game's code fails.
+    std::string TablesChecksum() const;
     /// What speeding up that many seconds costs in crystals, as the speed-up buttons price it
     /// (LogicGlobals.GetNumPremiumCurrencyForTime). Throws as ReadStar does.
     int CrystalsForSeconds(int seconds) const;

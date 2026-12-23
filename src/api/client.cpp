@@ -28,6 +28,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <stdexcept>
@@ -889,6 +890,23 @@ std::optional<int> Client::DesignHold(int ship, int design) const {
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
     return read;
+}
+
+std::string Client::TablesChecksum() const {
+    static const game::FieldName csvHashes{names::ClientApplication, "m_csvHashes"};
+    static const game::ClassName hashesClass{"Logic", "Logic", "CsvHashes"};
+    static const game::MethodName overallMd5{hashesClass, "get_OverallMD5", 0};
+    Object *app = impl_->App.Get();
+    Object *hashes = app ? csvHashes.Read<Object *>(app) : nullptr;
+    if (!hashes) return "";
+    std::vector<uint8_t> md5 = game::Bytes(game::Run<game::ByteArray *>(overallMd5, hashes));
+    std::string text;
+    for (uint8_t byte : md5) {
+        char two[3];
+        std::snprintf(two, sizeof two, "%02x", byte);
+        text += two;
+    }
+    return text;
 }
 
 int Client::CrystalsForSeconds(int seconds) const {
