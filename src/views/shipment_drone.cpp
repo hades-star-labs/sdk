@@ -105,8 +105,7 @@ void AddDroneBay(Object *system, Object *player, Object *ship, ShipView &view) {
             DroneBayView bay;
             bay.Slot = slot;
             if (system) {
-                int spawned =
-                    game::Run<int>(GetSpawnedShip, ModuleData(module), game::Run<int>(GetStarType, system));
+                int spawned = game::Run<int>(GetSpawnedShip, ModuleData(module), game::Run<int>(GetStarType, system));
                 std::optional<Object *> data = At(ShipDataList.Read<game::List<Object *> *>(Tables()), spawned);
                 auto *capacity = data && *data ? JobCapacity.Read<game::List<int> *>(*data) : nullptr;
                 if (capacity && capacity->size > 0) {

@@ -210,8 +210,8 @@ struct DroneBayView {
     /// A launch's hydrogen, whole (LogicCommandActivateModule.GetActivationFuelCost).
     int LaunchHydrogen = 0;
     /// For the viewing player's own ships: the bonus the drone adds to each shipment it delivers, in percent, as the
-    /// launch sets it: the module's DroneDeliveryBonus at its level, the Shipment Computer's WaypointShipmentRewardBonus
-    /// and the drone's Trade Burst's TradeBurstShipmentBonus at the player's levels of them
+    /// launch sets it: the module's DroneDeliveryBonus at its level, the Shipment Computer's
+    /// WaypointShipmentRewardBonus and the drone's Trade Burst's TradeBurstShipmentBonus at the player's levels of them
     /// (GetShipmentDronePairModuleLevels); none when the player lacks either.
     std::optional<int> PayoutPercent;
 };
@@ -301,7 +301,7 @@ struct ObjectView {
     /// For one that holds shipments: the shipment slots free, overload allowed
     /// (LogicUnloadJobFromFleetCommand.GetFreeOutpostCapacity).
     int FreeRoom = 0;
-    Point Dock;  ///< where a ship docks at it (GetDockPosition)
+    Point Dock;                                      ///< where a ship docks at it (GetDockPosition)
     std::optional<ShipmentTimerView> ShipmentTimer;  ///< for one that makes shipments: its timer
     /// It could make shipments now (CanGenerateShipmentsNow and CanGenerateShipmentsBecauseOfArtifacts).
     bool CanMakeShipmentsNow = false;
