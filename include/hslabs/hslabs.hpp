@@ -46,6 +46,7 @@ struct Outcome {
     int Crystals = 0;                     ///< what it costs in crystals
     int Seconds = 0;                      ///< a scan: how long it takes
     int Scanner = 0;                      ///< a scan: the scanner's object id
+    int Shipments = 0;                    ///< a trade dialog order: the shipments it loads or unloads
     std::string Reason;                   ///< why it was refused or failed, in the game's words when it has them
     std::optional<std::string> ReasonId;  ///< the game's text id for the refusal (TID_...), when it gives one
 
@@ -293,6 +294,18 @@ public:
     /// takes, the jumps between linked hubs free, else straight. None for no such object or when the client is in no
     /// star. Throws as ReadStar does.
     std::optional<views::LegView> Leg(int from, int to) const;
+    /// The sector at a point as the star's hex grid places it (LogicHexGridMap.GetSectorAtPosition), as its (q, r);
+    /// none outside the grid or when the client is in no star. Throws as ReadStar does.
+    std::optional<std::pair<int, int>> SectorAt(views::Point position) const;
+    /// The sectors a Shipment Drone launched in a sector can reach: the sector itself and each the game's lane search
+    /// finds accessible from it (FindAllAccessibleSectorsFrom) by a direct warp lane path (FindDirectWarpLanePath)
+    /// that Cerberus does not hold, in the search's order. None for no such sector or when the client is in no star.
+    /// Throws as ReadStar does.
+    std::optional<std::vector<std::pair<int, int>>> DroneSectors(int q, int r) const;
+    /// The shipment slots a ship would have in one of the player's saved designs, as the design's hold is counted:
+    /// the ship's job capacity at its level and each module's ExtraTradeSlots at the player's unlock level of it.
+    /// None for no such ship or design or when the client is in no star. Throws as ReadStar does.
+    std::optional<int> DesignHold(int ship, int design) const;
     /// What speeding up that many seconds costs in crystals, as the speed-up buttons price it
     /// (LogicGlobals.GetNumPremiumCurrencyForTime). Throws as ReadStar does.
     int CrystalsForSeconds(int seconds) const;

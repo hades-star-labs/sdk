@@ -19,14 +19,14 @@ const game::ClassName ReplaceModules{"Logic", "Logic", "LogicCommandReplaceShipM
 const game::MethodName NewReplaceModules{ReplaceModules, ".ctor", 2};
 const game::MethodName IsValidCommandForShip{ReplaceModules, "IsValidCommandForShip", 1};
 
+}  // namespace
+
 std::vector<Object *> Designs(Object *player) {
-    Object *library = game::Run<Object *>(GetShipDesignLibrary, player);
+    Object *library = player ? game::Run<Object *>(GetShipDesignLibrary, player) : nullptr;
     auto *designs = library ? CustomShipDesigns.Read<game::List<Object *> *>(library) : nullptr;
     if (!designs) return {};
     return std::vector<Object *>(designs->items->m_Items, designs->items->m_Items + designs->size);
 }
-
-}  // namespace
 
 std::vector<int> DesignsForShip(Object *player, Object *ship) {
     std::vector<int> offered;

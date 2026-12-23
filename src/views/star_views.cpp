@@ -5,6 +5,7 @@
 #include <hslabs/unstable/actions/module.hpp>
 #include <hslabs/unstable/client/move_record.hpp>
 
+#include "shipment_drone.hpp"
 #include "star_details.hpp"
 
 namespace hslabs::views {
@@ -332,6 +333,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
         }
         slot++;
     }
+    details::AddDroneBay(ShipSystem(ship), player, ship, view);
     if (own) {
         std::vector<Object *> designs = DesignObjects(player);
         for (int i = 0; i < (int)designs.size(); i++) {

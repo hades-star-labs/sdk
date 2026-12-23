@@ -347,6 +347,55 @@ hslabs_result hslabs_read_move_path(hslabs_client *handle, int ship, int destina
     }
 }
 
+hslabs_result hslabs_read_sector_at(hslabs_client *handle, int x, int y, int *q, int *r) {
+    if (q) *q = 0;
+    if (r) *r = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::optional<std::pair<int, int>> sector = handle->Self->SectorAt(views::Point{x, y});
+        if (!sector) return HSLABS_REFUSED;
+        if (q) *q = sector->first;
+        if (r) *r = sector->second;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_drone_sectors(hslabs_client *handle, int q, int r, int *qs, int *rs, int capacity,
+                                        int *count) {
+    if (count) *count = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::optional<std::vector<std::pair<int, int>>> sectors = handle->Self->DroneSectors(q, r);
+        if (!sectors) return HSLABS_NOT_FOUND;
+        for (int i = 0; i < capacity && i < (int)sectors->size(); i++) {
+            if (qs) qs[i] = (*sectors)[i].first;
+            if (rs) rs[i] = (*sectors)[i].second;
+        }
+        if (count) *count = (int)sectors->size();
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_design_hold(hslabs_client *handle, int ship, int design, int *hold) {
+    if (hold) *hold = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::optional<int> read = handle->Self->DesignHold(ship, design);
+        if (!read) return HSLABS_NOT_FOUND;
+        if (hold) *hold = *read;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
 void hslabs_free_star(hslabs_star_view *view) { delete view; }
 
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
@@ -562,6 +611,21 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     out->refittable = from.Refittable ? 1 : 0;
     out->hydrogen_per_5000 = from.HydrogenPer5000;
     out->rush_discount = from.RushDiscount;
+    if (from.DroneBay) {
+        out->has_drone_bay = 1;
+        out->drone_bay_slot = from.DroneBay->Slot;
+        out->drone_bay_hold = from.DroneBay->Hold;
+        out->drone_bay_launch_hydrogen = from.DroneBay->LaunchHydrogen;
+        if (from.DroneBay->PayoutPercent) {
+            out->has_drone_payout = 1;
+            out->drone_payout_percent = *from.DroneBay->PayoutPercent;
+        }
+    }
+    if (from.DroneRoot) {
+        out->has_drone_root = 1;
+        out->drone_root_x = from.DroneRoot->X;
+        out->drone_root_y = from.DroneRoot->Y;
+    }
     return 0;
 }
 
@@ -602,6 +666,7 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
     Copy(out->not_ready_id, from.NotReadyId.value_or(""));
     out->speeds_mining = from.SpeedsMining ? 1 : 0;
     out->unlocked = from.Unlocked ? 1 : 0;
+    out->launches_drone = from.LaunchesDrone ? 1 : 0;
     return 0;
 }
 

@@ -13,6 +13,9 @@
 
 namespace hslabs::unstable::actions {
 
+/// The player's saved designs (LogicShipDesign), in the design library's order; none for no player.
+std::vector<game::Object *> Designs(game::Object *player);
+
 /// The player's saved designs (LogicShipDesign) the list offers for the ship: those for its ship type, by their index
 /// in the player's design library.
 std::vector<int> DesignsForShip(game::Object *player, game::Object *ship);

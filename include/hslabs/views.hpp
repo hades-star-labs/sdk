@@ -78,6 +78,8 @@ struct ModuleView {
     /// For the viewing player's own ships: the player has unlocked the module (the tech manager's
     /// GetModuleBaseUnlockLevel is 0 or more).
     bool Unlocked = false;
+    /// It launches a Shipment Drone: its data gives the drone a delivery bonus (DroneDeliveryBonus).
+    bool LaunchesDrone = false;
 };
 
 /// A point of a ship's route.
@@ -199,6 +201,21 @@ struct MinerView {
     bool WaitingForStorage = false;
 };
 
+/// A ship's Shipment Drone module (the first of its modules that launches one) and the drone it would launch.
+struct DroneBayView {
+    int Slot = 0;  ///< the module's slot, as ActivateModuleOn takes it
+    /// The hold of the drone it launches in this star: the spawned ship's job capacity at the module's level (the
+    /// last level's past the table); 0 when it spawns no ship here (GetSpawnedShip).
+    int Hold = 0;
+    /// A launch's hydrogen, whole (LogicCommandActivateModule.GetActivationFuelCost).
+    int LaunchHydrogen = 0;
+    /// For the viewing player's own ships: the bonus the drone adds to each shipment it delivers, in percent, as the
+    /// launch sets it: the module's DroneDeliveryBonus at its level, the Shipment Computer's WaypointShipmentRewardBonus
+    /// and the drone's Trade Burst's TradeBurstShipmentBonus at the player's levels of them
+    /// (GetShipmentDronePairModuleLevels); none when the player lacks either.
+    std::optional<int> PayoutPercent;
+};
+
 /// A ship of the star.
 struct ShipView {
     int Id = 0;          ///< its object id in the star, as the actions take it
@@ -235,6 +252,10 @@ struct ShipView {
     /// The hydrogen discount its Rush module gives a move in a Yellow Star, in percent, at the module's level
     /// (RushYSHydroDc); 0 with no Rush.
     int RushDiscount = 0;
+    /// For a ship with a Shipment Drone module: the module and the drone it launches.
+    std::optional<DroneBayView> DroneBay;
+    /// For a Shipment Drone: where it was launched from (GetDockedRootPosition).
+    std::optional<Point> DroneRoot;
 };
 
 /// The timer that makes an object's shipments (LogicShipmentGenerationComponent).

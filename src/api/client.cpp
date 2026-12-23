@@ -2,6 +2,7 @@
 // step, the connection's state, visiting a star, leaving and linking a device; then the actions and views, each on the
 // star the client is in now, by the ids the game gives ships and objects.
 #include "client_impl.hpp"
+#include "../views/shipment_drone.hpp"
 
 #include <hslabs/unstable/actions/artifact_storage.hpp>
 #include <hslabs/unstable/actions/building_orders.hpp>
@@ -175,7 +176,10 @@ Outcome ShipmentOrder(const Client::Impl &impl, int transport, bool send, PlanIt
         Object *found = ShipOf(here, transport);
         if (!found) return NotFound("ship", transport);
         actions::PlannedShipmentOrder plan = planIt(here.Player, found);
-        return Conclude(plan, send, [&] { return actions::SendShipmentOrder(here.App, std::move(plan)).Sent; });
+        Outcome counted;
+        counted.Shipments = (int)plan.Shipments.size();
+        return Conclude(plan, send, counted,
+                        [&] { return actions::SendShipmentOrder(here.App, std::move(plan)).Sent; });
     });
 }
 
@@ -848,6 +852,39 @@ std::optional<views::LegView> Client::Leg(int from, int to) const {
             }
         }
         read = std::move(leg);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+std::optional<std::pair<int, int>> Client::SectorAt(views::Point position) const {
+    std::optional<std::pair<int, int>> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::details::SectorAt(here.System, position);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+std::optional<std::vector<std::pair<int, int>>> Client::DroneSectors(int q, int r) const {
+    std::optional<std::vector<std::pair<int, int>>> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::details::DroneSectors(here.System, q, r);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+std::optional<int> Client::DesignHold(int ship, int design) const {
+    std::optional<int> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        std::vector<Object *> designs = actions::Designs(here.Player);
+        if (!found || design < 0 || design >= (int)designs.size() || !designs[design]) return Finish(Result::Ok);
+        read = views::details::DesignHold(here.Player, found, designs[design]);
         return Finish(Result::Ok);
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);

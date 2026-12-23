@@ -48,6 +48,7 @@ typedef struct hslabs_outcome {
     int crystals;           /**< what it costs in crystals */
     int seconds;            /**< a scan: how long it takes */
     int scanner;            /**< a scan: the scanner's object id */
+    int shipments;          /**< a trade dialog order: the shipments it loads or unloads */
 } hslabs_outcome;
 
 /** How the trade dialog sorts the shipments offered (Load All and Load Similar follow its order). */
@@ -384,6 +385,15 @@ typedef struct hslabs_ship {
     int refittable;          /**< a saved design can be put on it here now, as the ship screen offers its refit */
     int hydrogen_per_5000;   /**< the hydrogen it uses per 5000 of distance, in thousandths; 0 for no capital ship */
     int rush_discount;       /**< the hydrogen discount of its Rush module in a Yellow Star, in percent; 0 with none */
+    int has_drone_bay;       /**< it has a Shipment Drone module: the drone_bay_ fields */
+    int drone_bay_slot;      /**< the module's slot, as hslabs_activate_module takes it */
+    int drone_bay_hold;      /**< the hold of the drone it launches in this star */
+    int drone_bay_launch_hydrogen; /**< a launch's hydrogen, whole */
+    int has_drone_payout;    /**< the player's own ship with both pair modules: drone_payout_percent */
+    int drone_payout_percent; /**< the bonus the drone adds to each shipment it delivers, in percent */
+    int has_drone_root;      /**< a Shipment Drone: drone_root_x and drone_root_y */
+    int drone_root_x;        /**< where it was launched from */
+    int drone_root_y;
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -405,6 +415,7 @@ typedef struct hslabs_module {
     char not_ready_id[128]; /**< the game's text id for why not (TID_...), or empty */
     int speeds_mining;      /**< a Mining slot's module that speeds mining, such as Mining Boost */
     int unlocked;           /**< the player's own ships: the player has unlocked the module */
+    int launches_drone;     /**< it launches a Shipment Drone */
 } hslabs_module;
 
 /** A shipment or artifact, as the trade dialog and the artifact dialog list it. */
@@ -597,6 +608,16 @@ hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_le
 hslabs_result hslabs_crystals_for_seconds(hslabs_client *client, int seconds, int *crystals);
 hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
                                     int *count);
+/** Reads the sector at a point as the star's hex grid places it. HSLABS_OK; HSLABS_REFUSED outside the grid;
+ * HSLABS_NO_STAR. */
+hslabs_result hslabs_read_sector_at(hslabs_client *client, int x, int y, int *q, int *r);
+/** Reads the sectors a Shipment Drone launched in sector (q, r) can reach, writing at most capacity of them to qs and
+ * rs and how many there are to count. HSLABS_OK; HSLABS_NOT_FOUND for no such sector; HSLABS_NO_STAR. */
+hslabs_result hslabs_read_drone_sectors(hslabs_client *client, int q, int r, int *qs, int *rs, int capacity,
+                                        int *count);
+/** Reads the shipment slots a ship would have in one of the player's saved designs. HSLABS_OK; HSLABS_NOT_FOUND for
+ * no such ship or design; HSLABS_NO_STAR. */
+hslabs_result hslabs_read_design_hold(hslabs_client *client, int ship, int design, int *hold);
 void hslabs_free_star(hslabs_star_view *view);
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star);
 /** Each getter returns 0, or -1 for an index out of range. */
