@@ -669,6 +669,12 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->free_room = from.FreeRoom;
     out->dock_x = from.Dock.X;
     out->dock_y = from.Dock.Y;
+    if (from.ShipmentTimer) {
+        out->has_shipment_timer = 1;
+        out->shipment_ticks_to_next = from.ShipmentTimer->TicksToNext;
+        out->shipment_period_seconds = from.ShipmentTimer->PeriodSeconds;
+        out->shipment_generating = from.ShipmentTimer->Generating ? 1 : 0;
+    }
     if (from.Transfer) {
         out->transfer = 1;
         out->transfer_hydrogen_deposit = from.Transfer->HydrogenDeposit;

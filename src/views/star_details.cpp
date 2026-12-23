@@ -30,6 +30,10 @@ const game::ClassName SlotTypes{LogicModuleData, "ModuleSlotType"};
 const game::FieldName JobRefreshEnabled{LogicStaticObject, "m_jobRefreshEnabled"};
 const game::MethodName CanGenerateNow{LogicStaticObject, "CanGenerateShipmentsNow", 0};
 const game::MethodName CanGenerateForArtifacts{LogicStaticObject, "CanGenerateShipmentsBecauseOfArtifacts", 0};
+const game::ClassName ShipmentGeneration{"Logic", "Logic", "LogicShipmentGenerationComponent"};
+const game::FieldName TicksForNext{ShipmentGeneration, "m_ticksForNextShipment"};
+const game::ClassName LogicGameObject{"Logic", "Logic", "LogicGameObject"};
+const game::MethodName GetShipmentGenerationPeriod{LogicGameObject, "GetShipmentGenerationPeriod", 1};
 const game::ClassName LogicSpaceBuildingData{"Logic", "Logic", "LogicSpaceBuildingData"};
 const game::FieldName SectorUnlockTime{LogicSpaceBuildingData, "SectorUnlockTime"};
 const game::MethodName BuildingUpgradeLevel{LogicSpaceBuilding, "get_UpgradeLevel", 0};
@@ -188,6 +192,11 @@ void AddObject(Object *item, int64_t playerId, ObjectView &view) {
     if (view.HoldsShipments) view.FreeRoom = FreeOutpostCapacity(item);
     Vector2 dock = DockPosition(item);
     view.Dock = {dock.x, dock.y};
+    if (Object *timer = Component(item, ShipmentGeneration)) {
+        view.ShipmentTimer = ShipmentTimerView{TicksForNext.Read<int>(timer),
+                                               game::CallVirtual<int>(item, GetShipmentGenerationPeriod, -1),
+                                               game::CallVirtual<bool>(item, CanGenerateNow)};
+    }
     view.CanMakeShipmentsNow =
         game::CallVirtual<bool>(item, CanGenerateNow) && game::CallVirtual<bool>(item, CanGenerateForArtifacts);
     if (view.Lane) view.Lane->ActivationSeconds = LaneActivationSeconds();

@@ -6,6 +6,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- An object's shipment timer: the ticks to its next firing, its period and whether it makes shipments now.
 - What speeding up a number of seconds costs in crystals (`Client::CrystalsForSeconds`, `hslabs_crystals_for_seconds`).
 - A leg between two objects as the client flies it (`Client::Leg`, `hslabs_read_leg`), an object's dock, whether it
   holds shipments and its free room, a ship's hydrogen per distance and Rush discount, and

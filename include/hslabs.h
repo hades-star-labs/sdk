@@ -526,6 +526,10 @@ typedef struct hslabs_object {
     int free_room;          /**< for one that holds shipments: the shipment slots free, overload allowed */
     int dock_x;             /**< where a ship docks at it, in the game's units */
     int dock_y;
+    int has_shipment_timer;      /**< it makes shipments: shipment_ fields */
+    int shipment_ticks_to_next;  /**< the ticks until its timer next fires */
+    int shipment_period_seconds; /**< the time between firings at its level */
+    int shipment_generating;     /**< it makes shipments now: on, and no artifact here */
 } hslabs_object;
 
 /** A slot of a research station. */

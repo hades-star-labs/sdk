@@ -237,6 +237,13 @@ struct ShipView {
     int RushDiscount = 0;
 };
 
+/// The timer that makes an object's shipments (LogicShipmentGenerationComponent).
+struct ShipmentTimerView {
+    int TicksToNext = 0;      ///< the ticks until it next fires (m_ticksForNextShipment)
+    int PeriodSeconds = 0;    ///< the time between firings at the object's level (GetShipmentGenerationPeriod)
+    bool Generating = false;  ///< it makes shipments now: on, and no artifact here (CanGenerateShipmentsNow)
+};
+
 /// A leg between two objects as the game's client flies it: through the warp lanes its search (WarpLanePathfinding)
 /// takes, else straight, a straight leg crossing a sector no one has explored being no leg the client sends.
 struct LegView {
@@ -274,6 +281,7 @@ struct ObjectView {
     /// (LogicUnloadJobFromFleetCommand.GetFreeOutpostCapacity).
     int FreeRoom = 0;
     Point Dock;  ///< where a ship docks at it (GetDockPosition)
+    std::optional<ShipmentTimerView> ShipmentTimer;  ///< for one that makes shipments: its timer
     /// It could make shipments now (CanGenerateShipmentsNow and CanGenerateShipmentsBecauseOfArtifacts).
     bool CanMakeShipmentsNow = false;
     int StorageMax = 0;                    ///< for a building that stores artifacts: the most it holds
