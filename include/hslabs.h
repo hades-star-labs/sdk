@@ -588,6 +588,9 @@ typedef struct hslabs_leg {
 /** Reads the leg from one object's dock to another's, writing at most capacity of its hubs, in order, to hubs.
  * HSLABS_OK; HSLABS_NOT_FOUND for no such object; HSLABS_NO_STAR. */
 hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_leg *leg, int *hubs, int capacity);
+/** Reads what speeding up that many seconds costs in crystals, as the speed-up buttons price it. HSLABS_OK, or
+ * HSLABS_NO_STAR when the client is in none. */
+hslabs_result hslabs_crystals_for_seconds(hslabs_client *client, int seconds, int *crystals);
 hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
                                     int *count);
 void hslabs_free_star(hslabs_star_view *view);

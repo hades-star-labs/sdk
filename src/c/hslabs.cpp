@@ -310,7 +310,21 @@ hslabs_result hslabs_read_leg(hslabs_client *handle, int from, int to, hslabs_le
         std::optional<views::LegView> read = handle->Self->Leg(from, to);
         if (!read) return HSLABS_NOT_FOUND;
         for (int i = 0; hubs && i < capacity && i < (int)read->Hubs.size(); i++) hubs[i] = read->Hubs[i];
-        if (leg) *leg = hslabs_leg{read->Distance, read->Straight, read->CrossesUnexplored ? 1 : 0, (int)read->Hubs.size()};
+        if (leg)
+            *leg = hslabs_leg{read->Distance, read->Straight, read->CrossesUnexplored ? 1 : 0, (int)read->Hubs.size()};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_crystals_for_seconds(hslabs_client *handle, int seconds, int *crystals) {
+    if (crystals) *crystals = 0;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        int read = handle->Self->CrystalsForSeconds(seconds);
+        if (crystals) *crystals = read;
         return HSLABS_OK;
     } catch (const std::exception &) {
         return HSLABS_FAILED;

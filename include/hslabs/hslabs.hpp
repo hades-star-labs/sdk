@@ -293,6 +293,9 @@ public:
     /// takes, the jumps between linked hubs free, else straight. None for no such object or when the client is in no
     /// star. Throws as ReadStar does.
     std::optional<views::LegView> Leg(int from, int to) const;
+    /// What speeding up that many seconds costs in crystals, as the speed-up buttons price it
+    /// (LogicGlobals.GetNumPremiumCurrencyForTime). Throws as ReadStar does.
+    int CrystalsForSeconds(int seconds) const;
     /// The player's saved designs, as the replace loadout list offers them, in the library's order; none when the
     /// client is in no star. Throws as ReadStar does.
     std::optional<std::vector<views::DesignView>> ReadDesigns() const;
