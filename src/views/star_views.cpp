@@ -50,6 +50,16 @@ const game::FieldName AllowedMiningSectors{LogicMiningComponent, "AllowedMiningS
 const game::MethodName GetIsMining{LogicMiningComponent, "get_IsMining", 0};
 const game::MethodName HydrogenCapacityFP3{LogicMiningComponent, "GetTotalHydroCapacityFP3", 0};
 const game::MethodName MaxMiningSectors{LogicMiningComponent, "GetMaxMiningSectorsToClear", 0};
+const game::FieldName WaitingForStorage{LogicMiningComponent, "m_waitingForHydrogenStatus"};
+const game::FieldName TicksToNextAsteroid{Sector, "m_ticksRemainingForNextAsteroidSpawn"};
+const game::ClassName LogicModuleData{"Logic", "Logic", "LogicModuleData"};
+const game::FieldName ModuleSlotType{LogicModuleData, "SlotType"};
+const game::ClassName ModuleSlotTypes{LogicModuleData, "ModuleSlotType"};
+const game::FieldName MiningSlot{ModuleSlotTypes, "Mining"};
+const game::MethodName HasMiningSpeedModifier{LogicModuleData, "HasMiningSpeedModifier", 0};
+const game::MethodName GetTechManager{names::LogicHumanPlayer, "get_TechManager", 0};
+const game::ClassName LogicTechManager{"Logic", "Logic", "LogicTechManager"};
+const game::MethodName GetModuleBaseUnlockLevel{LogicTechManager, "GetModuleBaseUnlockLevel", 1};
 const game::FieldName LinkedObjectId{LogicWarpLaneComponent, "m_linkedObjectId"};
 const game::FieldName LastLinkedObjectId{LogicWarpLaneComponent, "m_lastLinkedObjectId"};
 const game::FieldName ActivationTicksRemaining{LogicWarpLaneComponent, "m_activationTicksRemaining"};
@@ -156,6 +166,7 @@ std::optional<MinerView> ReadMiner(Object *ship) {
         view.Program.emplace_back(program->items->m_Items[i], program->items->m_Items[i + 1]);
     }
     view.ProgramLength = game::Run<int>(MaxMiningSectors, mining);
+    view.WaitingForStorage = WaitingForStorage.Read<bool>(mining);
     return view;
 }
 
@@ -182,6 +193,7 @@ std::vector<SectorView> ReadSectors(Object *system, Object *player) {
         view.Explored = player && game::Run<bool>(IsVisibleByPlayer, sector, playerId);
         details::AddSector(system, sector, playerId, view);
         view.Cerberus = game::Run<bool>(HasCerberus, sector);
+        view.NextFieldTicks = TicksToNextAsteroid.Read<int>(sector);
         view.Data = ReadSectorData(sector);
         view.PlanetsAndMoons = Ids(SortedPlanetsAndMoons.Read<Object *>(sector));
         view.AsteroidFields = Ids(SortedAsteroidFields.Read<Object *>(sector));
@@ -276,6 +288,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
     view.Type = NameOfData(ShipData(ship)).value_or("");
     view.Level = ShipUpgradeLevel.Read<int>(ship);
     view.Drone = IsDrone(ship);
+    if (Object *system = ShipSystem(ship)) view.WhiteStarOnly = ForWhiteStarOnly(system, ship);
     view.Position = PointOf(Position(ship));
     view.HP = game::Run<int>(CurrentHP, ship);
     view.MaxHP = game::Run<int>(MaxHP, ship);
@@ -301,7 +314,12 @@ ShipView ReadShipObject(Object *ship, Object *player) {
             seen.Level = ModuleLevel(module);
             seen.CooldownTicks = CooldownTimer.Read<int>(module);
             seen.ActiveTicks = ActiveTimer.Read<int>(module);
+            Object *data = ModuleData(module);
+            seen.SpeedsMining = data && ModuleSlotType.Read<int>(data) == MiningSlot.Constant<int>() &&
+                                game::Run<bool>(HasMiningSpeedModifier, data);
             if (own) {
+                Object *tech = game::Run<Object *>(GetTechManager, player);
+                seen.Unlocked = data && tech && game::Run<int>(GetModuleBaseUnlockLevel, tech, DataIndex(data)) >= 0;
                 actions::ModuleReadiness readiness = actions::CheckModule(player, ship, module);
                 seen.Ready = readiness.Ready;
                 seen.NotReady = std::move(readiness.Refusal);

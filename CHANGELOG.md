@@ -10,6 +10,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   asteroid fields' hydrogen, shipment details, ships' holds, scannable sectors and the player's HUD.
 - The star view gives a Quantum Star's data, gates, players and log, its storage, transfers, Ice Planet and Cerberus
   bases.
+- Views of what mining reads: a sector's ticks to its next asteroid field, an asteroid field's hydrogen in
+  thousandths, a Miner waiting for the hydrogen storage, a module that speeds mining and whether the player has
+  unlocked it, and a ship for White Stars only.
 - Rebuilt stars (`RebuiltStar`, `hslabs_load_rebuilt_star`): a star set up from its snapshot message and played on
   offline with the orders the server confirmed, and `ReadRecordedMessage` to say what a kept message is.
 - A stable message listener (`SetMessageListener`, `hslabs_set_message_listener`): every message sent and received,

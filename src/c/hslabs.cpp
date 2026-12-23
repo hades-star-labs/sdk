@@ -413,6 +413,7 @@ int hslabs_star_sector(const hslabs_star_view *view, int sector, hslabs_sector *
     out->field_count = int(from.AsteroidFields.size());
     out->building_count = int(from.Buildings.size());
     out->scannable = from.Scannable ? 1 : 0;
+    out->next_field_ticks = from.NextFieldTicks;
     return 0;
 }
 
@@ -453,6 +454,7 @@ int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner 
     out->capacity_fp3 = from.CapacityFP3;
     out->program_count = int(from.Program.size());
     out->program_length = from.ProgramLength;
+    out->waiting_for_storage = from.WaitingForStorage ? 1 : 0;
     return 0;
 }
 
@@ -498,6 +500,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
         out->drone_hydrogen = from.ShipmentDrone->first;
         out->drone_seconds_left = from.ShipmentDrone->second;
     }
+    out->white_star_only = from.WhiteStarOnly ? 1 : 0;
     return 0;
 }
 
@@ -536,6 +539,8 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
     out->ready = from.Ready ? 1 : 0;
     Copy(out->not_ready, from.NotReady);
     Copy(out->not_ready_id, from.NotReadyId.value_or(""));
+    out->speeds_mining = from.SpeedsMining ? 1 : 0;
+    out->unlocked = from.Unlocked ? 1 : 0;
     return 0;
 }
 
@@ -594,6 +599,7 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     }
     out->has_hydrogen_left = from.HydrogenLeft ? 1 : 0;
     out->hydrogen_left = from.HydrogenLeft.value_or(0);
+    out->hydrogen_left_fp3 = from.HydrogenLeftFP3.value_or(0);
     out->makes_shipments = from.MakesShipments ? 1 : 0;
     out->max_shipments = from.MaxShipments;
     out->can_make_shipments_now = from.CanMakeShipmentsNow ? 1 : 0;

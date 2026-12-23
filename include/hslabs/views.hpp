@@ -73,6 +73,11 @@ struct ModuleView {
     bool Ready = false;
     std::string NotReady;                   ///< why not, in the game's words when it has them
     std::optional<std::string> NotReadyId;  ///< the game's text id for why not (TID_...), when it gives one
+    /// A Mining slot's module that speeds mining (ModuleSlotType Mining, HasMiningSpeedModifier), such as Mining Boost.
+    bool SpeedsMining = false;
+    /// For the viewing player's own ships: the player has unlocked the module (the tech manager's
+    /// GetModuleBaseUnlockLevel is 0 or more).
+    bool Unlocked = false;
 };
 
 /// A point of a ship's route.
@@ -176,6 +181,8 @@ struct SectorView {
     std::vector<int> Buildings;          ///< the ids of its buildings, in the game's order
     /// Hidden from the player but next to one of their idle scanners, which could reveal it (CanBeUnlocked).
     bool Scannable = false;
+    /// The ticks until an asteroid field next grows back in it (m_ticksRemainingForNextAsteroidSpawn).
+    int NextFieldTicks = 0;
 };
 
 /// What a Miner is doing (its LogicMiningComponent).
@@ -187,15 +194,20 @@ struct MinerView {
     int CapacityFP3 = 0;                              ///< its hold, in thousandths
     std::vector<std::pair<int, int>> Program;         ///< the sectors of its program, in order
     int ProgramLength = 0;                            ///< how many sectors a program of it takes
+    /// Docked after unloading, waiting for the server's word on the hydrogen storage before it takes up its program
+    /// again (m_waitingForHydrogenStatus).
+    bool WaitingForStorage = false;
 };
 
 /// A ship of the star.
 struct ShipView {
-    int Id = 0;                       ///< its object id in the star, as the actions take it
-    int64_t Owner = 0;                ///< the player it belongs to
-    std::string Type;                 ///< its data name, such as "Transport"
-    int Level = 0;                    ///< ShipUpgradeLevel
-    bool Drone = false;               ///< a drone rather than a ship of the player's fleet
+    int Id = 0;          ///< its object id in the star, as the actions take it
+    int64_t Owner = 0;   ///< the player it belongs to
+    std::string Type;    ///< its data name, such as "Transport"
+    int Level = 0;       ///< ShipUpgradeLevel
+    bool Drone = false;  ///< a drone rather than a ship of the player's fleet
+    /// For White Stars only (IsWSOnlyShip), or docked at the White Star Scanner for the corporation's search.
+    bool WhiteStarOnly = false;
     Point Position;                   ///< where it is now
     int HP = 0;                       ///< its hull now
     int MaxHP = 0;                    ///< its hull when whole
@@ -233,8 +245,11 @@ struct ObjectView {
     std::optional<ScannerView> Scanner;                      ///< for a building that scans sectors
     std::optional<MoonView> Moon;                            ///< for a moon: its size and orbit
     std::optional<int> HydrogenLeft;  ///< for an asteroid field: the whole hydrogen left in it for the viewing player
-    bool MakesShipments = false;      ///< it makes shipments (m_jobRefreshEnabled)
-    int MaxShipments = 0;             ///< the most shipments it offers at once
+    /// For an asteroid field: the hydrogen left in it for the viewing player, in thousandths
+    /// (HydroQuantityRemainingFP3ForPlayer).
+    std::optional<int> HydrogenLeftFP3;
+    bool MakesShipments = false;  ///< it makes shipments (m_jobRefreshEnabled)
+    int MaxShipments = 0;         ///< the most shipments it offers at once
     /// It could make shipments now (CanGenerateShipmentsNow and CanGenerateShipmentsBecauseOfArtifacts).
     bool CanMakeShipmentsNow = false;
     int StorageMax = 0;                    ///< for a building that stores artifacts: the most it holds

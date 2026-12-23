@@ -339,6 +339,7 @@ typedef struct hslabs_sector {
     int field_count;        /**< its asteroid fields: hslabs_star_sector_field */
     int building_count;     /**< its buildings: hslabs_star_sector_building */
     int scannable;          /**< hidden, but next to one of the player's idle scanners, which could reveal it */
+    int next_field_ticks;   /**< the ticks until an asteroid field next grows back in it */
 } hslabs_sector;
 
 /** What a Miner is doing. */
@@ -351,6 +352,7 @@ typedef struct hslabs_miner {
     int capacity_fp3;    /**< its hold, in thousandths */
     int program_count;   /**< the sectors of its program: hslabs_star_ship_program */
     int program_length;  /**< how many sectors a program of it takes */
+    int waiting_for_storage; /**< docked after unloading, waiting for the server's word on the hydrogen storage */
 } hslabs_miner;
 
 /** A ship of the star. */
@@ -377,6 +379,7 @@ typedef struct hslabs_ship {
     int shipment_drone;      /**< a Shipment Drone: drone_hydrogen and drone_seconds_left */
     int drone_hydrogen;      /**< the hydrogen it carries */
     int drone_seconds_left;  /**< the seconds it has left */
+    int white_star_only;     /**< for White Stars only, or docked at the White Star Scanner */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -396,6 +399,8 @@ typedef struct hslabs_module {
     int ready;              /**< the player's own ships: its button can be pressed now */
     char not_ready[512];    /**< why not, in the game's words when it has them */
     char not_ready_id[128]; /**< the game's text id for why not (TID_...), or empty */
+    int speeds_mining;      /**< a Mining slot's module that speeds mining, such as Mining Boost */
+    int unlocked;           /**< the player's own ships: the player has unlocked the module */
 } hslabs_module;
 
 /** A shipment or artifact, as the trade dialog and the artifact dialog list it. */
@@ -512,6 +517,7 @@ typedef struct hslabs_object {
     int base_vulnerable;        /**< it is set against a player: base_vulnerable_to */
     hslabs_player_info base_vulnerable_to; /**< when base_vulnerable: the player it can be hurt by */
     int upgrading;              /**< a planet being colonised or upgraded */
+    int hydrogen_left_fp3;  /**< an asteroid field: the hydrogen left in it for the viewing player, in thousandths */
 } hslabs_object;
 
 /** A slot of a research station. */

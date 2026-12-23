@@ -27,16 +27,18 @@ depart. It also lists:
 - `Route`: its waypoints, including orders already sent that the server has not run yet, as the game's move helper
   predicts them;
 - `Cargo`: the shipments and artifacts aboard;
-- `Modules`: each fitted module, by slot, with its level, cooldown and, for your own ships, whether its button can be
-  pressed now and why not;
+- `Modules`: each fitted module, by slot, with its level, cooldown, whether it speeds mining and, for your own ships,
+  whether you have unlocked it and whether its button can be pressed now and why not;
 - `Miner`, for a Miner: whether it is mining and in which sector, the asteroid field it last made for, the hydrogen
-  aboard against its hold, and its program: the sectors in order, and how many a program of it takes
-  (C: `hslabs_star_ship_miner`, `hslabs_star_ship_program`);
+  aboard against its hold, its program: the sectors in order, and how many a program of it takes, and whether it waits
+  for the server's word on the hydrogen storage after unloading (C: `hslabs_star_ship_miner`,
+  `hslabs_star_ship_program`);
 - `Wears`, for your own ships: the saved designs it wears module for module, as the game's own check finds them,
   by design index (C: `hslabs_star_ship_wears`).
 
 It also gives the hold its cargo takes of the hold it has (`HoldUsed`, `HoldSize`) and, for a Shipment Drone, the
-hydrogen it carries and the seconds it has left (`ShipmentDrone`).
+hydrogen it carries and the seconds it has left (`ShipmentDrone`), and whether the ship is for White Stars only
+(`WhiteStarOnly`), as one docked at the White Star Scanner is too.
 
 **An object** (`ObjectView`) is a planet, moon, station, gate or other building. It has its owner, its game class (such
 as "LogicPlanet") and data type, its position, the `Shipments` offered there and, for a building that stores artifacts,
@@ -48,8 +50,8 @@ grid's cell nearest it, as the game finds it.
 
 A planet or building also has its upgrade `Level` and, while it is at work, its `Construction` time left and in all. A
 scanner building has its `Scanner`: the sector it is revealing, the time left and the time a scan takes. A moon has its
-orbit (`Moon`), and an asteroid field the hydrogen left in it for you (`HydrogenLeft`). An object that makes shipments
-says how many it offers at once and whether it could make them now. The Quantum Star's parts have theirs: the most a
+orbit (`Moon`), and an asteroid field the hydrogen left in it for you (`HydrogenLeft`, and in thousandths
+`HydrogenLeftFP3`). An object that makes shipments says how many it offers at once and whether it could make them now. The Quantum Star's parts have theirs: the most a
 storage holds (`StorageMax`), a gate's artifact `Transfer`, the Ice Planet's `ArtifactBoost`, and a `CerberusBase`'s hull,
 shield and the player it can be hurt by.
 
@@ -58,7 +60,8 @@ artifact also gives the module slot type its research gives, the credits it pays
 whether it is a quantum one; any shipment says whether a boost was ever applied to it, the Quantum Credits it pays and
 the player it came from.
 
-**A sector** says whether it is explored and whether it is `Scannable`: hidden, but next to one of your idle scanners.
+**A sector** says whether it is explored and whether it is `Scannable`: hidden, but next to one of your idle scanners;
+and the ticks until an asteroid field next grows back in it (`NextFieldTicks`).
 **The player** (`ReadPlayer`) gives their name, level and experience, credits and hydrogen against their storage, the
 hourly incomes and the seconds to the next payment, crystals, and the fleet slots in use and in all.
 

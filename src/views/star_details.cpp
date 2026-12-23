@@ -55,6 +55,7 @@ const game::MethodName RotationAngle{LogicOrbitComponent, "get_RotationAngle", 0
 const game::MethodName PeriodInSeconds{LogicOrbitComponent, "get_PeriodInSeconds", 0};
 const game::ClassName LogicAsteroidField{"Logic", "Logic", "LogicAsteroidField"};
 const game::MethodName HydroRemainingInteger{LogicAsteroidField, "client_HydroQuantityRemainingIntegerForPlayer", 1};
+const game::MethodName HydroRemainingFP3{LogicAsteroidField, "HydroQuantityRemainingFP3ForPlayer", 1};
 
 const game::FieldName AIHandler{LogicCapitalShip, "AIHandler"};
 const game::FieldName DroneLifetimeTicks{LogicCapitalShip, "m_droneLifetimeTicks"};
@@ -224,7 +225,10 @@ void AddObject(Object *item, int64_t playerId, ObjectView &view) {
                              game::Run<int>(RotationAngle, orbit),
                              game::Run<int>(PeriodInSeconds, orbit)};
     }
-    if (game::IsA(item, LogicAsteroidField)) view.HydrogenLeft = game::Run<int>(HydroRemainingInteger, item, playerId);
+    if (game::IsA(item, LogicAsteroidField)) {
+        view.HydrogenLeft = game::Run<int>(HydroRemainingInteger, item, playerId);
+        view.HydrogenLeftFP3 = game::Run<int>(HydroRemainingFP3, item, playerId);
+    }
     if (Object *storage = Component(item, StorageComponent)) view.StorageMax = MaxArtifacts.Read<int>(storage);
     if (Object *transfer = Component(item, TransferComponent)) {
         view.Transfer = TransferView{TransferDeposit.Read<int>(transfer), TransferAuto.Read<bool>(transfer)};
