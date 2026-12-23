@@ -382,6 +382,8 @@ typedef struct hslabs_ship {
     int drone_seconds_left;  /**< the seconds it has left */
     int white_star_only;     /**< for White Stars only, or docked at the White Star Scanner */
     int refittable;          /**< a saved design can be put on it here now, as the ship screen offers its refit */
+    int hydrogen_per_5000;   /**< the hydrogen it uses per 5000 of distance, in thousandths; 0 for no capital ship */
+    int rush_discount;       /**< the hydrogen discount of its Rush module in a Yellow Star, in percent; 0 with none */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -520,6 +522,10 @@ typedef struct hslabs_object {
     hslabs_player_info base_vulnerable_to; /**< when base_vulnerable: the player it can be hurt by */
     int upgrading;              /**< a planet being colonised or upgraded */
     int hydrogen_left_fp3;  /**< an asteroid field: the hydrogen left in it for the viewing player, in thousandths */
+    int holds_shipments;    /**< ships can leave shipments here */
+    int free_room;          /**< for one that holds shipments: the shipment slots free, overload allowed */
+    int dock_x;             /**< where a ship docks at it, in the game's units */
+    int dock_y;
 } hslabs_object;
 
 /** A slot of a research station. */
@@ -570,6 +576,18 @@ hslabs_result hslabs_read_counter(hslabs_client *client, int *counter);
  * gives them to hslabs_move_ship's move: none for a straight flight. Writes at most capacity ids to hubs and the
  * number there are to *count. HSLABS_OK; HSLABS_REFUSED when there is no such move (no such ship or object, or the
  * game has no move there); HSLABS_NO_STAR. */
+/** A leg between two objects as the game's client flies it: through the warp lanes its search takes, else
+ * straight. */
+typedef struct hslabs_leg {
+    int64_t distance;       /**< the distance flown: through the hubs, their linked jumps free, or straight */
+    int straight;           /**< the straight distance between the docks */
+    int crosses_unexplored; /**< the straight line crosses a sector no one has explored */
+    int hubs;               /**< how many hubs it flies through; 0 for a straight leg */
+} hslabs_leg;
+
+/** Reads the leg from one object's dock to another's, writing at most capacity of its hubs, in order, to hubs.
+ * HSLABS_OK; HSLABS_NOT_FOUND for no such object; HSLABS_NO_STAR. */
+hslabs_result hslabs_read_leg(hslabs_client *client, int from, int to, hslabs_leg *leg, int *hubs, int capacity);
 hslabs_result hslabs_read_move_path(hslabs_client *client, int ship, int destination, int *hubs, int capacity,
                                     int *count);
 void hslabs_free_star(hslabs_star_view *view);
@@ -648,6 +666,7 @@ typedef struct hslabs_tables {
     int building_type_count;  /**< hslabs_tables_building_type */
     int planet_upgrade_count; /**< the planet upgrade levels, from 0: hslabs_tables_planet_upgrade */
     char red_star_scanner[64]; /**< the Red Star scanner's building type */
+    int hydrogen_unit;         /**< a unit of hydrogen in the game's fixed point */
 } hslabs_tables;
 
 /** A row of the Yellow Star sector table: what a scan can reveal. A scan reveals a fixed row (weight of 100 or more)

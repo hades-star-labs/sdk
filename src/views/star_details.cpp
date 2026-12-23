@@ -58,6 +58,8 @@ const game::MethodName HydroRemainingInteger{LogicAsteroidField, "client_HydroQu
 const game::MethodName HydroRemainingFP3{LogicAsteroidField, "HydroQuantityRemainingFP3ForPlayer", 1};
 
 const game::FieldName AIHandler{LogicCapitalShip, "AIHandler"};
+const game::FieldName RushYSSpeedIncr{LogicModuleData, "RushYSSpeedIncr"};
+const game::FieldName RushYSHydroDc{LogicModuleData, "RushYSHydroDc"};
 const game::FieldName DroneLifetimeTicks{LogicCapitalShip, "m_droneLifetimeTicks"};
 const game::MethodName GetTradeJobCapacity{LogicCapitalShip, "GetTradeJobCapacity", 2};
 const game::ClassName LogicShipmentDroneAIHandler{"Logic", "Logic", "LogicShipmentDroneAIHandler"};
@@ -182,6 +184,10 @@ void AddShipment(Object *item, ShipmentView &view) {
 void AddObject(Object *item, int64_t playerId, ObjectView &view) {
     view.MakesShipments = JobRefreshEnabled.Read<bool>(item);
     view.MaxShipments = MaxShipments(item);
+    view.HoldsShipments = SupportsShipments(item);
+    if (view.HoldsShipments) view.FreeRoom = FreeOutpostCapacity(item);
+    Vector2 dock = DockPosition(item);
+    view.Dock = {dock.x, dock.y};
     view.CanMakeShipmentsNow =
         game::CallVirtual<bool>(item, CanGenerateNow) && game::CallVirtual<bool>(item, CanGenerateForArtifacts);
     if (view.Lane) view.Lane->ActivationSeconds = LaneActivationSeconds();
@@ -243,6 +249,14 @@ void AddObject(Object *item, int64_t playerId, ObjectView &view) {
 }
 
 void AddShip(Object *ship, ShipView &view) {
+    if (game::IsA(ship, LogicCapitalShip)) view.HydrogenPer5000 = FuelUsePer5000Distance(ship);
+    for (Object *module : SlotModules(ship)) {
+        if (!module || RushYSSpeedIncr.Read<int>(ModuleData(module)) <= 0) continue;
+        auto *discounts = RushYSHydroDc.Read<game::List<int> *>(ModuleData(module));
+        int level = ModuleLevel(module);
+        if (discounts && level >= 0 && level < discounts->size) view.RushDiscount = discounts->items->m_Items[level];
+        break;
+    }
     int used = 0, total = 0;
     game::Run<void>(GetTradeJobCapacity, ship, &used, &total);
     view.HoldUsed = used;

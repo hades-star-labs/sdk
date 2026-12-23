@@ -302,6 +302,21 @@ hslabs_result hslabs_read_counter(hslabs_client *handle, int *counter) {
     }
 }
 
+hslabs_result hslabs_read_leg(hslabs_client *handle, int from, int to, hslabs_leg *leg, int *hubs, int capacity) {
+    if (leg) *leg = hslabs_leg{};
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        if (!handle->Self->Counter()) return HSLABS_NO_STAR;
+        std::optional<views::LegView> read = handle->Self->Leg(from, to);
+        if (!read) return HSLABS_NOT_FOUND;
+        for (int i = 0; hubs && i < capacity && i < (int)read->Hubs.size(); i++) hubs[i] = read->Hubs[i];
+        if (leg) *leg = hslabs_leg{read->Distance, read->Straight, read->CrossesUnexplored ? 1 : 0, (int)read->Hubs.size()};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
 hslabs_result hslabs_read_move_path(hslabs_client *handle, int ship, int destination, int *hubs, int capacity,
                                     int *count) {
     if (count) *count = 0;
@@ -531,6 +546,8 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
     }
     out->white_star_only = from.WhiteStarOnly ? 1 : 0;
     out->refittable = from.Refittable ? 1 : 0;
+    out->hydrogen_per_5000 = from.HydrogenPer5000;
+    out->rush_discount = from.RushDiscount;
     return 0;
 }
 
@@ -634,6 +651,10 @@ int hslabs_star_object(const hslabs_star_view *view, int object, hslabs_object *
     out->max_shipments = from.MaxShipments;
     out->can_make_shipments_now = from.CanMakeShipmentsNow ? 1 : 0;
     out->storage_max = from.StorageMax;
+    out->holds_shipments = from.HoldsShipments ? 1 : 0;
+    out->free_room = from.FreeRoom;
+    out->dock_x = from.Dock.X;
+    out->dock_y = from.Dock.Y;
     if (from.Transfer) {
         out->transfer = 1;
         out->transfer_hydrogen_deposit = from.Transfer->HydrogenDeposit;
@@ -787,6 +808,7 @@ void hslabs_tables_info(const hslabs_tables_view *tables, hslabs_tables *out) {
     out->building_type_count = int(tables->Tables.BuildingTypes.size());
     out->planet_upgrade_count = int(tables->Tables.PlanetUpgrades.size());
     Copy(out->red_star_scanner, tables->Tables.RedStarScanner);
+    out->hydrogen_unit = tables->Tables.HydrogenUnit;
 }
 
 int hslabs_tables_sector_row(const hslabs_tables_view *tables, int row, hslabs_sector_row *out) {

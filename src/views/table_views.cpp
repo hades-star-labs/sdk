@@ -146,6 +146,7 @@ TablesView ReadTables() {
     if (Object *scanner = game::Run<Object *>(GetRedStarScanner, all)) {
         tables.RedStarScanner = NameOfData(scanner).value_or("");
     }
+    tables.HydrogenUnit = FuelFPUnit();
     return tables;
 }
 

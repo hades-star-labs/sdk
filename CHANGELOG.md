@@ -6,6 +6,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- A leg between two objects as the client flies it (`Client::Leg`, `hslabs_read_leg`), an object's dock, whether it
+  holds shipments and its free room, a ship's hydrogen per distance and Rush discount, and
+  the hydrogen unit in the tables.
 - The warp lane hubs a move would fly through (`Client::MovePath`, `hslabs_read_move_path`), as the client's lane
   search gives them to the move.
 - The star's generation counter read alone (`Client::Counter`, `hslabs_read_counter`), for a loop that follows each

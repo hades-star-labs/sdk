@@ -42,6 +42,8 @@ const game::FieldName CValidateRouteES{GlobalsClass, "CValidateRouteES"};
 const game::ClassName WarpLanePathfindingClient{"Assembly-CSharp", "", "WarpLanePathfinding"};
 const game::MethodName NewPathfinding{WarpLanePathfindingClient, ".ctor", 0};
 const game::MethodName FindAcceleratedPath{WarpLanePathfindingClient, "FindAcceleratedPath", 3};
+const game::ClassName WaypointTravel{"Logic", "Logic", "LogicWaypointTravelComponent"};
+const game::MethodName IsActiveWarpLaneSegment{WaypointTravel, "IsActiveWarpLaneSegment", 2};
 const game::ClassName WarpLanePathfinding{"Logic", "Logic", "LogicWarpLanePathfinding"};
 const game::MethodName CalculateFuelUseFP3ForPath{WarpLanePathfinding, "CalculateFuelUseFP3ForPath", 4};
 
@@ -246,6 +248,16 @@ PlannedRouteOrder PlanCancelDeparture(Object *player, Object *ship) {
     if (!move_record::IsPreparingToDepart(ship)) return RefuseRoute("the ship is not waiting to depart");
     return Build(player, ship, CancelDepartCommand, NewCancelDepart, move_record::Pending::CancelDepart);
 }
+
+std::optional<game::Refs> LanePath(Object *system, Object *start, Object *end) {
+    Object *finder = WarpLanePathfindingClient.Get().CreateNewInstance();
+    game::Run<void>(NewPathfinding, finder);
+    auto *found = (game::List<Object *> *)game::Run<Object *>(FindAcceleratedPath, finder, system, start, end);
+    if (!found) return std::nullopt;
+    return game::Refs(found->items->m_Items, found->items->m_Items + found->size);
+}
+
+bool JumpsLane(Object *from, Object *to) { return game::RunStatic<bool>(IsActiveWarpLaneSegment, ObjectId(from), to); }
 
 void RecordRouteOrder(const PlannedRouteOrder &order) {
     move_record::Sent(ObjectId(order.Ship.Get()), static_cast<move_record::Pending>(order.Kind));

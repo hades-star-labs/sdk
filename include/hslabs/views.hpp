@@ -229,6 +229,21 @@ struct ShipView {
     /// (LogicCommandReplaceShipModulesFromDesign.IsValidCommandForShip): refits allowed, a Yellow Star, its owner's
     /// ship, no jump pending, not a corporation flagship.
     bool Refittable = false;
+    /// The hydrogen it uses per 5000 of distance, in thousandths, as a move is costed
+    /// (LogicSetStaticObjectWaypointCommand.GetFuelUsePer5000Distance); 0 for a ship that is not a capital ship.
+    int HydrogenPer5000 = 0;
+    /// The hydrogen discount its Rush module gives a move in a Yellow Star, in percent, at the module's level
+    /// (RushYSHydroDc); 0 with no Rush.
+    int RushDiscount = 0;
+};
+
+/// A leg between two objects as the game's client flies it: through the warp lanes its search (WarpLanePathfinding)
+/// takes, else straight, a straight leg crossing a sector no one has explored being no leg the client sends.
+struct LegView {
+    std::vector<int> Hubs;           ///< the hubs flown through, in order; empty for a straight leg
+    int64_t Distance = 0;            ///< the distance flown: through the hubs, their linked jumps free, or straight
+    int Straight = 0;                ///< the straight distance between the docks (LogicVector2.distance)
+    bool CrossesUnexplored = false;  ///< the straight line crosses a sector no one has explored
 };
 
 /// A planet, moon, station, building or other object of the star that is not a ship.
@@ -254,6 +269,11 @@ struct ObjectView {
     std::optional<int> HydrogenLeftFP3;
     bool MakesShipments = false;  ///< it makes shipments (m_jobRefreshEnabled)
     int MaxShipments = 0;         ///< the most shipments it offers at once
+    bool HoldsShipments = false;  ///< ships can leave shipments here (SupportsShipments)
+    /// For one that holds shipments: the shipment slots free, overload allowed
+    /// (LogicUnloadJobFromFleetCommand.GetFreeOutpostCapacity).
+    int FreeRoom = 0;
+    Point Dock;  ///< where a ship docks at it (GetDockPosition)
     /// It could make shipments now (CanGenerateShipmentsNow and CanGenerateShipmentsBecauseOfArtifacts).
     bool CanMakeShipmentsNow = false;
     int StorageMax = 0;                    ///< for a building that stores artifacts: the most it holds
@@ -405,6 +425,7 @@ struct TablesView {
     std::vector<BuildingTypeView> BuildingTypes;             ///< in table order
     std::vector<PlanetUpgradeView> PlanetUpgrades;           ///< by level, from 0
     std::string RedStarScanner;                              ///< the Red Star scanner's building type
+    int HydrogenUnit = 0;  ///< a unit of hydrogen in the game's fixed point (LogicEconomyManager.FuelFPUnit)
 };
 
 /// What buying a building of a type costs in a star now, as the game's buy command works it out.

@@ -42,6 +42,14 @@ struct PlannedMove {
 /// a different order for it, which this action does not make yet.
 PlannedMove PlanMove(game::Object *ship, game::Object *destination, const MoveOptions &options = {});
 
+/// The client's own warp lane search between two objects (WarpLanePathfinding.FindAcceleratedPath): the hubs, in
+/// order; none when it finds no way through the lanes.
+std::optional<game::Refs> LanePath(game::Object *system, game::Object *start, game::Object *end);
+
+/// Whether flying from one object to the next is a jump on an active lane, free of distance and hydrogen
+/// (LogicWaypointTravelComponent.IsActiveWarpLaneSegment).
+bool JumpsLane(game::Object *from, game::Object *to);
+
 /// A move planned and, when the game's checks took it, sent.
 struct MoveResult {
     PlannedMove Plan;   ///< the order as planned, or why there is none

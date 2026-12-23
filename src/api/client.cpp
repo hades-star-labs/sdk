@@ -823,6 +823,35 @@ std::optional<std::vector<int>> Client::MovePath(int ship, int destination) cons
     return read;
 }
 
+std::optional<views::LegView> Client::Leg(int from, int to) const {
+    std::optional<views::LegView> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        Object *a = ObjectOf(here, from);
+        Object *b = ObjectOf(here, to);
+        if (!a || !b) return Finish(Result::Ok);
+        views::LegView leg;
+        objects::Vector2 docks[2] = {objects::DockPosition(a), objects::DockPosition(b)};
+        leg.Straight = objects::Distance(docks[0], docks[1]);
+        leg.CrossesUnexplored = objects::PassesThroughEmptySector(here.System, docks[0], docks[1]);
+        leg.Distance = leg.Straight;
+        std::optional<game::Refs> lanes = a == b ? std::nullopt : actions::LanePath(here.System, a, b);
+        if (lanes && !lanes->empty()) {
+            leg.Distance = objects::Distance(docks[0], objects::DockPosition((*lanes)[0]));
+            for (size_t i = 0; i < lanes->size(); i++) {
+                leg.Hubs.push_back(objects::ObjectId((*lanes)[i]));
+                if (i > 0 && !actions::JumpsLane((*lanes)[i - 1], (*lanes)[i])) {
+                    leg.Distance +=
+                        objects::Distance(objects::DockPosition((*lanes)[i - 1]), objects::DockPosition((*lanes)[i]));
+                }
+            }
+        }
+        read = std::move(leg);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
 std::optional<views::PlayerView> Client::ReadPlayer() const {
     std::optional<views::PlayerView> read;
     Outcome outcome = Act(*impl_, [&](const Here &here) {

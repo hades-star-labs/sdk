@@ -289,6 +289,10 @@ public:
     /// search (WarpLanePathfinding) gives them to the move MoveShip makes: empty for a straight flight, none when the
     /// game has no move there or the client is in no star. Throws as ReadStar does.
     std::optional<std::vector<int>> MovePath(int ship, int destination) const;
+    /// The leg from one object's dock to another's as the game's client flies it: through the warp lanes its search
+    /// takes, the jumps between linked hubs free, else straight. None for no such object or when the client is in no
+    /// star. Throws as ReadStar does.
+    std::optional<views::LegView> Leg(int from, int to) const;
     /// The player's saved designs, as the replace loadout list offers them, in the library's order; none when the
     /// client is in no star. Throws as ReadStar does.
     std::optional<std::vector<views::DesignView>> ReadDesigns() const;
