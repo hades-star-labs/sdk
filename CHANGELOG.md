@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- A ship's view says whether a saved design can be put on it now, as the ship screen offers its refit
+  (`Refittable`, `hslabs_ship.refittable`).
 - Replaying a recording (`Client::Replay`, `hslabs_replay_message`): a recorded login and star data put a client
   that never connected in that star, offline.
 - Forecasts (`Client::Forecast`, `hslabs_open_forecast`): a client on a copy of the star, played on by the star's own

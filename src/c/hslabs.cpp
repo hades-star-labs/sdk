@@ -502,6 +502,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
         out->drone_seconds_left = from.ShipmentDrone->second;
     }
     out->white_star_only = from.WhiteStarOnly ? 1 : 0;
+    out->refittable = from.Refittable ? 1 : 0;
     return 0;
 }
 

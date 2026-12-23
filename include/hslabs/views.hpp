@@ -225,6 +225,10 @@ struct ShipView {
     /// For the viewing player's own ships: the player's saved designs it wears, module for module
     /// (LogicShipDesign.MatchesShip), as design indexes.
     std::vector<int> Wears;
+    /// A saved design can be put on it here now, as the ship screen offers its replace loadout button
+    /// (LogicCommandReplaceShipModulesFromDesign.IsValidCommandForShip): refits allowed, a Yellow Star, its owner's
+    /// ship, no jump pending, not a corporation flagship.
+    bool Refittable = false;
 };
 
 /// A planet, moon, station, building or other object of the star that is not a ship.

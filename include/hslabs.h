@@ -381,6 +381,7 @@ typedef struct hslabs_ship {
     int drone_hydrogen;      /**< the hydrogen it carries */
     int drone_seconds_left;  /**< the seconds it has left */
     int white_star_only;     /**< for White Stars only, or docked at the White Star Scanner */
+    int refittable;          /**< a saved design can be put on it here now, as the ship screen offers its refit */
 } hslabs_ship;
 
 /** A point of a ship's route. */

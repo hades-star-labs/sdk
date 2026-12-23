@@ -17,6 +17,8 @@ using game::Object;
 using namespace objects;
 
 const game::FieldName StarOwner{names::LogicSolarSystem, "OwnerPlayerId"};
+const game::ClassName ReplaceShipModules{"Logic", "Logic", "LogicCommandReplaceShipModulesFromDesign"};
+const game::MethodName RefitOffered{ReplaceShipModules, "IsValidCommandForShip", 1};
 const game::MethodName GetStarType{names::LogicSolarSystem, "GetStarType", 0};
 const game::FieldName SortedShips{names::LogicSolarSystem, "SortedShips"};
 const game::FieldName ShipUpgradeLevel{LogicCapitalShip, "ShipUpgradeLevel"};
@@ -302,6 +304,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
     }
     view.Cargo = ReadShipments(CarriedJobs(ship));
     view.Miner = ReadMiner(ship);
+    view.Refittable = game::IsA(ship, LogicCapitalShip) && game::RunStatic<bool>(RefitOffered, ship);
     details::AddShip(ship, view);
     bool own = player && view.Owner == names::PlayerId(player);
     int slot = 0;
