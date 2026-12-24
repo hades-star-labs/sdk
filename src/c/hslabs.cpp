@@ -286,6 +286,14 @@ hslabs_result hslabs_customize_star(hslabs_client *handle, int appearance, int s
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.CustomizeStar(appearance, send); });
 }
 
+hslabs_result hslabs_rush_quantum_star_reveal(hslabs_client *handle, int hours, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RushQuantumStarReveal(hours, send); });
+}
+
+hslabs_result hslabs_refresh_quantum_star_ship(hslabs_client *handle, int ship, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RefreshQuantumStarShip(ship, send); });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,

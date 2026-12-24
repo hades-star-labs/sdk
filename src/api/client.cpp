@@ -8,6 +8,7 @@
 #include <hslabs/unstable/actions/building_orders.hpp>
 #include <hslabs/unstable/actions/planet_orders.hpp>
 #include <hslabs/unstable/actions/looks.hpp>
+#include <hslabs/unstable/actions/quantum_star.hpp>
 #include <hslabs/unstable/actions/ship_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/lane_link.hpp>
@@ -763,6 +764,22 @@ Outcome Client::CustomizePlanet(int planet, int appearance, bool send) {
 Outcome Client::CustomizeStar(int appearance, bool send) {
     return Act(*impl_, [&](const Here &here) {
         actions::PlannedOrder plan = actions::PlanCustomizeStar(here.Player, here.System, appearance);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::RushQuantumStarReveal(int hours, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanRushQuantumStarReveal(here.Player, here.System, hours);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::RefreshQuantumStarShip(int ship, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanRefreshQuantumStarShip(here.Player, here.System, found);
         return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }

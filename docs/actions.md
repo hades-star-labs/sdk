@@ -78,6 +78,13 @@ These match the artifact dialog of a Quantum Star gate or an Artifact Storage St
 | `DepositTransferHydrogen` | deposit hydrogen for Quantum Transfer: the amount the dialog offers | your station |
 | `SetQuantumTransfer` | turn Quantum Transfer on or off | your station; on or off |
 
+## The Quantum Star
+
+| Action | In the game | Arguments |
+|---|---|---|
+| `RushQuantumStarReveal` | the status page's rush buttons between flare-ups, and their crystal confirmation | 1, 8 or 24 hours |
+| `RefreshQuantumStarShip` | a ship's refresh button in a flare-up, docked at your gate, and its hydrogen confirmation | your ship |
+
 ## Scanning sectors
 
 These match the explore buttons of a Yellow Star's sectors. A sector is named by the game's hex coordinates (q, r).
@@ -171,7 +178,6 @@ The game's UI sends these orders, which have no action yet:
 
 - Your star's Platinum looks: a subscription's, set by a message rather than an order.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
-- The Quantum Star: rushing its dark reveal, and refreshing a ship there.
 - Shipments: queueing an artifact for loading in a Red Star, and a shipment teleport.
 - Jumps from a Red, Blue or White Star scanner, a White Star base or a diplomacy centre.
 - The star harvester, diplomacy permissions, a rocket's waypoint, and removing an order held for a later tick.

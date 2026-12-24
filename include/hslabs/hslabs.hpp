@@ -387,6 +387,14 @@ public:
     /// button does; its own look again is free and puts it back from a Platinum look. Platinum looks are a
     /// subscription's, not orders, and are refused.
     Outcome CustomizeStar(int appearance, bool send);
+    /// Rushes the Quantum Star's dark reveal by 1, 8 or 24 hours, as its status page's rush buttons do, for crystals.
+    /// Refused outside the player's corporation's Quantum Star, in a flare-up, for hours the star cannot be rushed by,
+    /// without a gate of the player's there, and when crystals are short.
+    Outcome RushQuantumStarReveal(int hours, bool send);
+    /// Refreshes a ship of the player's docked at their gate in the Quantum Star in a flare-up (its hull and the
+    /// modules used there), as its radial button does, for the hydrogen a jump there costs. Refused where the button
+    /// is missing, with nothing to refresh, or away from the gate.
+    Outcome RefreshQuantumStarShip(int ship, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

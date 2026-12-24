@@ -402,6 +402,13 @@ hslabs_result hslabs_customize_planet(hslabs_client *client, int planet, int app
  * apply button does; its own look again is free. */
 hslabs_result hslabs_customize_star(hslabs_client *client, int appearance, int send, hslabs_outcome *outcome);
 
+/** Rushes the Quantum Star's dark reveal by `hours` (1, 8 or 24), as its status page's rush buttons do, for crystals. */
+hslabs_result hslabs_rush_quantum_star_reveal(hslabs_client *client, int hours, int send, hslabs_outcome *outcome);
+
+/** Refreshes a ship of the player's docked at their gate in the Quantum Star in a flare-up, as its radial button does,
+ * for the hydrogen a jump there costs. */
+hslabs_result hslabs_refresh_quantum_star_ship(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */
