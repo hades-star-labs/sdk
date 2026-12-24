@@ -49,6 +49,7 @@ typedef struct hslabs_outcome {
     int seconds;            /**< a scan: how long it takes */
     int scanner;            /**< a scan: the scanner's object id */
     int shipments;          /**< a trade dialog order: the shipments it loads or unloads */
+    char command[64];       /**< a planned or sent order: its command, as the send gate names it, or empty */
 } hslabs_outcome;
 
 /** How the trade dialog sorts the shipments offered (Load All and Load Similar follow its order). */

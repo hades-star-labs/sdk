@@ -46,6 +46,7 @@ inline hslabs_result Fill(hslabs_outcome *to, const Outcome &from) {
         to->seconds = from.Seconds;
         to->shipments = from.Shipments;
         to->scanner = from.Scanner;
+        CopyText(to->command, from.Command);
     }
     return static_cast<hslabs_result>(from.Status);
 }

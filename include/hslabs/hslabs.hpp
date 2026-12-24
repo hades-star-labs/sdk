@@ -50,6 +50,8 @@ struct Outcome {
     int Shipments = 0;                    ///< a trade dialog order: the shipments it loads or unloads
     std::string Reason;                   ///< why it was refused or failed, in the game's words when it has them
     std::optional<std::string> ReasonId;  ///< the game's text id for the refusal (TID_...), when it gives one
+    /// A planned or sent order: its command, as SendGate's Message::Command names it (such as "UpgradeBuilding").
+    std::string Command;
 
     /// Planned or sent.
     explicit operator bool() const { return Status == Result::Planned || Status == Result::Sent; }

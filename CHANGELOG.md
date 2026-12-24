@@ -6,6 +6,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- An order's outcome names its command as the send gate does (`Outcome::Command`, `hslabs_outcome.command`).
 - Steering a Delta Rocket to a place, as its add-waypoint button does (`SetProjectileWaypoint`,
   `hslabs_set_projectile_waypoint`).
 - Starting the Star Harvester and switching your star's artifact permissions for diplomacy contacts, as their button

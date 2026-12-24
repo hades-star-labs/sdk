@@ -24,6 +24,7 @@
 #include <hslabs/unstable/actions/ship_design.hpp>
 #include <hslabs/unstable/actions/ship_repair.hpp>
 #include <hslabs/unstable/actions/weapon_link.hpp>
+#include <hslabs/unstable/client/held_orders.hpp>
 #include <hslabs/unstable/client/members.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
 #include <hslabs/unstable/crypto.hpp>
@@ -127,6 +128,9 @@ Outcome Act(const Client::Impl &impl, Body body) {
 // The plan's outcome: refused with the game's reason, planned, or sent by `sendIt` (which returns whether it was).
 template <typename Plan, typename SendIt>
 Outcome Conclude(const Plan &plan, bool send, Outcome outcome, SendIt sendIt) {
+    if constexpr (requires { plan.Command.Get(); }) {
+        if (plan && plan.Command.Get()) outcome.Command = unstable::held_orders::CommandName(plan.Command.Get());
+    }
     if (!plan) {
         outcome.Status = Result::Refused;
         outcome.Reason = plan.Refusal;
