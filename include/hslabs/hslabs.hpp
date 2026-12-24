@@ -104,6 +104,22 @@ struct Replay {
     std::string Json;
 };
 
+/// A fast-forward of the player's own star as the client made it on arriving, the star sent being as it was saved:
+/// the star, when it arrived (Unix milliseconds, the program's clock), the seconds and steps fast-forwarded, and the
+/// star at the save, after a step at most every five minutes of the star's time, and at the arrival, each with the
+/// seconds into the fast-forward it is at.
+struct FastForward {
+    struct State {
+        int SecondsIn = 0;
+        views::StarView Star;
+    };
+    int64_t Star = 0;
+    int64_t ArrivedMs = 0;
+    int Seconds = 0;
+    int Steps = 0;
+    std::vector<State> States;
+};
+
 /// What one player dealt, took and gathered while RecordFights was on.
 struct FightTally {
     int64_t Player = 0;
@@ -264,6 +280,11 @@ public:
     void RecordReplay(bool on, double keepSeconds = 0);
     /// The replay recorded so far; none while RecordReplay is off or before the client's star has ticked.
     std::optional<hslabs::Replay> ReadReplay();
+    /// Records each fast-forward the client makes of its player's own star on arriving while on, as the game's own
+    /// code works out the time nobody was logged in (LogicSolarSystem.FastForwardSystem); TakeFastForward gives each.
+    void RecordFastForwards(bool on);
+    /// The first fast-forward recorded and not yet taken; none when there is none.
+    std::optional<FastForward> TakeFastForward();
     /// Each ship of the client's star as a rebuild follows it (RebuiltStar::Ships): its hull, last damager, a jump
     /// under way, destroyed, a drone's lifetime; by object id. Empty in no star.
     std::vector<RebuiltStar::Ship> ReadShipStates() const;

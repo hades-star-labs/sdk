@@ -748,6 +748,25 @@ hslabs_result hslabs_read_drone_sectors(hslabs_client *client, int q, int r, int
  * no such ship or design; HSLABS_NO_STAR. */
 hslabs_result hslabs_read_design_hold(hslabs_client *client, int ship, int design, int *hold);
 void hslabs_free_star(hslabs_star_view *view);
+
+/** A fast-forward of the player's own star as the client made it on arriving, as hslabs_take_fast_forward gives it. */
+typedef struct hslabs_fast_forward hslabs_fast_forward;
+/** Records each fast-forward the client makes of its player's own star on arriving while on (1), as the game's own
+ * code works out the time nobody was logged in, or stops (0). */
+void hslabs_record_fast_forwards(hslabs_client *client, int on);
+/** Takes the first fast-forward recorded and not yet taken. *fast_forward is null unless the result is HSLABS_OK;
+ * HSLABS_NOT_FOUND when there is none. */
+hslabs_result hslabs_take_fast_forward(hslabs_client *client, hslabs_fast_forward **fast_forward);
+void hslabs_free_fast_forward(hslabs_fast_forward *fast_forward);
+/** The star, when the client arrived (Unix milliseconds, the program's clock), the seconds and steps fast-forwarded,
+ * and how many states it kept: the star at the save, after a step at most every five minutes of the star's time, and
+ * at the arrival. */
+void hslabs_fast_forward_info(const hslabs_fast_forward *fast_forward, int64_t *star, int64_t *arrived_ms,
+                              int *seconds, int *steps, int *states);
+/** A state the fast-forward kept: the seconds into it, and the star then as hslabs_read_star reads one, the caller's
+ * to free with hslabs_free_star. HSLABS_OK, or HSLABS_NOT_FOUND for an index out of range. */
+hslabs_result hslabs_fast_forward_state(const hslabs_fast_forward *fast_forward, int index, int *seconds_in,
+                                        hslabs_star_view **star);
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star);
 /** Each getter returns 0, or -1 for an index out of range. */
 int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out);

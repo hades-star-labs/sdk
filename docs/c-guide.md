@@ -154,6 +154,14 @@ connection's threads and must not block.
 `hslabs_replay` to read with `hslabs_replay_info` (its star and clock) and `hslabs_replay_json` (the replay, in the
 format of the game's C# capture tool), freed with `hslabs_free_replay`.
 
+## Recording the time away
+
+`hslabs_record_fast_forwards(client, 1)` records each fast-forward the client makes of its player's own star as it
+arrives; `hslabs_take_fast_forward` gives the oldest not yet taken as an `hslabs_fast_forward`, freed with
+`hslabs_free_fast_forward`. `hslabs_fast_forward_info` gives its star, arrival, seconds, steps and number of states;
+`hslabs_fast_forward_state` gives a state's seconds into it and the star then, an `hslabs_star_view` to read as any
+other and free with `hslabs_free_star`.
+
 ## Forecasts
 
 `hslabs_open_forecast` gives a client on a copy of the star a client is in now; every action and view takes it as it

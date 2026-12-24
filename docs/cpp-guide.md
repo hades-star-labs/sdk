@@ -178,6 +178,14 @@ the game's C# capture tool (the hex map and objects, a frame every five ticks wi
 ends), with the star it is of and its clock; frames older than `keepSeconds` are dropped as it is read. The recorder
 itself is `unstable::replay::Recorder` (`<hslabs/unstable/replay_recorder.hpp>`), for a star a program ticks itself.
 
+## Record the time away
+
+The server sends a player's own star as it was saved, and the client's own code plays it on to now as it arrives
+(`LogicSolarSystem.FastForwardSystem`). `RecordFastForwards(true)` records each such fast-forward; `TakeFastForward()`
+gives the oldest not yet taken: the star, when it arrived, the seconds and steps fast-forwarded, and the star as a view
+at the save, after a step at most every five minutes of the star's time, and at the arrival, each with the seconds
+into the fast-forward it is at. A star that nobody was away from (no seconds to play) is not recorded.
+
 ## Look ahead with a forecast
 
 `Forecast()` gives a client on a copy of the star the client is in now, played on by the star's own logic. Its

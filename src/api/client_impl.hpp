@@ -16,6 +16,7 @@ namespace hslabs {
 
 namespace detail {
 struct ReplayRecording;
+struct FastForwardRecording;
 }  // namespace detail
 
 struct Client::Impl {
@@ -39,6 +40,8 @@ struct Client::Impl {
     std::unique_ptr<unstable::fights::Departures> Departures;
     // The replay recorded (RecordReplay) while on.
     std::shared_ptr<detail::ReplayRecording> Replay;
+    // The fast-forwards recorded (RecordFastForwards) while on.
+    std::shared_ptr<detail::FastForwardRecording> FastForwards;
 
     // A Client round a client a program made itself, owning nothing. `callbacks`: the client's, for State, or null.
     static std::unique_ptr<Client> Wrap(unstable::game::Object *app, unstable::Callbacks *callbacks);

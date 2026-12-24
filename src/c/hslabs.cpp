@@ -420,6 +420,59 @@ hslabs_result hslabs_read_design_hold(hslabs_client *handle, int ship, int desig
 
 void hslabs_free_star(hslabs_star_view *view) { delete view; }
 
+struct hslabs_fast_forward {
+    hslabs::FastForward Kept;
+};
+
+void hslabs_record_fast_forwards(hslabs_client *handle, int on) {
+    if (!handle) return;
+    try {
+        handle->Self->RecordFastForwards(on != 0);
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
+    }
+}
+
+hslabs_result hslabs_take_fast_forward(hslabs_client *handle, hslabs_fast_forward **fast_forward) {
+    if (fast_forward) *fast_forward = nullptr;
+    if (!handle || !fast_forward) return HSLABS_NOT_FOUND;
+    try {
+        std::optional<hslabs::FastForward> taken = handle->Self->TakeFastForward();
+        if (!taken) return HSLABS_NOT_FOUND;
+        *fast_forward = new hslabs_fast_forward{std::move(*taken)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_fast_forward(hslabs_fast_forward *fast_forward) { delete fast_forward; }
+
+void hslabs_fast_forward_info(const hslabs_fast_forward *fast_forward, int64_t *star, int64_t *arrived_ms, int *seconds,
+                              int *steps, int *states) {
+    const hslabs::FastForward empty;
+    const hslabs::FastForward &kept = fast_forward ? fast_forward->Kept : empty;
+    if (star) *star = kept.Star;
+    if (arrived_ms) *arrived_ms = kept.ArrivedMs;
+    if (seconds) *seconds = kept.Seconds;
+    if (steps) *steps = kept.Steps;
+    if (states) *states = int(kept.States.size());
+}
+
+hslabs_result hslabs_fast_forward_state(const hslabs_fast_forward *fast_forward, int index, int *seconds_in,
+                                        hslabs_star_view **view) {
+    if (seconds_in) *seconds_in = 0;
+    if (view) *view = nullptr;
+    if (!fast_forward || index < 0 || index >= int(fast_forward->Kept.States.size())) return HSLABS_NOT_FOUND;
+    try {
+        const hslabs::FastForward::State &state = fast_forward->Kept.States[index];
+        if (seconds_in) *seconds_in = state.SecondsIn;
+        if (view) *view = new hslabs_star_view{state.Star};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
 void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
     if (!view || !star) return;
     *star = hslabs_star{};
