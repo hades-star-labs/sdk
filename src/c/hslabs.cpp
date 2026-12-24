@@ -224,6 +224,18 @@ hslabs_result hslabs_buy_building(hslabs_client *handle, const char *type, int x
     });
 }
 
+hslabs_result hslabs_move_building(hslabs_client *handle, int building, int x, int y, int send,
+                                   hslabs_outcome *outcome) {
+    return Act(handle, outcome,
+               [&](hslabs::Client &c) { return c.MoveBuilding(building, hslabs::views::Point{x, y}, send); });
+}
+
+hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
+                                          hslabs_outcome *outcome) {
+    return Act(handle, outcome,
+               [&](hslabs::Client &c) { return c.CheckBuildingPlace(type ? type : "", hslabs::views::Point{x, y}); });
+}
+
 hslabs_result hslabs_load_shipment(hslabs_client *handle, int transport, int shipment, int send,
                                    hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.LoadShipment(transport, shipment, send); });

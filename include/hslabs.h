@@ -342,6 +342,16 @@ hslabs_result hslabs_unlink_weapon(hslabs_client *client, int ship, int slot, in
 hslabs_result hslabs_buy_building(hslabs_client *client, const char *type, int x, int y, int pair, int second_x,
                                   int second_y, int send, hslabs_outcome *outcome);
 
+/** Moves the player's building to (x, y), in the game's units, as its move button and the place tapped do. The outcome
+ * gives the hydrogen it costs. */
+hslabs_result hslabs_move_building(hslabs_client *client, int building, int x, int y, int send, hslabs_outcome *outcome);
+
+/** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
+ * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
+ * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */
+hslabs_result hslabs_check_building_place(hslabs_client *client, const char *type, int x, int y,
+                                          hslabs_outcome *outcome);
+
 /** Unlinks the player's warp lane hub from the hub it is linked to. */
 hslabs_result hslabs_unlink_warp_lane(hslabs_client *client, int hub, int send, hslabs_outcome *outcome);
 

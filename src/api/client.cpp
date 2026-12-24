@@ -661,6 +661,25 @@ Outcome Client::BuyBuilding(const std::string &type, views::Point at, std::optio
     });
 }
 
+Outcome Client::MoveBuilding(int building, views::Point to, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, building);
+        if (!found) return NotFound("building", building);
+        actions::PlannedOrder plan =
+            actions::PlanMoveBuilding(here.Player, here.System, found, objects::Vector2{to.X, to.Y});
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::CheckBuildingPlace(const std::string &type, views::Point at) const {
+    return Act(*impl_, [&](const Here &here) {
+        std::optional<std::string> refused =
+            actions::BuildingPlaceRefused(here.Player, here.System, type, objects::Vector2{at.X, at.Y});
+        if (!refused) return Finish(Result::Ok);
+        return Finish(Result::Refused, outcomes::Text(*refused), *refused);
+    });
+}
+
 Outcome Client::ActivateModule(int ship, int slot, int target, bool send) {
     return Act(*impl_, [&](const Here &here) {
         Object *found = ShipOf(here, ship);

@@ -2,8 +2,9 @@
 // then the place picked (HUD.ApplyBuildingPlacement), and for a building bought in pairs (warp lane hubs) the second
 // place. A building's own orders: upgrade it (the info dialog's upgrade button,
 // ClientObjectInfoDialog with its upgrade screen, or the trade station list's, TradeStationListItem), finish its
-// construction or upgrade at once (HUDButtonManager.OnSpeedUpBuildingConstruction), and cancel its construction
-// (HUDButtonManager.OnCancelBuildClicked).
+// construction or upgrade at once (HUDButtonManager.OnSpeedUpBuildingConstruction), cancel its construction
+// (HUDButtonManager.OnCancelBuildClicked), and move it (HUDButtonManager.OnMoveBuilding, then the place tapped in
+// HUD.ApplyBuildingPlacement). Whether the game takes a place for a new building, apart from the build list's limits.
 #pragma once
 
 #include <hslabs/unstable/tier.hpp>
@@ -40,5 +41,20 @@ PlannedOrder PlanFinishConstructionNow(game::Object *player, game::Object *syste
 /// refunds part of its cost. Refused by the game's own check: a building not under construction, or one whose
 /// construction cannot be cancelled. Sends nothing.
 PlannedOrder PlanCancelConstruction(game::Object *player, game::Object *system, game::Object *building);
+
+/// Plans moving the player's `building` to `to`, in the game's units (LogicCommandMoveBuilding), with its cost in
+/// hydrogen: one more sector than the sectors it crosses, times the type's cost a sector. Refused as the button and
+/// the place tapped refuse: a building being built or upgraded, or one of a type that does not move; a warp lane hub
+/// whose lane is opening; a place the game does not take (LogicCommandMoveBuilding.IsValidBuildingMoveLocation: a
+/// sector with Cerberus, the star's sector, a full sector, too near the star or another object, a sector edge); then
+/// hydrogen short, where the UI offers to buy some; and the game's own check. Sends nothing.
+PlannedOrder PlanMoveBuilding(game::Object *player, game::Object *system, game::Object *building, objects::Vector2 to);
+
+/// Whether the game takes `at` as the place of a new building of the data type `type`, as the placement checks each
+/// place tapped (LogicBuySpaceBuildingCommand.IsValidBuildingLocation): the game's text id for the refusal (TID_...),
+/// or nothing when it takes the place. Only the place: the build list's limits (how many of the type, the planet or
+/// scanner level, credits) are PlanBuyBuilding's.
+std::optional<std::string> BuildingPlaceRefused(game::Object *player, game::Object *system, const std::string &type,
+                                                objects::Vector2 at);
 
 }  // namespace hslabs::unstable::actions

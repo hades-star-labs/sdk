@@ -334,6 +334,14 @@ public:
     Outcome FinishConstructionNow(int building, bool send);
     /// Cancels the construction of the player's building, as its cancel button does; the game refunds part of its cost.
     Outcome CancelConstruction(int building, bool send);
+    /// Moves the player's building to a place in the star, in the game's units, as its move button and the place
+    /// tapped do; the outcome gives the hydrogen it costs. Refused as the button and the placement refuse, and when
+    /// the hydrogen is short.
+    Outcome MoveBuilding(int building, views::Point to, bool send);
+    /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
+    /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
+    /// the build list's limits that BuyBuilding also checks. Sends nothing.
+    Outcome CheckBuildingPlace(const std::string &type, views::Point at) const;
     /// Repairs the player's ship at once, as its repair now button does; the outcome gives the crystals it costs.
     /// Refused by the game's checks (it must be docked where it heals, and hurt) and when the crystals are short.
     Outcome RepairShipNow(int ship, bool send);

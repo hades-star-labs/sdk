@@ -6,6 +6,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Moving a building, as its move button and the place picked do (`MoveBuilding`, `hslabs_move_building`), and
+  checking whether the game takes a place for a new building, apart from the build list's limits
+  (`CheckBuildingPlace`, `hslabs_check_building_place`).
 - Asking the server for the corporation's star status, its held White Star orders and its members' Red Star levels, as
   the game's screens do, and giving up a visit that does not arrive (`StopVisit`); the connection state gives the White
   Stars and a refused visit.

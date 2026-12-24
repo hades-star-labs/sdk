@@ -126,12 +126,21 @@ allows one: your own ship in your own Yellow Star, not about to jump.
 | `UpgradeBuilding` | a building's upgrade button, for credits | your building |
 | `FinishConstructionNow` | a building's finish now while it is built or upgraded, for crystals | your building |
 | `CancelConstruction` | a building's cancel while it is built: part of its cost refunded | your building |
+| `MoveBuilding` | a building's move button, then the place picked, for hydrogen | your building; the place |
 | `RepairShipNow` | a hurt ship's repair now, docked where it heals, for crystals | your ship |
 
 The outcome gives the credits or crystals each one costs. Where they are short the game offers to sell some; the action
 refuses instead. A building is bought where the build list offers it (your own Yellow Star, or your corporation's
 Quantum Star for the types allowed there) and not locked, at a place the game takes; a warp lane hub comes in pairs, its
-second place far enough from the first. Only a scanner's construction can be cancelled, and not an upgrade.
+second place far enough from the first. Only a scanner's construction can be cancelled, and not an upgrade. A move
+costs hydrogen, one more sector than it crosses times the type's cost a sector; the button is not offered while the
+building is built or upgraded, nor for a type that does not move, nor while a warp lane hub's lane is opening.
+
+`CheckBuildingPlace` (C: `hslabs_check_building_place`) tells whether the game takes a place for a new building of a
+type, as the placement checks each place picked: too near the star, a planet (1600), another building (1500) or an
+asteroid field (600) by the game's tables, a sector unrevealed, full or that must have no planet, a dock beyond the
+revealed sectors. It checks the place only, not the build list's limits that `BuyBuilding` checks first (how many of
+the type, the planet or scanner level, credits), and sends nothing. On a forecast it checks the forecast's star.
 
 ## Costs
 
@@ -148,7 +157,7 @@ The game's UI sends these orders, which have no action yet:
 
 - Ships: build, disband and rename a ship; install and swap a module (a refit from a saved design is
   `RefitFromDesign`); a module's auto-activation.
-- Planets and buildings: colonise, upgrade and speed up a planet; move a building; name an object, and customise a
+- Planets and buildings: colonise, upgrade and speed up a planet; name an object, and customise a
   planet's or a star's look.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
 - The Quantum Star: rushing its dark reveal, and refreshing a ship there.

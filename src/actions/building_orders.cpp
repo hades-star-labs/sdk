@@ -52,6 +52,14 @@ const game::ClassName EconomyClass{"Logic", "Logic", "LogicEconomyManager"};
 const game::FieldName MaxCreditStorage{EconomyClass, "MaxBCStorage"};
 const game::FieldName MinDistanceBetweenBuildings{GlobalsClass, "MinDistanceBetweenBuildings"};
 
+const game::ClassName MoveBuilding{"Logic", "Logic", "LogicCommandMoveBuilding"};
+const game::MethodName NewMoveBuilding{MoveBuilding, ".ctor", 2};
+const game::MethodName ValidMoveLocation{MoveBuilding, "IsValidBuildingMoveLocation", 5};
+const game::ClassName HydrogenCostCommand{"Logic", "Logic", "LogicHydrogenFPCostCommand"};
+const game::FieldName HydrogenCostFP3{HydrogenCostCommand, "m_hydrogenCostFP3"};
+const game::FieldName MoveCostPerSector{BuildingData, "MoveHydrogenCostPerSector"};
+const game::FieldName LaneOpening{objects::LogicWarpLaneComponent, "m_activationTicksRemaining"};
+
 bool IsBuilding(Object *item) { return item && game::IsA(item, objects::LogicSpaceBuilding); }
 
 // ProductionCategoryContainer.AddSpaceBuildings: the build list offers a type in the player's own Yellow Star, or in
@@ -77,6 +85,46 @@ std::optional<std::string> PlaceRefused(Object *player, Object *system, Object *
 }
 
 }  // namespace
+
+std::optional<std::string> BuildingPlaceRefused(Object *player, Object *system, const std::string &type,
+                                                objects::Vector2 at) {
+    if (!player || !system) return std::string("TID_CMD_FAILED_GENERIC");
+    Object *data = game::Run<Object *>(BuildingByName, objects::Tables(), game::NewString(type));
+    if (!data) return std::string("TID_CMD_FAILED_GENERIC");
+    return PlaceRefused(player, system, data, at);
+}
+
+PlannedOrder PlanMoveBuilding(Object *player, Object *system, Object *building, objects::Vector2 to) {
+    if (!player || !system) return Refuse("no star");
+    int64_t playerId = names::PlayerId(player);
+    if (!IsBuilding(building) || objects::Owner(building) != playerId) return Refuse("not a building of the player's");
+    // SelectionBarActionButtons offers the move button for a building not being built or upgraded, of a type that
+    // moves; HUDButtonManager.OnMoveBuilding refuses a warp lane hub whose lane is opening.
+    Object *data = objects::Data(building);
+    if (objects::IsUnderConstruction(building)) return Refuse("the building is being built or upgraded");
+    if (MoveCostPerSector.Read<int>(data) <= 0) return Refuse("a building of this type does not move");
+    if (Object *lane = objects::Component(building, objects::LogicWarpLaneComponent);
+        lane && LaneOpening.Read<int>(lane) > 0) {
+        return Refuse("", "TID_CANNOT_MOVE_ACTIVE_WARP_HUB");
+    }
+    // HUD.ApplyBuildingPlacement: the place tapped, then the order and HUD.ConfirmFuelSpend, which offers hydrogen
+    // for sale instead of sending.
+    game::String *error = game::NewString("");
+    if (!game::RunStatic<bool>(ValidMoveLocation, building, to.x, to.y, playerId, &error)) {
+        std::string tid = error ? game::Text(error) : "";
+        return Refuse("", tid.empty() ? "TID_CMD_FAILED_GENERIC" : tid);
+    }
+    PlannedOrder plan;
+    plan.Command = game::Handle(MoveBuilding.Get().CreateNewInstance());
+    game::Run<void>(NewMoveBuilding, plan.Command.Get(), building, to);
+    plan.HydrogenFP3 = HydrogenCostFP3.Read<int>(plan.Command.Get());
+    if (objects::StoredHydrogenFP3(player) < plan.HydrogenFP3) {
+        PlannedOrder refused = Refuse("not enough hydrogen");
+        refused.HydrogenFP3 = plan.HydrogenFP3;
+        return refused;
+    }
+    return order_checks::Checked(std::move(plan), player, system);
+}
 
 PlannedOrder PlanBuyBuilding(Object *player, Object *system, const std::string &type, objects::Vector2 at,
                              std::optional<objects::Vector2> second) {
