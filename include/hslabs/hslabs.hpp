@@ -96,30 +96,6 @@ struct FightEvent {
                         ///< while that level is unknown (AskForMembers gives the corporation's), and for the rest
 };
 
-/// A star's replay as RecordReplay records it: the star it is of, its clock (seconds since recording began) and the
-/// replay itself, as JSON in the replay format of the game's C# capture tool (unstable/replay_recorder.hpp).
-struct Replay {
-    int64_t Star = 0;
-    double Clock = 0;
-    std::string Json;
-};
-
-/// A fast-forward of the player's own star as the client made it on arriving, the star sent being as it was saved:
-/// the star, when it arrived (Unix milliseconds, the program's clock), the seconds and steps fast-forwarded, and the
-/// star at the save, after a step at most every five minutes of the star's time, and at the arrival, each with the
-/// seconds into the fast-forward it is at.
-struct FastForward {
-    struct State {
-        int SecondsIn = 0;
-        views::StarView Star;
-    };
-    int64_t Star = 0;
-    int64_t ArrivedMs = 0;
-    int Seconds = 0;
-    int Steps = 0;
-    std::vector<State> States;
-};
-
 /// What one player dealt, took and gathered while RecordFights was on.
 struct FightTally {
     int64_t Player = 0;

@@ -19,6 +19,11 @@ struct hslabs_client {
     std::deque<hslabs::ShipDeparture> Departures;
 };
 
+// A replay (hslabs_read_replay, hslabs_rebuilt_star_end_replay).
+struct hslabs_replay {
+    hslabs::Replay Replay;
+};
+
 namespace hslabs::capi {
 
 // A handle for a client a C++ program made, to be released with ReleaseClient. `callbacks`: the client's, for the

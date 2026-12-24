@@ -10,6 +10,7 @@
 #include <hslabs/unstable/fights.hpp>
 #include <hslabs/unstable/game.hpp>
 
+#include <functional>
 #include <memory>
 
 namespace hslabs {
@@ -52,6 +53,9 @@ namespace detail {
 // For a program that started the runtime itself (game::Start, crypto::Install, outcomes::Install): clients then open
 // on it, and Start refuses.
 void UseStartedRuntime();
+// The fast-forward of `system` that `run` makes on this thread, recorded as the client's own are but read for no player,
+// with no arrival time (RebuiltStar::LoadRecordingFastForward); none when run makes none.
+std::optional<FastForward> RecordFastForward(unstable::game::Object *system, const std::function<void()> &run);
 // Each ship of a star as a rebuild follows it, by object id (RebuiltStar::Ships, Client::ReadShipStates).
 std::vector<RebuiltStar::Ship> ShipStates(unstable::game::Object *system);
 

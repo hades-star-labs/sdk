@@ -10,6 +10,7 @@
 #include <hslabs/unstable/game_objects.hpp>
 #include <hslabs/unstable/message_export.hpp>
 #include <hslabs/unstable/rebuilt_star.hpp>
+#include <hslabs/unstable/replay_recorder.hpp>
 #include <hslabs/unstable/views/star_views.hpp>
 
 #include <algorithm>
@@ -192,6 +193,10 @@ struct RebuiltStar::Impl {
     std::unique_ptr<unstable::fights::Departures> Departures;
     // The orders Schedule scheduled, in the order they came.
     std::vector<std::pair<int, game::Handle>> Scheduled;
+    // The fast-forward LoadRecordingFastForward recorded.
+    std::optional<FastForward> TimeAway;
+    // The replay RecordReplay began.
+    std::unique_ptr<unstable::replay::Recorder> Replay;
 
     static Object *SystemOf(const RebuiltStar &star) { return star.impl_->System.Get(); }
 };
@@ -200,6 +205,16 @@ RebuiltStar::RebuiltStar(std::unique_ptr<Impl> impl) : impl_(std::move(impl)) {}
 RebuiltStar::~RebuiltStar() = default;
 
 std::unique_ptr<RebuiltStar> RebuiltStar::Load(const std::vector<uint8_t> &starData) {
+    return LoadStar(starData, false);
+}
+
+std::unique_ptr<RebuiltStar> RebuiltStar::LoadRecordingFastForward(const std::vector<uint8_t> &starData) {
+    return LoadStar(starData, true);
+}
+
+std::optional<FastForward> RebuiltStar::FastForwardOnLoad() const { return impl_->TimeAway; }
+
+std::unique_ptr<RebuiltStar> RebuiltStar::LoadStar(const std::vector<uint8_t> &starData, bool recordFastForward) {
     Object *snapshot = unstable::rebuilt::Unpack(starData);
     if (!snapshot || !game::IsA(snapshot, SolarSystemData)) {
         throw std::invalid_argument("not a readable message of a star's snapshot");
@@ -224,7 +239,12 @@ std::unique_ptr<RebuiltStar> RebuiltStar::Load(const std::vector<uint8_t> &starD
     // The star's checksum counts the owner's hydrogen, and the message can carry a newer figure than the save inside
     // it; the client applies it at this point.
     if (hydrogen != -1) OwnerHydrogen.Write<int>(system, hydrogen);
-    if (fastForward > 0) game::Run<void>(FastForwardSystem, system, fastForward);
+    if (fastForward > 0 && recordFastForward) {
+        impl->TimeAway =
+            detail::RecordFastForward(system, [&] { game::Run<void>(FastForwardSystem, system, fastForward); });
+    } else if (fastForward > 0) {
+        game::Run<void>(FastForwardSystem, system, fastForward);
+    }
     if (TickConfig.Read<Object *>(system)) {
         game::Run<void>(CatchUpToSubtick, system, SnapshotCatchUp.Read<int>(snapshot),
                         SnapshotFuture.Read<Object *>(snapshot), static_cast<Object *>(nullptr));
@@ -320,6 +340,33 @@ std::optional<RecordedExport> ExportRecordedMessage(const std::vector<uint8_t> &
     if (kind != RecordedMessage::Kinds::StarData && kind != RecordedMessage::Kinds::PlayerUpdate) return std::nullopt;
     unstable::message_export::Exported exported = unstable::message_export::Export(bytes);
     return RecordedExport{exported.Star, std::move(exported.SaveData), exported.Description.dump(2)};
+}
+
+void RebuiltStar::RecordReplay(int64_t localPlayer, std::optional<int64_t> ourCorporation) {
+    Object *system = impl_->System.Get();
+    impl_->Replay =
+        std::make_unique<unstable::replay::Recorder>(system, names::CurrentSubtick(system), localPlayer, std::nullopt);
+    if (ourCorporation) impl_->Replay->SetOurAlliance(*ourCorporation);
+}
+
+void RebuiltStar::SampleReplay() {
+    if (impl_->Replay) impl_->Replay->Sample();
+}
+
+void RebuiltStar::NoteReplayOrder(const std::string &className, int64_t player, std::optional<int> ship,
+                                  std::optional<std::string> module, bool ran) {
+    if (impl_->Replay) impl_->Replay->Command(className, player, ship, std::move(module), ran);
+}
+
+void RebuiltStar::NoteReplayLoss(int ship, int64_t lastDamagedBy, const std::string &how) {
+    if (impl_->Replay) impl_->Replay->Lost(ship, lastDamagedBy, how);
+}
+
+std::optional<Replay> RebuiltStar::EndReplay() {
+    if (!impl_->Replay) return std::nullopt;
+    Replay replay{Id(), impl_->Replay->Now(), impl_->Replay->ToJson(Id()).dump()};
+    impl_->Replay.reset();
+    return replay;
 }
 
 std::optional<int64_t> RebuiltStar::PlayerCorporation(int64_t player) const {

@@ -17,6 +17,30 @@
 
 namespace hslabs {
 
+/// A star's replay as RecordReplay records it: the star it is of, its clock (seconds since recording began) and the
+/// replay itself, as JSON in the replay format of the game's C# capture tool (unstable/replay_recorder.hpp).
+struct Replay {
+    int64_t Star = 0;
+    double Clock = 0;
+    std::string Json;
+};
+
+/// A fast-forward of a star as the client makes it on arriving, the star sent being as it was saved: the star, when it
+/// arrived (Unix milliseconds, the program's clock; 0 for a rebuilt star's, whose arrival the recording gives), the
+/// seconds and steps fast-forwarded, and the star at the save, after a step at most every five minutes of the star's
+/// time, and at the arrival, each with the seconds into the fast-forward it is at.
+struct FastForward {
+    struct State {
+        int SecondsIn = 0;
+        views::StarView Star;
+    };
+    int64_t Star = 0;
+    int64_t ArrivedMs = 0;
+    int Seconds = 0;
+    int Steps = 0;
+    std::vector<State> States;
+};
+
 /// What a message says, as far as a rebuild needs it (ReadRecordedMessage).
 struct RecordedMessage {
     /// The messages a rebuild reads.
@@ -127,6 +151,11 @@ public:
     /// std::invalid_argument for bytes that are not a readable StarData message, and std::runtime_error on an error
     /// inside the library.
     static std::unique_ptr<RebuiltStar> Load(const std::vector<uint8_t> &starData);
+    /// As Load, and records the fast-forward of the star's time away as the load makes it, read for no player:
+    /// FastForwardOnLoad gives it.
+    static std::unique_ptr<RebuiltStar> LoadRecordingFastForward(const std::vector<uint8_t> &starData);
+    /// The fast-forward LoadRecordingFastForward recorded; none for a star loaded otherwise or with no time away.
+    std::optional<FastForward> FastForwardOnLoad() const;
     ~RebuiltStar();
     RebuiltStar(const RebuiltStar &) = delete;
     RebuiltStar &operator=(const RebuiltStar &) = delete;
@@ -164,6 +193,21 @@ public:
     void RecordDepartures(bool on);
     /// The ships that left the star since the last take, in the order they left.
     std::vector<ShipDeparture> TakeDepartures();
+    /// Begins a replay of the star from its tick now, in the replay format of the game's C# capture tool, for a
+    /// rebuild that plays it: `localPlayer` is the recording account's player, and `ourCorporation` its corporation,
+    /// which marks each player as on its side or not in a star it has no ships in. A replay already begun is dropped.
+    void RecordReplay(int64_t localPlayer, std::optional<int64_t> ourCorporation);
+    /// For a replay begun: a frame of the star as it is, taken once a tick.
+    void SampleReplay();
+    /// For a replay begun: an order the server confirmed, before the tick it is for runs: its class (such as
+    /// "LogicCommandActivateModule"), its player, the ship and the module type it names, and whether it ran.
+    void NoteReplayOrder(const std::string &className, int64_t player, std::optional<int> ship,
+                         std::optional<std::string> module, bool ran);
+    /// For a replay begun: a ship gone, how (destroyed, jumped or expired), with the player who damaged it last (0:
+    /// none).
+    void NoteReplayLoss(int ship, int64_t lastDamagedBy, const std::string &how);
+    /// The replay begun, ending it; none when none was begun.
+    std::optional<Replay> EndReplay();
     /// The orders a HeldOrders message holds, as AskForHeldOrders's answer gives them. Throws std::invalid_argument
     /// for bytes that are not a readable HeldOrders message.
     static std::vector<HeldOrder> ReadHeldOrders(const std::vector<uint8_t> &heldOrders);
@@ -173,6 +217,7 @@ public:
 
 private:
     explicit RebuiltStar(std::unique_ptr<Impl> impl);
+    static std::unique_ptr<RebuiltStar> LoadStar(const std::vector<uint8_t> &starData, bool recordFastForward);
     std::unique_ptr<Impl> impl_;
     friend struct Impl;
 };

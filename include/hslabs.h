@@ -1039,6 +1039,31 @@ const char *hslabs_recorded_export_json(const hslabs_recorded_export *exported);
  * HSLABS_REFUSED for bytes that are not a readable star data message, HSLABS_FAILED on an error inside the library;
  * *star is null unless the result is HSLABS_OK. */
 hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star);
+/** As hslabs_load_rebuilt_star, and records the fast-forward of the star's time away as the load makes it, read for
+ * no player: hslabs_rebuilt_star_fast_forward gives it. */
+hslabs_result hslabs_load_rebuilt_star_recording_fast_forward(const uint8_t *bytes, int size,
+                                                              hslabs_rebuilt_star **star);
+/** The fast-forward hslabs_load_rebuilt_star_recording_fast_forward recorded, read with hslabs_fast_forward_info and
+ * hslabs_fast_forward_state (its arrival is 0) and freed with hslabs_free_fast_forward. HSLABS_NOT_FOUND for a star
+ * loaded otherwise or with no time away. */
+hslabs_result hslabs_rebuilt_star_fast_forward(const hslabs_rebuilt_star *star, hslabs_fast_forward **fast_forward);
+/** Begins a replay of the star from its tick now, in the capture tool's replay format, for a rebuild that plays it:
+ * local_player is the recording account's player; our_corporation, when has_our_corporation, its corporation. A
+ * replay already begun is dropped. */
+void hslabs_rebuilt_star_record_replay(hslabs_rebuilt_star *star, int64_t local_player, int has_our_corporation,
+                                       int64_t our_corporation);
+/** For a replay begun: a frame of the star as it is, taken once a tick. */
+void hslabs_rebuilt_star_sample_replay(hslabs_rebuilt_star *star);
+/** For a replay begun: an order the server confirmed, before the tick it is for runs. ship is -1 and module empty or
+ * null for none; ran is 1 for an order that ran. */
+void hslabs_rebuilt_star_note_replay_order(hslabs_rebuilt_star *star, const char *class_name, int64_t player, int ship,
+                                           const char *module, int ran);
+/** For a replay begun: a ship gone, how ("destroyed", "jumped" or "expired"), with the player who damaged it last. */
+void hslabs_rebuilt_star_note_replay_loss(hslabs_rebuilt_star *star, int ship, int64_t last_damaged_by,
+                                          const char *how);
+/** Ends the replay begun, giving it in *replay, read as hslabs_read_replay's is and freed with hslabs_free_replay.
+ * HSLABS_NOT_FOUND when none was begun. */
+hslabs_result hslabs_rebuilt_star_end_replay(hslabs_rebuilt_star *star, hslabs_replay **replay);
 void hslabs_free_rebuilt_star(hslabs_rebuilt_star *star);
 int64_t hslabs_rebuilt_star_id(const hslabs_rebuilt_star *star);
 /** The tick the star is at. */

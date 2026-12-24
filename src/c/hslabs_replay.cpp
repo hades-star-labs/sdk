@@ -5,10 +5,6 @@
 #include <optional>
 #include <string>
 
-struct hslabs_replay {
-    hslabs::Replay Replay;
-};
-
 extern "C" {
 
 void hslabs_record_replay(hslabs_client *handle, int on, double keep_seconds) {

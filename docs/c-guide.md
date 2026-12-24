@@ -185,7 +185,10 @@ message gives, and `hslabs_rebuilt_star_schedule`, `_due`, `_tick` and `_checksu
 its players' corporations and the ships that left it, as the client's calls of those names do, and
 `hslabs_read_recorded_held_orders` reads a recorded answer of held orders. `hslabs_export_recorded_message` exports a kept star or
 player message as the capture tool does: `hslabs_recorded_export_info`, `_save_data` and `_json` read it, and
-`hslabs_free_recorded_export` frees it.
+`hslabs_free_recorded_export` frees it. `hslabs_load_rebuilt_star_recording_fast_forward` loads a star recording the
+fast-forward of its time away, which `hslabs_rebuilt_star_fast_forward` gives as an `hslabs_fast_forward`.
+`hslabs_rebuilt_star_record_replay`, `_sample_replay`, `_note_replay_order`, `_note_replay_loss` and `_end_replay`
+keep a rebuilt star's replay, given as an `hslabs_replay`.
 
 ## Writing bindings
 

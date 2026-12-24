@@ -1,6 +1,7 @@
 // Client::RecordFastForwards and TakeFastForward: hooks on the star's fast-forward (FastForwardSystem) and on each of
 // its steps (ProcessDelayedAddedAndRemovedObjects, which the fast-forward calls as each step ends) read the star with
-// the views, for each recording client whose player owns the star.
+// the views, for each recording client whose player owns the star, and for a rebuilt star loaded to record its own
+// (RebuiltStar::LoadRecordingFastForward).
 #include "client_impl.hpp"
 
 #include <hslabs/unstable/game_names.hpp>
@@ -8,8 +9,10 @@
 
 #include <chrono>
 #include <deque>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <vector>
 
 namespace hslabs {
@@ -42,7 +45,7 @@ const game::FieldName OwnerPlayerId{names::LogicSolarSystem, "OwnerPlayerId"};
 std::mutex recordingsLock;
 std::vector<std::weak_ptr<detail::FastForwardRecording>> recordings;
 
-// The fast-forward under way on this thread, if a client records it.
+// The fast-forward under way on this thread, if a client records it, or a rebuilt star's (To null).
 struct UnderWay {
     std::shared_ptr<detail::FastForwardRecording> To;
     game::Handle System;
@@ -51,6 +54,9 @@ struct UnderWay {
     int LastKept = 0;
 };
 thread_local std::unique_ptr<UnderWay> underWay;
+// The rebuilt star whose fast-forward this thread records (RecordFastForward), and the record once it ends.
+thread_local Object *rebuilding = nullptr;
+thread_local std::optional<FastForward> rebuilt;
 
 using FastForwardCode = void (*)(Object *, int);
 using ProcessCode = void (*)(Object *);
@@ -71,6 +77,15 @@ void Keep(UnderWay &now, int secondsIn) {
 void Begin(Object *system, int seconds) {
     underWay.reset();
     if (seconds <= 0) return;
+    if (rebuilding == system) {
+        auto made = std::make_unique<UnderWay>();
+        made->System = game::Handle(system);
+        made->Kept.Star = names::SolarSystemId.Read<int64_t>(system);
+        made->Kept.Seconds = seconds;
+        Keep(*made, 0);
+        underWay = std::move(made);
+        return;
+    }
     int64_t owner = OwnerPlayerId.Read<int64_t>(system);
     std::vector<std::shared_ptr<detail::FastForwardRecording>> live;
     {
@@ -109,6 +124,10 @@ void End(Object *system) {
     if (!underWay || underWay->System.Get() != system) return;
     std::unique_ptr<UnderWay> done = std::move(underWay);
     Keep(*done, done->Kept.Seconds);
+    if (!done->To) {
+        rebuilt = std::move(done->Kept);
+        return;
+    }
     game::LockGuard guard(done->To->Lock);
     done->To->Done.push_back(std::move(done->Kept));
 }
@@ -146,6 +165,23 @@ void Install() {
 }
 
 }  // namespace
+
+std::optional<FastForward> detail::RecordFastForward(Object *system, const std::function<void()> &run) {
+    Install();
+    rebuilding = system;
+    rebuilt.reset();
+    try {
+        run();
+    } catch (...) {
+        rebuilding = nullptr;
+        underWay.reset();
+        throw;
+    }
+    rebuilding = nullptr;
+    std::optional<FastForward> kept = std::move(rebuilt);
+    rebuilt.reset();
+    return kept;
+}
 
 void Client::RecordFastForwards(bool on) {
     game::LockGuard guard(recordingsLock);

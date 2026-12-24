@@ -1148,14 +1148,92 @@ hslabs_result hslabs_read_recorded_message(const uint8_t *bytes, int size, hslab
     }
 }
 
-hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star) {
+namespace {
+
+hslabs_result LoadRebuiltStar(const uint8_t *bytes, int size, hslabs_rebuilt_star **star, bool recordFastForward) {
     if (star) *star = nullptr;
     try {
-        auto loaded = hslabs::RebuiltStar::Load(std::vector<uint8_t>(bytes, bytes + (bytes && size > 0 ? size : 0)));
-        if (star) *star = new hslabs_rebuilt_star{std::move(loaded), {}, {}};
+        std::vector<uint8_t> data(bytes, bytes + (bytes && size > 0 ? size : 0));
+        auto loaded =
+            recordFastForward ? hslabs::RebuiltStar::LoadRecordingFastForward(data) : hslabs::RebuiltStar::Load(data);
+        if (star) *star = new hslabs_rebuilt_star{std::move(loaded), {}, {}, {}};
         return HSLABS_OK;
     } catch (const std::invalid_argument &) {
         return HSLABS_REFUSED;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+}  // namespace
+
+hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star) {
+    return LoadRebuiltStar(bytes, size, star, false);
+}
+
+hslabs_result hslabs_load_rebuilt_star_recording_fast_forward(const uint8_t *bytes, int size,
+                                                              hslabs_rebuilt_star **star) {
+    return LoadRebuiltStar(bytes, size, star, true);
+}
+
+hslabs_result hslabs_rebuilt_star_fast_forward(const hslabs_rebuilt_star *star, hslabs_fast_forward **fast_forward) {
+    if (fast_forward) *fast_forward = nullptr;
+    if (!star || !fast_forward) return HSLABS_NOT_FOUND;
+    try {
+        std::optional<hslabs::FastForward> kept = star->Self->FastForwardOnLoad();
+        if (!kept) return HSLABS_NOT_FOUND;
+        *fast_forward = new hslabs_fast_forward{std::move(*kept)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_rebuilt_star_record_replay(hslabs_rebuilt_star *star, int64_t local_player, int has_our_corporation,
+                                       int64_t our_corporation) {
+    if (!star) return;
+    try {
+        star->Self->RecordReplay(local_player,
+                                 has_our_corporation ? std::optional<int64_t>(our_corporation) : std::nullopt);
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
+    }
+}
+
+void hslabs_rebuilt_star_sample_replay(hslabs_rebuilt_star *star) {
+    if (!star) return;
+    try {
+        star->Self->SampleReplay();
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
+    }
+}
+
+void hslabs_rebuilt_star_note_replay_order(hslabs_rebuilt_star *star, const char *class_name, int64_t player, int ship,
+                                           const char *module, int ran) {
+    if (!star || !class_name) return;
+    try {
+        star->Self->NoteReplayOrder(class_name, player, ship >= 0 ? std::optional<int>(ship) : std::nullopt,
+                                    module && *module ? std::optional<std::string>(module) : std::nullopt, ran != 0);
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
+    }
+}
+
+void hslabs_rebuilt_star_note_replay_loss(hslabs_rebuilt_star *star, int ship, int64_t last_damaged_by,
+                                          const char *how) {
+    if (!star || !how) return;
+    try {
+        star->Self->NoteReplayLoss(ship, last_damaged_by, how);
+    } catch (const std::exception &) {  // NOLINT(bugprone-empty-catch): a C caller cannot take an exception
+    }
+}
+
+hslabs_result hslabs_rebuilt_star_end_replay(hslabs_rebuilt_star *star, hslabs_replay **replay) {
+    if (replay) *replay = nullptr;
+    if (!star || !replay) return HSLABS_NOT_FOUND;
+    try {
+        std::optional<hslabs::Replay> ended = star->Self->EndReplay();
+        if (!ended) return HSLABS_NOT_FOUND;
+        *replay = new hslabs_replay{std::move(*ended)};
+        return HSLABS_OK;
     } catch (const std::exception &) {
         return HSLABS_FAILED;
     }
