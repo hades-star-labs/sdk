@@ -303,6 +303,11 @@ hslabs_result hslabs_activate_star_harvester(hslabs_client *handle, int send, hs
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.ActivateStarHarvester(send); });
 }
 
+hslabs_result hslabs_set_projectile_waypoint(hslabs_client *handle, int ship, int to, int send,
+                                             hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SetProjectileWaypoint(ship, to, send); });
+}
+
 hslabs_result hslabs_set_artifact_permission(hslabs_client *handle, int64_t contact,
                                              hslabs_artifact_permission permission, int allow, int send,
                                              hslabs_outcome *outcome) {

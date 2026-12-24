@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Steering a Delta Rocket to a place, as its add-waypoint button does (`SetProjectileWaypoint`,
+  `hslabs_set_projectile_waypoint`).
 - Starting the Star Harvester and switching your star's artifact permissions for diplomacy contacts, as their button
   and switches do (`ActivateStarHarvester`, `SetArtifactPermission`, `hslabs_activate_star_harvester`,
   `hslabs_set_artifact_permission`).

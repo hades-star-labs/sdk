@@ -58,6 +58,7 @@ These match the trade dialog of a transport docked at a planet, moon or station.
 | `UnloadAllShipments` | Unload All | the transport |
 | `ActivateShipmentRelay` | your Shipment Relay's activate button, a sector picked, then the relay dialog's bonus level and its hydrogen confirmation | the sector (q, r); the level, or -1 for the relay's own |
 | `ActivateStarHarvester` | your Star Harvester's button | — |
+| `SetProjectileWaypoint` | a Delta Rocket of yours selected, its add-waypoint button, then the place picked | the ship that fired it; the place |
 | `SetArtifactPermission` | a switch in a contact's diplomacy panel: other players picking up artifacts in your star, or dropping them off | the contact's player id; the permission; on or off |
 
 Load All and Load Similar take the shipments in the dialog's order for the sort you give, and stop at the first that

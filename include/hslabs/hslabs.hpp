@@ -406,6 +406,10 @@ public:
     /// Starts the player's Star Harvester, as its button does; free. Refused without a harvester, while it is built or
     /// cools down, and by the game's check (it runs already, no Short Range Scanner to collect with).
     Outcome ActivateStarHarvester(bool send);
+    /// Sends the rocket fired by the player's ship `ship` on to the object `to`, as the rocket's add-waypoint button
+    /// and the place picked do; free. Only a Delta Rocket takes a waypoint, once. Refused with no such rocket in
+    /// flight, and by the game's check (a place the rocket may not go).
+    Outcome SetProjectileWaypoint(int ship, int to, bool send);
     /// Switches a diplomacy permission of the player's star, as a switch in the diplomacy panel of `contact` (a
     /// player's id the player has relations with) does; free. Refused with no relations, a switch already as asked,
     /// and by the game's check.

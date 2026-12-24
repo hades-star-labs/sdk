@@ -417,6 +417,10 @@ hslabs_result hslabs_activate_shipment_relay(hslabs_client *client, int q, int r
 /** Starts the player's Star Harvester, as its button does; free. */
 hslabs_result hslabs_activate_star_harvester(hslabs_client *client, int send, hslabs_outcome *outcome);
 
+/** Sends the rocket fired by the player's ship `ship` on to the object `to`, as the rocket's add-waypoint button and the
+ * place picked do; free. Only a Delta Rocket takes a waypoint, once. */
+hslabs_result hslabs_set_projectile_waypoint(hslabs_client *client, int ship, int to, int send, hslabs_outcome *outcome);
+
 /** A diplomacy permission of your star: other players picking up artifacts in it, or dropping them off. */
 typedef enum hslabs_artifact_permission {
     HSLABS_PERMISSION_PICK_UP = 0,

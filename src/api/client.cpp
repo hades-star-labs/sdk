@@ -10,6 +10,7 @@
 #include <hslabs/unstable/actions/looks.hpp>
 #include <hslabs/unstable/actions/quantum_star.hpp>
 #include <hslabs/unstable/actions/diplomacy.hpp>
+#include <hslabs/unstable/actions/projectile.hpp>
 #include <hslabs/unstable/actions/shipment_relay.hpp>
 #include <hslabs/unstable/actions/ship_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
@@ -796,6 +797,15 @@ Outcome Client::ActivateShipmentRelay(int q, int r, int level, bool send) {
 Outcome Client::ActivateStarHarvester(bool send) {
     return Act(*impl_, [&](const Here &here) {
         actions::PlannedOrder plan = actions::PlanActivateStarHarvester(here.Player, here.System);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SetProjectileWaypoint(int ship, int to, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *destination = ObjectOf(here, to);
+        if (!destination) return NotFound("object", to);
+        actions::PlannedOrder plan = actions::PlanSetProjectileWaypoint(here.Player, here.System, ship, destination);
         return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }
