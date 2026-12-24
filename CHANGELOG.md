@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Changing a planet's or the star's look, as the customise screen's apply button does (`CustomizePlanet`,
+  `CustomizeStar`, `hslabs_customize_planet`, `hslabs_customize_star`).
 - Building a ship at the shipyard, plain or to a saved design, as the build list does (`BuildShip`,
   `hslabs_build_ship`).
 - Fitting a ship's modules, as the ship upgrade dialog does: install a module, plain or in its dark or light form, take

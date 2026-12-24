@@ -3,7 +3,8 @@
 // (AbandonShipClicked, then its confirmations), and switch a module's auto-activation (the Stealth and Vengeance
 // checkboxes, OnStealthAutoActivatePressed and OnVengeanceAutoActivatePressed). Fitting modules from the ship's upgrade
 // dialog: install a module in a slot or take one out (the add-module list's item, InstallModuleItem.OnButtonClicked)
-// and swap two slots' modules (a slot dragged onto another, ModuleSlotInfo's end of drag).
+// and swap two slots' modules (a slot dragged onto another, ModuleSlotInfo's end of drag). Building a ship from the
+// shipyard's build list (ProductionListItem.OnProduceShipClicked).
 #pragma once
 
 #include <hslabs/unstable/tier.hpp>

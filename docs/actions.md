@@ -138,6 +138,8 @@ allows one: your own ship in your own Yellow Star, not about to jump.
 | `RenameObject` | a planet's or building's info dialog: rename, then the name typed | your planet or building; the name |
 | `ColonizePlanet` | a free planet's colonise button in your own Yellow Star, a ship of yours docked at it, for credits | the planet |
 | `UpgradePlanet` | your planet's upgrade button, for credits | your planet |
+| `CustomizePlanet` | your planet's customise screen: a look picked, then apply and its crystal confirmation | your planet; the look's index |
+| `CustomizeStar` | your star's customise screen: a look picked, then apply and its crystal confirmation | the look's index |
 | `FinishPlanetUpgradeNow` | your planet's finish now while it is colonised or upgraded, for crystals | your planet |
 | `RepairShipNow` | a hurt ship's repair now, docked where it heals, for crystals | your ship |
 
@@ -167,7 +169,7 @@ selecting or confirmation dialogs, has no action: a confirmation is the program'
 
 The game's UI sends these orders, which have no action yet:
 
-- Planets and buildings: customise a planet's or a star's look.
+- Your star's Platinum looks: a subscription's, set by a message rather than an order.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
 - The Quantum Star: rushing its dark reveal, and refreshing a ship there.
 - Shipments: queueing an artifact for loading in a Red Star, and a shipment teleport.

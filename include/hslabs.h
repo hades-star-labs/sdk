@@ -393,6 +393,15 @@ hslabs_result hslabs_swap_modules(hslabs_client *client, int ship, int slot, int
  * list's item does; `design` is an index into the player's saved designs to build it fitted to, or -1 for none. */
 hslabs_result hslabs_build_ship(hslabs_client *client, const char *type, int design, int send, hslabs_outcome *outcome);
 
+/** Gives a planet of the player's the look `appearance` (an index into its type's looks), as the customise screen's
+ * apply button does, for the crystals the game asks (none for a look unlocked). */
+hslabs_result hslabs_customize_planet(hslabs_client *client, int planet, int appearance, int send,
+                                      hslabs_outcome *outcome);
+
+/** Gives the player's star the look `appearance` (an index into the Yellow Star's looks), as the customise screen's
+ * apply button does; its own look again is free. */
+hslabs_result hslabs_customize_star(hslabs_client *client, int appearance, int send, hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */

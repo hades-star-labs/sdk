@@ -379,6 +379,14 @@ public:
     /// it comes fitted to it. Refused without a shipyard of the player's in the star, for a type the list does not
     /// show or a design not for the type, by the game's check, and when credits are short (the UI offers to buy them).
     Outcome BuildShip(const std::string &type, int design, bool send);
+    /// Gives a planet of the player's another look (an index into its type's looks), as the customise screen's apply
+    /// button does, for the crystals the game asks (none for a look unlocked). Refused for the look it has or one out
+    /// of range, by the game's check (the player's own Yellow Star), and when crystals are short.
+    Outcome CustomizePlanet(int planet, int appearance, bool send);
+    /// Gives the player's star another look (an index into the Yellow Star's looks), as the customise screen's apply
+    /// button does; its own look again is free and puts it back from a Platinum look. Platinum looks are a
+    /// subscription's, not orders, and are refused.
+    Outcome CustomizeStar(int appearance, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

@@ -7,6 +7,7 @@
 #include <hslabs/unstable/actions/artifact_storage.hpp>
 #include <hslabs/unstable/actions/building_orders.hpp>
 #include <hslabs/unstable/actions/planet_orders.hpp>
+#include <hslabs/unstable/actions/looks.hpp>
 #include <hslabs/unstable/actions/ship_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/lane_link.hpp>
@@ -746,6 +747,22 @@ Outcome Client::InstallModule(int ship, int slot, const std::string &type, Modul
         if (!found) return NotFound("ship", ship);
         actions::PlannedOrder plan = actions::PlanInstallModule(here.Player, here.System, found, slot, type,
                                                                 static_cast<actions::ModuleForm>(form));
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::CustomizePlanet(int planet, int appearance, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, planet);
+        if (!found) return NotFound("planet", planet);
+        actions::PlannedOrder plan = actions::PlanCustomizePlanet(here.Player, here.System, found, appearance);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::CustomizeStar(int appearance, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanCustomizeStar(here.Player, here.System, appearance);
         return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }

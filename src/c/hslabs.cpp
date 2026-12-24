@@ -277,6 +277,15 @@ hslabs_result hslabs_build_ship(hslabs_client *handle, const char *type, int des
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.BuildShip(type ? type : "", design, send); });
 }
 
+hslabs_result hslabs_customize_planet(hslabs_client *handle, int planet, int appearance, int send,
+                                      hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.CustomizePlanet(planet, appearance, send); });
+}
+
+hslabs_result hslabs_customize_star(hslabs_client *handle, int appearance, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.CustomizeStar(appearance, send); });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,
