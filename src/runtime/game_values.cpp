@@ -49,6 +49,8 @@ std::string Text(String *text) {
                 i++;
             }
         }
+        // A half of a pair left alone (a name cut short) is no character: UTF-8 has the replacement character.
+        if (c >= 0xD800 && c < 0xE000) c = 0xFFFD;
         if (c < 0x80) {
             out += (char)c;
         } else if (c < 0x800) {
