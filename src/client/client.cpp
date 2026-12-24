@@ -458,19 +458,47 @@ int CreateAccount(const std::string &state, Callbacks &callbacks, const std::ato
     return 1;
 }
 
-int ExportAccount(const std::string &state, const std::string &file) {
+std::optional<account::Login> ReadAccount(const std::string &state) {
+    // The account store logs what it reads through the client's application: with none made yet, an application of
+    // this call's own, which never connects, is made for it and shut down after.
+    // The application loads the data tables, so a folder without them, or without a login, is answered first.
+    if (!fs::exists(fs::path(state) / "login.info")) {
+        log::Line(state + "/login.info holds no account the client can read");
+        return std::nullopt;
+    }
+    game::Handle own;
+    if (!names::ApplicationInstance.Read<game::Object *>(nullptr)) {
+        if (!fs::exists(fs::path(state) / "csv")) {
+            log::Line("reading " + state + "/login.info needs the game's data tables in " + state + "/csv");
+            return std::nullopt;
+        }
+        own = game::Handle(NewApp(state));
+    }
+    struct ShutDownOwn {
+        game::Handle &app;
+        ~ShutDownOwn() {
+            if (app.Get()) ShutDown(app.Get());
+        }
+    } shutDown{own};
     game::Handle accounts(NewAccounts(state));
     if (!HasAccount(accounts.Get())) {
         log::Line(state + "/login.info holds no account the client can read");
-        return 1;
+        return std::nullopt;
     }
     account::Login login;
     login.Id = game::Call([&] { return GetAccountId.As<int64_t>()[accounts.Get()](0); });
     login.Password = Password(accounts.Get());
     if (!account::Parse(account::Format(login))) {
         log::Line(state + "/login.info holds an account this library cannot write as text");
-        return 1;
+        return std::nullopt;
     }
+    return login;
+}
+
+int ExportAccount(const std::string &state, const std::string &file) {
+    std::optional<account::Login> read = ReadAccount(state);
+    if (!read) return 1;
+    const account::Login &login = *read;
     // To standard output only, never the log, which may be kept or sent on.
     if (file.empty()) {
         std::cout << account::Format(login) << std::endl;

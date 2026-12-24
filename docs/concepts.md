@@ -89,6 +89,17 @@ secrets:
     file: ./account    # readable by its owner only
 ```
 
+### Your login as text
+
+`ExportAccount` (`hslabs_export_account` in C) reads the account in a state folder's `login.info` and gives its login
+as that line, so a folder linked once can be given to a program as a secret. It reads the folder only and never goes
+online. `examples/export_account` prints it:
+
+    build/export_account game/libHs.App.Android.so game > account
+    chmod 600 account
+
+The line is the account's password: keep it out of logs, and readable by its owner only.
+
 ## One thread, one frame at a time
 
 The game's client runs on a single thread, one frame at a time, and the SDK keeps it that way:

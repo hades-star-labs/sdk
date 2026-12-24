@@ -67,7 +67,7 @@ if(HSLABS_TOOLS)
 endif()
 
 if(HSLABS_EXAMPLES)
-    foreach(example link_device print_star move_ship record_messages)
+    foreach(example link_device export_account print_star move_ship record_messages)
         add_executable(${example} examples/${example}.c)
         set_target_properties(${example} PROPERTIES LINKER_LANGUAGE CXX)
         target_link_libraries(${example} PRIVATE hslabs::sdk)

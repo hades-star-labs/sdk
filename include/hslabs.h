@@ -250,6 +250,12 @@ int hslabs_link_device(const char *state, const char *code, int (*stop)(void *co
  * made, or non-zero with why in `error`. */
 int hslabs_create_account(const char *state, int (*stop)(void *context), void *context, char *error, int error_size);
 
+/** Writes the account in `<state>/login.info` into `login` as `<account id>:<password>`, for a program to be given it in
+ * HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE in place of the folder. Offline: it reads the folder only. Keep the login out of
+ * logs. Not while a client is open. `login_size` must hold it whole (64 is enough); a login is never cut. Returns 0, or
+ * -1 with why in `error`. */
+int hslabs_export_account(const char *state, char *login, int login_size, char *error, int error_size);
+
 /** Sends the library's log to `sink` in place of standard output: each line (UTF-8, its time in UTC first), whether it
  * came from the game's client library, and `context`. Lines come on whichever thread logged them, so `sink` must not
  * block. A null `sink` sends them to standard output again. */

@@ -362,6 +362,16 @@ void Client::CreateAccount(const std::string &state, std::function<bool()> stop)
                    });
 }
 
+account::Login Client::ExportAccount(const std::string &state) {
+    std::optional<account::Login> login;
+    RunAccountWork(state, {}, "the folder holds no account the client can read",
+                   [&](Callbacks &, const std::atomic<bool> &) {
+                       login = client::ReadAccount(state);
+                       return login ? 0 : 1;
+                   });
+    return *login;
+}
+
 bool Client::HasAccount() const {
     try {
         return impl_->Accounts.Get() && client::HasAccount(impl_->Accounts.Get());

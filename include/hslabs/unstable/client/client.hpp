@@ -8,6 +8,7 @@
 
 #include <hslabs/unstable/client/callbacks.hpp>
 #include <hslabs/unstable/game.hpp>
+#include <hslabs/common/account.hpp>
 #include <hslabs/common/log.hpp>
 #include <hslabs/unstable/client/messages.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
@@ -82,6 +83,9 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
 /// The server makes a new player, with a name from the game's list of default names. Refuses when <state>/login.info
 /// holds an account already. Gives up when `stop` is set. Returns 0 once made.
 int CreateAccount(const std::string &state, Callbacks &callbacks, const std::atomic<bool> &stop);
+/// The account in <state>/login.info, or nothing when it holds none the client can read or none this library can write
+/// as text.
+std::optional<account::Login> ReadAccount(const std::string &state);
 /// Writes the account in <state>/login.info as `<account id>:<password>` (account::Format), for a program to be given
 /// it in HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE: to `file`, readable by its owner only, or, when `file` is empty, to
 /// standard output, never the log. Returns 0 once written.

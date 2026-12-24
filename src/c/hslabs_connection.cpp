@@ -369,4 +369,19 @@ int hslabs_create_account(const char *state, int (*stop)(void *context), void *c
     }
 }
 
+int hslabs_export_account(const char *state, char *login, int login_size, char *error, int error_size) {
+    try {
+        if (!state) throw std::runtime_error("the state folder is needed");
+        std::string text = hslabs::account::Format(hslabs::Client::ExportAccount(state));
+        if (!login || login_size <= 0 || text.size() >= size_t(login_size)) {
+            throw std::runtime_error("the buffer cannot hold the login whole");
+        }
+        CopyText(login, login_size, text);
+        return 0;
+    } catch (const std::exception &failure) {
+        CopyText(error, error_size, failure.what());
+        return -1;
+    }
+}
+
 }  // extern "C"

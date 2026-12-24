@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Exporting the account in a state folder as `<account id>:<password>` (`Client::ExportAccount`,
+  `hslabs_export_account`, `examples/export_account`), offline.
 - An order's outcome names its command as the send gate does (`Outcome::Command`, `hslabs_outcome.command`).
 - Steering a Delta Rocket to a place, as its add-waypoint button does (`SetProjectileWaypoint`,
   `hslabs_set_projectile_waypoint`).

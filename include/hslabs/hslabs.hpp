@@ -10,6 +10,7 @@
 // game's UI would not send.
 #pragma once
 
+#include <hslabs/common/account.hpp>
 #include <hslabs/rebuilt_star.hpp>
 #include <hslabs/views.hpp>
 
@@ -184,6 +185,12 @@ public:
     /// account already. Blocks until made, failed or stopped; `stop` as for LinkDevice. Not while a client is open.
     /// Throws std::runtime_error with why when it makes none.
     static void CreateAccount(const std::string &state, std::function<bool()> stop = {});
+
+    /// The account in `<state>/login.info`, for a program to be given it in HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE in
+    /// place of the folder: account::Format writes it as `<account id>:<password>`. Offline: it reads the folder only.
+    /// Keep the login out of logs. Not while a client is open. Throws std::runtime_error when the folder holds no
+    /// account the client can read.
+    static account::Login ExportAccount(const std::string &state);
 
     /// Leaves, when connected, and hands the game's front end back as it was before Open.
     ~Client();
