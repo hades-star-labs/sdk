@@ -188,7 +188,7 @@ typedef struct hslabs_fight_event {
 
 /** What one player dealt, took and gathered while fights were recorded. */
 typedef struct hslabs_fight_tally {
-    int64_t player;
+    int64_t player;             /**< the player */
     int64_t to_cerberus;        /**< hit points dealt to Cerberus ships */
     int64_t to_bases;           /**< hit points dealt to Cerberus bases */
     int64_t received;           /**< hit points the player's ships took from Cerberus */
@@ -516,7 +516,7 @@ typedef struct hslabs_ship {
     int drone_payout_percent; /**< the bonus the drone adds to each shipment it delivers, in percent */
     int has_drone_root;      /**< a Shipment Drone: drone_root_x and drone_root_y */
     int drone_root_x;        /**< where it was launched from */
-    int drone_root_y;
+    int drone_root_y;        /**< see drone_root_x */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -659,7 +659,7 @@ typedef struct hslabs_object {
     int holds_shipments;    /**< ships can leave shipments here */
     int free_room;          /**< for one that holds shipments: the shipment slots free, overload allowed */
     int dock_x;             /**< where a ship docks at it, in the game's units */
-    int dock_y;
+    int dock_y;             /**< see dock_x */
     int has_shipment_timer;      /**< it makes shipments: shipment_ fields */
     int shipment_ticks_to_next;  /**< the ticks until its timer next fires */
     int shipment_period_seconds; /**< the time between firings at its level */

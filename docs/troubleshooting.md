@@ -15,6 +15,9 @@ processor, which works but is much slower.
 
 ## Starting and connecting
 
+**The program crashes as it ends.** It returned from `main` or called `exit` while the game's threads still run. End it
+with `_exit` after flushing its output ([ending the process](concepts.md)).
+
 **"the runtime has started already".** `Start` (`hslabs_start`) runs once per process. Start once at the beginning,
 and open and close clients after it as you need.
 
@@ -52,6 +55,21 @@ visit, read the new star's view.
 it when the server says so. The next view shows the result.
 
 **NotSent.** The game's checks passed, but the client held the order back. Step on and try again.
+
+## Recordings and forecasts
+
+**A rebuilt star fails to load, or its checksums never match.** The star is set up on the game's data tables, which
+opening a client loads. Open a client that never connects, on the tables the recording was made with, before loading:
+the server changes tables without a game update, and a star rebuilt on other tables drifts from the client's.
+
+**`ExportRecordedMessage` fails.** It needs a client open too, for the same tables.
+
+**A forecast's order comes back Refused when the real one would be taken.** A forecast holds the star, not the
+player: credits, hydrogen and crystals stay as they were, and orders sent and not yet run are not in the copy. Make
+the forecast after the server has run them.
+
+**A forecast stops working after its client closes.** A forecast lasts only while the client it was made from does:
+close each forecast first.
 
 ## Logs
 

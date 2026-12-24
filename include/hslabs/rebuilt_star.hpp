@@ -20,9 +20,9 @@ namespace hslabs {
 /// A star's replay as RecordReplay records it: the star it is of, its clock (seconds since recording began) and the
 /// replay itself, as JSON in the replay format of the game's C# capture tool (unstable/replay_recorder.hpp).
 struct Replay {
-    int64_t Star = 0;
-    double Clock = 0;
-    std::string Json;
+    int64_t Star = 0;  ///< the star it is of
+    double Clock = 0;  ///< seconds since recording began
+    std::string Json;  ///< the replay, in the capture tool's replay format
 };
 
 /// A fast-forward of a star as the client makes it on arriving, the star sent being as it was saved: the star, when it
@@ -30,15 +30,16 @@ struct Replay {
 /// seconds and steps fast-forwarded, and the star at the save, after a step at most every five minutes of the star's
 /// time, and at the arrival, each with the seconds into the fast-forward it is at.
 struct FastForward {
+    /// The star at one point of the fast-forward.
     struct State {
-        int SecondsIn = 0;
-        views::StarView Star;
+        int SecondsIn = 0;     ///< the seconds into the fast-forward it is at
+        views::StarView Star;  ///< the star then, read for its owner
     };
-    int64_t Star = 0;
-    int64_t ArrivedMs = 0;
-    int Seconds = 0;
-    int Steps = 0;
-    std::vector<State> States;
+    int64_t Star = 0;           ///< the star
+    int64_t ArrivedMs = 0;      ///< when it arrived, Unix milliseconds; 0 for a rebuilt star's
+    int Seconds = 0;            ///< the seconds fast-forwarded
+    int Steps = 0;              ///< the steps the game took
+    std::vector<State> States;  ///< the star at the save, after the steps and at the arrival
 };
 
 /// What a message says, as far as a rebuild needs it (ReadRecordedMessage).
@@ -99,13 +100,13 @@ enum class DepartureKind {
 
 /// A ship that left a star, as the game told it while it left.
 struct ShipDeparture {
-    int Ship = 0;             ///< its object id
-    int64_t Owner = 0;        ///< its player; 0 for Cerberus
-    std::string Type;         ///< its data name, such as "Battleship"
-    int Level = 0;            ///< ShipUpgradeLevel, from 0
-    bool Drone = false;       ///< a drone
-    int64_t LastDamager = 0;  ///< the player the game credits; 0 for none
-    DepartureKind How = DepartureKind::Removed;
+    int Ship = 0;                                ///< its object id
+    int64_t Owner = 0;                           ///< its player; 0 for Cerberus
+    std::string Type;                            ///< its data name, such as "Battleship"
+    int Level = 0;                               ///< ShipUpgradeLevel, from 0
+    bool Drone = false;                          ///< a drone
+    int64_t LastDamager = 0;                     ///< the player the game credits; 0 for none
+    DepartureKind How = DepartureKind::Removed;  ///< how it left
 };
 
 /// An order a corporation holds for a later tick of its White Star, as the server's answer to AskForHeldOrders gives

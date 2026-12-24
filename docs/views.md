@@ -14,11 +14,12 @@ Each returns none (C: `HSLABS_NO_STAR`) when the client is not in a star.
 ## The star
 
 `StarView` has `Ships` and `Objects`, each with the id the actions take, and `Sectors`. It also gives the star's
-generation `Counter`, the value a scan reveals its sector from when it ends, and, in a Yellow Star that has one, the Blue
-Star `Anomaly`, with its id, position and sector (C: `hslabs_star_info`). `PlayersWithAccess` are the players who may
-enter it, `Players` those in it now, by id, name and Red Star level (C: `hslabs_star_player`), and `Log` the star's log,
-oldest first (C: `hslabs_star_log_entry`). A Quantum Star has `Quantum`: its level, corporation, reveal and supernova
-timers, what its last flare-up gave, and its gates, each with the member it is for (C: `hslabs_star_quantum_gate`).
+generation `Counter`, the value a scan reveals its sector from when it ends, and, in a Yellow Star that has one, the
+Blue Star `Anomaly`, with its id, position and sector (C: `hslabs_star_info`). `PlayersWithAccess` are the players who
+may enter it, `Players` those in it now, by id, name and Red Star level (C: `hslabs_star_player`), and `Log` the star's
+log, oldest first (C: `hslabs_star_log_entry`). A Quantum Star has `Quantum`: its level, corporation, reveal and
+supernova timers, what its last flare-up gave, and its gates, each with the member it is for (C:
+`hslabs_star_quantum_gate`).
 
 **A ship** (`ShipView`) says whose it is (`Owner`), what it is (`Type`, such as "Transport", and `Level`), where it is,
 its hull (`HP` of `MaxHP`), where it is docked (`DockedAt`, -1 for none), and whether it is travelling or waiting to
@@ -51,17 +52,24 @@ grid's cell nearest it, as the game finds it.
 A planet or building also has its upgrade `Level` and, while it is at work, its `Construction` time left and in all. A
 scanner building has its `Scanner`: the sector it is revealing, the time left and the time a scan takes. A moon has its
 orbit (`Moon`), and an asteroid field the hydrogen left in it for you (`HydrogenLeft`, and in thousandths
-`HydrogenLeftFP3`). An object that makes shipments says how many it offers at once and whether it could make them now. The Quantum Star's parts have theirs: the most a
-storage holds (`StorageMax`), a gate's artifact `Transfer`, the Ice Planet's `ArtifactBoost`, and a `CerberusBase`'s hull,
-shield and the player it can be hurt by.
+`HydrogenLeftFP3`). An object that makes shipments says how many it offers at once and whether it could make them now.
+The Quantum Star's parts have theirs: the most a storage holds (`StorageMax`), a gate's artifact `Transfer`, the Ice
+Planet's `ArtifactBoost`, and a `CerberusBase`'s hull, shield and the player it can be hurt by.
 
-**A shipment** (`ShipmentView`) gives its reward, what it is paid in, the hold it takes and who may pick it up. An
-artifact also gives the module slot type its research gives, the credits it pays and the time it takes, its yield, and
-whether it is a quantum one; any shipment says whether a boost was ever applied to it, the Quantum Credits it pays and
-the player it came from.
+**A shipment** (`ShipmentView`) gives its shipment id, where it is bound (`Destination`), what it pays (`Reward`) and in
+what, the hold it takes (`Slots`) and who may pick it up. An artifact also gives its level, the module slot type its
+research gives, the credits it pays and the time it takes, its yield, and whether it is a quantum one; any shipment says
+whether a boost was ever applied to it, the Quantum Credits it pays and the player it came from.
 
-**A sector** says whether it is explored and whether it is `Scannable`: hidden, but next to one of your idle scanners;
-and the ticks until an asteroid field next grows back in it (`NextFieldTicks`).
+**A sector** (`SectorView`) is one hex of the star's grid, by the game's axial coordinates (`Q`, `R`), the ones the scan
+and Miner actions take. It gives its middle (`Center`), whether you have explored it, whether Cerberus holds it, and,
+while one of your scanners reveals it, that scanner (`ScannedBy`) and the seconds left (C: `hslabs_star_sector`). Once
+revealed, its `Data` is its row of the game's sector table: the row's index and name (such as "SL4_1"), the planet types
+it holds, its Cerberus bases and whether it holds the Blue Star anomaly. It also lists the ids of its planets and moons,
+asteroid fields and buildings, in the game's own order (C: `hslabs_star_sector_planet_type`, `hslabs_star_sector_body`,
+`hslabs_star_sector_field`, `hslabs_star_sector_building`). It says whether it is `Scannable`: hidden, but next to one
+of your idle scanners; and the ticks until an asteroid field next grows back in it (`NextFieldTicks`).
+
 **The player** (`ReadPlayer`) gives their name, level and experience, credits and hydrogen against their storage, the
 hourly incomes and the seconds to the next payment, crystals, and the fleet slots in use and in all.
 
@@ -90,17 +98,6 @@ colonised or upgraded (`Upgrading`).
 `Name` the player gave it, the `ShipType` it is for, and its `Modules`: each module's slot, data name and quantum type.
 In C, `hslabs_read_designs` returns a snapshot to free with `hslabs_free_designs`, read with `hslabs_designs_count`,
 `hslabs_designs_design` and `hslabs_designs_module`.
-
-**A sector** (`SectorView`) is one hex of the star's grid, by the game's axial coordinates (`Q`, `R`), the ones the
-scan and Miner actions take. It gives its middle (`Center`), whether you have explored it, whether Cerberus holds it,
-and, while one of your scanners reveals it, that scanner (`ScannedBy`) and the seconds left (C: `hslabs_star_sector`).
-Once revealed, its `Data` is its row of the game's sector table: the row's index and name (such as "SL4_1"), the planet
-types it holds, its Cerberus bases and whether it holds the Blue Star anomaly. It also lists the ids of its planets and
-moons, asteroid fields and buildings, in the game's own order (C: `hslabs_star_sector_planet_type`,
-`hslabs_star_sector_body`, `hslabs_star_sector_field`, `hslabs_star_sector_building`).
-
-**A shipment** (`ShipmentView`) gives its shipment id, where it is bound (`Destination`), what it pays (`Reward`), the
-hold it takes (`Slots`), and for an artifact its level.
 
 ## Units
 

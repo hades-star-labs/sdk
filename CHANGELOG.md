@@ -88,6 +88,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   `ReadDesigns` (`hslabs_read_designs`).
 - The star view gives the star's generation counter and Blue Star anomaly, each revealed sector's row of the sector
   table, each sector's planets, moons, asteroid fields and buildings, and the sector each object is in.
+- Examples that forecast a scan, keep a session's messages, rebuild a kept session offline against the client's
+  checksums and export a kept star or player message.
 
 ### Changed
 - A warp lane link refused by the star's check or for want of hydrogen gives its cost.
@@ -99,6 +101,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - The name index file (`names.tsv`) and the Python tool that wrote it (`make index`).
 
 ### Fixed
+- The examples end without tearing the game's runtime down, as the guides now say every program should, and no longer
+  crash as they exit.
+- The guides cover every function of the C API, the routes, map and price reads, the UI's orders that have no action
+  yet and the actions not yet checked against the UI's code.
 - The C API says whether a mining Miner's sector is known (`hslabs_miner.has_mining_sector`), so a Miner mining where
   the game names no sector no longer reads as mining the centre sector.
 

@@ -113,6 +113,27 @@ for (const hslabs::views::ShipView &ship : star->Ships) {
 A view is a copy: keep it as long as you like, and read a new one when you need the present. `star->Subtick` says
 which tick it shows. See [Views](views.md) for what each view holds.
 
+## Routes, the map and prices
+
+Besides the views, a client answers questions the game's own screens ask, each for the star it is in now:
+
+| Call | Gives |
+|---|---|
+| `MovePath(ship, destination)` | the warp lane hubs a move would fly through, as the client's lane search gives them |
+| `Leg(from, to)` | the leg between two objects' docks: through the lanes, the jumps between linked hubs free, else straight |
+| `SectorAt(point)` | the sector a point falls in, as its (q, r) |
+| `DroneSectors(q, r)` | the sectors a shipment drone can reach from one, by direct lanes Cerberus does not hold |
+| `DesignHold(ship, design)` | the shipment slots the ship would have in one of the player's saved designs |
+| `QuoteBuilding(type)` | what buying a building of a type costs here now, as the buy command works it out |
+| `CrystalsForSeconds(seconds)` | what speeding up that long costs in crystals, as the speed-up buttons price it |
+| `ReadTables()` | the game's tables a plan reads, which need no star ([Views](views.md)) |
+| `TablesChecksum()` | the data tables' checksum the client sends the server, which names the set it runs |
+| `IsForecast()` | whether the client is a forecast |
+
+Each gives none when the client is in no star or there is no such thing. The free function
+`hslabs::CrystalsForSeconds(seconds)` prices the same with no client, from the tables a client loaded earlier in the
+process: for a program that prices between logins.
+
 ## Act
 
 ```cpp
@@ -165,10 +186,11 @@ The game's screens ask the server for some things the client does not keep up to
 `RecordFights(true)` follows the fights in the stars the client ticks: `TakeFightEvents()`, called about every quarter
 second, gives the Cerberus ships destroyed with the player credited, players' ships lost, jumped in and refreshed with
 the hydrogen it cost; `TakeFightTallies()` gives the hit points each player dealt to Cerberus ships and bases and took
-from them, and the hydrogen they mined, uploaded and delivered. Ships in the star at the first step are taken as present.
-`TakeDepartures()` gives each ship that left the star with how the game says it left (destroyed, expired, jumped away,
-disbanded or removed) and the player it credits. `ReadShipStates()` reads each ship as a rebuild follows it, and
-`PlayerCorporation(player)` the corporation the star lists a player in; `ReadPlayer().Corporation` is the account's own.
+from them, and the hydrogen they mined, uploaded and delivered. Ships in the star at the first step are taken as
+present. `TakeDepartures()` gives each ship that left the star with how the game says it left (destroyed, expired,
+jumped away, disbanded or removed) and the player it credits. `ReadShipStates()` reads each ship as a rebuild follows
+it, and `PlayerCorporation(player)` the corporation the star lists a player in; `ReadPlayer().Corporation` is the
+account's own.
 
 ## Record a replay
 
@@ -237,17 +259,18 @@ from it. A refused order is logged.
 
 ## Record a session
 
-`hslabs::SetMessageListener` is called with every message the client sends and receives: its type, its class, its
-bytes as the client encrypts or decrypts them, and its size on the wire. A sent message reaches the listener only once
-the send gate let it through. Messages that carry a login (the login, the handshake, a new account, a device link) come with their
-type and size and no bytes. The bytes are in the game build's own format, which this API does not keep stable: a
+`hslabs::SetMessageListener` is called with every message the client sends and receives: its type, its class, its bytes
+as the client encrypts or decrypts them, and its size on the wire. A sent message reaches the listener only once the
+send gate let it through. Messages that carry a login (the login, the handshake, a new account, a device link) come with
+their type and size and no bytes. The bytes are in the game build's own format, which this API does not keep stable: a
 program stores them as they are. The listener runs on the connection's threads, so keep it quick.
 
 ## Rebuild a star from its messages
 
 A program that keeps what the message listener gives can play a star again from it, offline: `hslabs::RebuiltStar`
 sets up a star from its snapshot message as the client does on arriving, schedules the orders the server confirmed,
-and ticks it on the game's own logic. Nothing reaches a server, and no client need be open.
+and ticks it on the game's own logic. Nothing reaches a server. The star is set up on the game's data tables, which
+opening a client loads: open one that never connects, on the tables the recording was made with, before loading.
 
 ```cpp
 hslabs::RecordedMessage read = hslabs::ReadRecordedMessage(bytes);  // what a kept message is
@@ -264,7 +287,8 @@ if (read.Kind == hslabs::RecordedMessage::Kinds::StarData) {
 recording: a star's save data and its sectors, planets, buildings, ships and bases, or the player's level, economy and
 research, as JSON. The export itself is `unstable::message_export` (`<hslabs/unstable/message_export.hpp>`).
 
-`Ships()` gives what a rebuild follows each tick, cheaply; `Read()` the star in full. `PlayerCorporation` gives a
+`Ships()` gives what a rebuild follows each tick, cheaply; `Read()` the star in full; `PlayerName` the name a player
+goes by in the star. `RebuiltStar::TicksPerSecond()` converts ticks to the star's seconds. `PlayerCorporation` gives a
 player's corporation as the star knows it, and with `RecordDepartures(true)` `TakeDepartures()` gives the ships that
 left and how, as the game told it while they left. `ReadHeldOrders` reads a recorded answer of held orders, to say
 what a corporation holds for the star's later ticks before `ScheduleHeld` schedules them.
@@ -287,5 +311,11 @@ The SDK and the game's client write log lines to standard output. To take them y
 | `Start`, `Open`, `LinkDevice`, `CreateAccount` | throw `std::runtime_error` with the reason |
 | `ReadStar`, `ReadPlayer` | return none when not in a star; throw on an error inside the library |
 | actions, `Connect`, `VisitStar` | never throw; the outcome says what happened |
+
+## Ending
+
+Close the clients, flush your output and end the process with `_exit`, not by returning from `main`: the runtime is
+never torn down, and the destructors that run on a return can crash while the game's threads still run
+([ending the process](concepts.md)).
 
 The full example is `examples/star_summary.cpp`.

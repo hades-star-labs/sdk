@@ -102,6 +102,14 @@ The game's client runs on a single thread, one frame at a time, and the SDK keep
 Calling the SDK from another thread is not supported. If your program does slow work, do it on a thread of your own
 and act on the result in a later step.
 
+### Ending the process
+
+The game's runtime is never torn down: it stays loaded, and its threads may still run, until the process ends. End
+the process with `_exit` once the clients are closed and your output is flushed, never by returning from `main` or
+calling `exit`: those run the destructors of the library's statics while the game's threads still use them, and the
+process can crash on its way out. Every example ends this way (`examples/finish.h`). A Go program ends as it always
+does: Go's exit runs no C++ destructors.
+
 ## Ids
 
 The SDK talks about the game's things by the ids the game gives them:
@@ -142,8 +150,8 @@ Every action returns an outcome:
 | NoStar | not logged in, or between stars | wait until the connection says it is in a star |
 | Failed | an error inside the library | read `Reason`; report it if it repeats |
 
-An outcome also carries the order's hydrogen cost, in thousandths (`HydrogenFP3`: 1500 is 1.5 hydrogen), and for a
-jump how many ships go and to which star.
+An outcome also carries what the order costs, in the currency it costs: hydrogen in thousandths (`HydrogenFP3`: 1500
+is 1.5 hydrogen), `Credits` or `Crystals`; for a jump, how many ships go and to which star.
 
 ## Views
 
@@ -160,7 +168,7 @@ again would only take the account back). Decide in your program who has the acco
 
 ## Two tiers
 
-The SDK has a **stable** tier, everything above, kept compatible across releases, and an **unstable** tier for
-programs that record, replay or predict: the game's internals, events raised from inside the game's logic, and the raw
-message bytes. The unstable tier is opt-in and may change with any release or game build. See
-[The unstable tier](unstable.md).
+The SDK has a **stable** tier, kept compatible across releases: everything above, and the forecasts, replays, records of
+fights and time away, and rebuilt stars the guides describe. The **unstable** tier is for programs that need more: the
+game's internals, events raised from inside the game's logic, and the raw message bytes. The unstable tier is opt-in and
+may change with any release or game build. See [The unstable tier](unstable.md).

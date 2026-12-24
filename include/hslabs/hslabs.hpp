@@ -87,18 +87,18 @@ enum class FightEventKind {
 
 /// One event of a fight.
 struct FightEvent {
-    FightEventKind Kind = FightEventKind::Kill;
-    std::string Ship;   ///< its data name, such as "Battleship"
-    int Level = 0;      ///< its level
-    int64_t Owner = 0;  ///< its player; 0 for a Cerberus ship
-    int64_t By = 0;     ///< a kill: the player credited; a loss: the player who last damaged it; else 0
-    int Cost = -1;      ///< a jump or refresh: the hydrogen it cost, at the player's own highest Red Star level; -1
-                        ///< while that level is unknown (AskForMembers gives the corporation's), and for the rest
+    FightEventKind Kind = FightEventKind::Kill;  ///< what happened
+    std::string Ship;                            ///< its data name, such as "Battleship"
+    int Level = 0;                               ///< its level
+    int64_t Owner = 0;                           ///< its player; 0 for a Cerberus ship
+    int64_t By = 0;  ///< a kill: the player credited; a loss: the player who last damaged it; else 0
+    int Cost = -1;   ///< a jump or refresh: the hydrogen it cost, at the player's own highest Red Star level; -1
+                     ///< while that level is unknown (AskForMembers gives the corporation's), and for the rest
 };
 
 /// What one player dealt, took and gathered while RecordFights was on.
 struct FightTally {
-    int64_t Player = 0;
+    int64_t Player = 0;             ///< the player
     int64_t ToCerberus = 0;         ///< hit points dealt to Cerberus ships
     int64_t ToBases = 0;            ///< hit points dealt to Cerberus bases
     int64_t Received = 0;           ///< hit points the player's ships took from Cerberus

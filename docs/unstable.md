@@ -106,6 +106,34 @@ by the server are not in the copy.
 `RebuiltStar` or the C API's handle) for a program that reads more of it than the views give, and `rebuilt::Unpack`,
 a message's bytes read into the game's message.
 
+## Fights
+
+`<hslabs/unstable/fights.hpp>` follows what happens to a star's ships in a fight, and the hit points and hydrogen each
+player deals, takes and gathers, from the events above. The stable `Client::RecordFights` and
+`RebuiltStar::RecordDepartures` are built on it.
+
+## Replays
+
+`<hslabs/unstable/replay_recorder.hpp>` samples a star as it ticks into the replay format of the game's C# capture
+tool: the hex map and static objects once, then a frame of the ships and rockets every few ticks, with an event log.
+The stable `Client::RecordReplay` and `RebuiltStar::RecordReplay` are built on it.
+
+## Exports of recorded messages
+
+`<hslabs/unstable/message_export.hpp>` describes a recorded star or player message as the capture tool exports it
+beside a recording, as JSON values a program can read or change before writing. The stable `ExportRecordedMessage` is
+built on it.
+
+## The other headers
+
+| Header | What it gives |
+|---|---|
+| `actions/*.hpp` | each stable action's planning, as the game's UI code makes the order, for a program that schedules it itself |
+| `views/star_views.hpp` | the views' readers, from a star and player of the runtime's own |
+| `client/*.hpp` | the headless client: its callbacks, messages, records of orders in flight, held orders and members |
+| `game_names.hpp`, `game_objects.hpp` | the game's classes, fields and methods the library shares, and small reads on them |
+| `crypto.hpp`, `callbacks_glue.hpp` | how the runtime's cryptography and the game's callbacks are made to run with no device |
+
 ## The runtime
 
 `<hslabs/unstable/game.hpp>` is the SDK's access to the game's runtime: classes, methods and fields by name (through

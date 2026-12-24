@@ -3,6 +3,7 @@
 // reason for refusing it. Pass `send = true` to an action to send it instead.
 //
 //   plan_upkeep <libHs.App.Android.so> <state folder>
+#include "finish.h"
 #include <hslabs/hslabs.hpp>
 
 #include <chrono>
@@ -27,7 +28,7 @@ void Print(const std::string &what, const hslabs::Outcome &plan) {
 
 }  // namespace
 
-int main(int argc, char **argv) {
+static int Run(int argc, char **argv) {
     if (argc != 3) {
         std::cerr << "usage: plan_upkeep <libHs.App.Android.so> <state folder>\n";
         return 2;
@@ -76,3 +77,5 @@ int main(int argc, char **argv) {
         return 1;
     }
 }
+
+int main(int argc, char **argv) { example_finish(Run(argc, argv)); }

@@ -70,6 +70,18 @@ lists your ships with their modules that are ready. `build/move_ship` plans a mo
 `build/plan_upkeep` plans repairing your damaged ships and upgrading your buildings, and prints what each would cost
 or why the game refuses it, sending nothing.
 
+More examples, each with its usage at the top of its source:
+
+| Program | What it does |
+|---|---|
+| `forecast_scan` | forecasts what a scan will reveal, on a copy of your star, sending nothing |
+| `record_messages` | keeps every message of a session, one file each |
+| `rebuild_recording` | rebuilds a kept session's star offline and checks it against the client's checksums |
+| `export_message` | exports a kept star or player message as JSON, as the game's capture tool does |
+
+The last two never connect: they open a client only for the data tables, so give them a state folder whose `csv/`
+holds the tables the session was kept with.
+
 ## Where next
 
 - [How the SDK works](concepts.md): the ideas behind every program, in a few minutes' reading.

@@ -2,6 +2,7 @@
 // modules ready now.
 //
 //   star_summary <libHs.App.Android.so> <state folder>
+#include "finish.h"
 #include <hslabs/hslabs.hpp>
 
 #include <chrono>
@@ -9,7 +10,7 @@
 #include <map>
 #include <thread>
 
-int main(int argc, char **argv) {
+static int Run(int argc, char **argv) {
     if (argc != 3) {
         std::cerr << "usage: star_summary <libHs.App.Android.so> <state folder>\n";
         return 2;
@@ -57,3 +58,5 @@ int main(int argc, char **argv) {
         return 1;
     }
 }
+
+int main(int argc, char **argv) { example_finish(Run(argc, argv)); }

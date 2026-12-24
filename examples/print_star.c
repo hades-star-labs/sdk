@@ -3,9 +3,10 @@
  *   print_star <libHs.App.Android.so> <state folder>
  *
  * The state folder holds the game's data tables (csv/) and the account (login.info, written by link_device). */
+#include "finish.h"
 #include "login.h"
 
-int main(int argc, char **argv) {
+static int run(int argc, char **argv) {
     if (argc != 3) {
         fprintf(stderr, "usage: print_star <libHs.App.Android.so> <state folder>\n");
         return 2;
@@ -49,3 +50,5 @@ int main(int argc, char **argv) {
     hslabs_close_client(client);
     return 0;
 }
+
+int main(int argc, char **argv) { example_finish(run(argc, argv)); }

@@ -5,6 +5,9 @@ sends the same order the game would. All actions work on the star the client is 
 take ids read from the [views](views.md).
 
 The C names are the C++ names in lower case with underscores, prefixed `hslabs_`: `MoveShip` is `hslabs_move_ship`.
+In Go each is an order type of the C++ name, such as `hslabs.MoveShip{Ship, To}`, given to `Client.Plan` or
+`Client.Send`; an action with an optional argument is two types there, such as `ActivateModule` and
+`ActivateModuleOn` for a module with a target. `DesignsForShip`, which sends nothing, is the method `Client.Designs`.
 
 ## Ships and routes
 
@@ -125,10 +128,10 @@ allows one: your own ship in your own Yellow Star, not about to jump.
 | `CancelConstruction` | a building's cancel while it is built: part of its cost refunded | your building |
 | `RepairShipNow` | a hurt ship's repair now, docked where it heals, for crystals | your ship |
 
-The outcome gives the credits or crystals each one costs. Where they are short the game offers to sell some; the
-action refuses instead. A building is bought where the build list offers it (your own Yellow Star, or your
-corporation's Quantum Star for the types allowed there) and not locked, at a place the game takes; a warp lane hub
-comes in pairs, its second place far enough from the first. Only a scanner's construction can be cancelled, and not an upgrade.
+The outcome gives the credits or crystals each one costs. Where they are short the game offers to sell some; the action
+refuses instead. A building is bought where the build list offers it (your own Yellow Star, or your corporation's
+Quantum Star for the types allowed there) and not locked, at a place the game takes; a warp lane hub comes in pairs, its
+second place far enough from the first. Only a scanner's construction can be cancelled, and not an upgrade.
 
 ## Costs
 
@@ -140,3 +143,27 @@ It sends nothing; a jump you make gives its own cost in its outcome.
 
 Only buttons that send something to the server are actions. What happens only on the screen, such as zooming,
 selecting or confirmation dialogs, has no action: a confirmation is the program's own decision before it sends.
+
+The game's UI sends these orders, which have no action yet:
+
+- Ships: build, disband and rename a ship; install and swap a module (a refit from a saved design is
+  `RefitFromDesign`); a module's auto-activation.
+- Planets and buildings: colonise, upgrade and speed up a planet; move a building; name an object, and customise a
+  planet's or a star's look.
+- A corporation's flagship: its modules, waypoints, departure and jump away.
+- The Quantum Star: rushing its dark reveal, and refreshing a ship there.
+- Shipments: queueing an artifact for loading in a Red Star, and a shipment teleport.
+- Jumps from a Red, Blue or White Star scanner, a White Star base or a diplomacy centre.
+- The star harvester, diplomacy permissions, a rocket's waypoint, and removing an order held for a later tick.
+
+## Not yet checked against the UI's code
+
+These actions are written as the UI makes their orders, but no recorded star yet lets the test compare them with the
+UI's own code:
+
+- `ActivateModule` for Red Star Extender and Artifact Boost (a Red Star only), Destiny (an enemy in the sector), Leap
+  and Bond (another ship of yours to leap to or pull), and Trade Burst's shipment clone (a Transport docked at an empty
+  outpost at home).
+- `Jump` with `all` (a Red Star, or a Yellow Star with a stargate), and `VisitStar`, which calls what the star map
+  calls but is not run through the map's own screen objects.
+- `CancelConstruction` and `SalvageShipArtifacts` are checked, but no test has yet seen one sent.

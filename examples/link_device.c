@@ -1,11 +1,12 @@
 /* Links an account to a state folder from the code the game shows under Link Device, writing <state>/login.info.
  *
  *   link_device <libHs.App.Android.so> <state folder> <code> */
+#include "finish.h"
 #include <hslabs.h>
 
 #include <stdio.h>
 
-int main(int argc, char **argv) {
+static int run(int argc, char **argv) {
     if (argc != 4) {
         fprintf(stderr, "usage: link_device <libHs.App.Android.so> <state folder> <code>\n");
         return 2;
@@ -22,3 +23,5 @@ int main(int argc, char **argv) {
     printf("linked\n");
     return 0;
 }
+
+int main(int argc, char **argv) { example_finish(run(argc, argv)); }

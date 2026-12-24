@@ -15,11 +15,20 @@ game build 66253 (`COMPATIBILITY.md`).
   link Chain Rays, refit ships, program Miners, scan sectors, load and unload shipments and artifacts, buy, upgrade
   and finish buildings, repair ships, manage research and warp lanes. Each runs the game's own checks first, so you
   can try an order without sending it, see what it would cost, and see the game's reason when it would be refused.
-  Each is checked against the game's own UI code, which sends the same order (`docs/actions.md`).
+  Each is checked against the game's own UI code, which sends the same order, but for those the actions guide names
+  as not yet checked (`docs/actions.md`).
 - **Views**: plain snapshots of the star, its ships, their modules, cargo and Miner programs, its sectors, and the
   player, with whether each module's button can be pressed now.
 - **Forecasts**: a client on a copy of the star, played on by the star's own logic, that every action and view works
   on, its orders never reaching the server.
+- **Asking the server** as the game's screens do: the corporation's stars, the orders it holds for a White Star's
+  later ticks, and its members' Red Star levels.
+- **Records**: a replay of the client's star in the capture tool's format, the fast-forward of the time away the
+  client makes on arriving, and the ships destroyed, lost and gone, with each player's damage and hydrogen.
+- **Recordings, offline**: say what a kept message is, rebuild a star from its messages and play it on as the client
+  did, comparing checksums, and export a kept star or player message as the capture tool does.
+- **Routes and prices**: the warp lanes a move flies through, the sector at a point, what a building or a speed-up
+  costs, and the game's tables a plan reads.
 - **A send gate** to narrow what a program may send, a message listener to record what it sends and receives, and a
   log you can take over.
 - **An unstable tier**, opt-in, for programs that record, replay or predict: events raised from inside the game's
@@ -48,7 +57,7 @@ else std::cout << "the game says no: " << plan.Reason << "\n";
 | [Using the C API](docs/c-guide.md) | the same in C, and notes for bindings in other languages |
 | [Actions](docs/actions.md) | every action and the button it matches |
 | [Views](docs/views.md) | what the views hold |
-| [The unstable tier](docs/unstable.md) | events, message taps, forecasts and the runtime |
+| [The unstable tier](docs/unstable.md) | events, message taps, forecasts, fights, replays, exports and the runtime |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and what they mean |
 
 `make docs` builds the reference for every type and function into `build/docs`, with these guides.
@@ -56,8 +65,10 @@ else std::cout << "the game says no: " << plan.Reason << "\n";
 ## Building
 
 Everything builds and runs in Docker on an arm64 host; nothing runs on the host itself. `examples/` holds small
-programs: in C, link an account, print the star and move a ship; in C++, sum up the star, and plan the upkeep of
-your star (repairs and building upgrades, with their costs) without sending anything.
+programs: in C, link an account, print the star, move a ship and keep a session's messages; in C++, sum up the star,
+plan the upkeep of your star (repairs and building upgrades, with their costs) without sending anything, forecast what a
+scan will reveal, rebuild a kept session offline and check it against the client's checksums, and export a kept star or
+player message as the capture tool does.
 
 ```
 make build                      the library, hslabs-selfcheck and the examples, into build/
@@ -76,7 +87,7 @@ program or binding in another language links `libhslabs.so` (`-lhslabs`) with `h
 | Folder | What it holds |
 |---|---|
 | `include/hslabs.h` | the C API, for C and for bindings in other languages |
-| `include/hslabs/` | the C++ API: `hslabs.hpp` (the client, its actions and views, by the game's ids), `views.hpp`, `common/`; `unstable/` the game's internals, with no promise across releases (`HSLABS_UNSTABLE`, target `hslabs::sdk_unstable`) |
+| `include/hslabs/` | the C++ API: `hslabs.hpp` (the client, its actions and views, by the game's ids), `rebuilt_star.hpp` (recordings, offline), `views.hpp`, `common/`; `unstable/` the game's internals, with no promise across releases (`HSLABS_UNSTABLE`, target `hslabs::sdk_unstable`) |
 | `src/` | their code; `runtime/` loads the game's library, makes its name index and runs its NativeAOT runtime |
 | `tools/selfcheck/` | `hslabs-selfcheck` |
 | `examples/` | small programs, built by `make build` |
@@ -86,7 +97,7 @@ program or binding in another language links `libhslabs.so` (`-lhslabs`) with `h
 ## What it is not
 
 - **Nothing of the game ships here.** No game library, symbol index, data tables, decompiled code, keys or art. The SDK
-  runs against the user's own copy of the game, taken from their own device; a guide will say how.
+  runs against the user's own copy of the game, taken from their own device, as the getting-started guide says.
 - **Not affiliated with or endorsed by** the game's developer or publisher. The game's name is used only to say what
   the SDK works with.
 
@@ -97,4 +108,6 @@ banned. You are responsible for how you use it. The software comes with no warra
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). `third_party/and64inlinehook` is And64InlineHook (MIT, its own `LICENSE`); `third_party/doctest` is doctest (MIT, its own `LICENSE.txt`), for the tests; `include/hslabs/unstable/json` is JSON for Modern C++ v3.12.0 (MIT, its own `LICENSE.MIT`), for the replay recorder.
+MIT. See [LICENSE](LICENSE). `third_party/and64inlinehook` is And64InlineHook (MIT, its own `LICENSE`);
+`third_party/doctest` is doctest (MIT, its own `LICENSE.txt`), for the tests; `include/hslabs/unstable/json` is JSON for
+Modern C++ v3.12.0 (MIT, its own `LICENSE.MIT`), for the replay recorder.

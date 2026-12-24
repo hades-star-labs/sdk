@@ -14,12 +14,15 @@ functions and structures mirror the C++ ones; [How the SDK works](concepts.md) e
   with the reason in the outcome or the error buffer.
 - Text is UTF-8, NUL-terminated, and cut to fit its buffer.
 - Pass `NULL` for an outcome you do not need.
+- End the process with `_exit`, after closing the clients and flushing your output: the runtime is never torn down,
+  and returning from `main` can crash on the way out ([ending the process](concepts.md)).
 
 ## Linking
 
-Link `libhslabs.so` (`-lhslabs`, or `hslabs::shared` in CMake) and run with it where the loader finds it: add its
-folder to `LD_LIBRARY_PATH`, keeping what the build image sets there, where the game's runtime finds ICU. A program built with CMake in the same tree can take the static library instead (`hslabs::sdk`),
-which needs its objects taken whole and the program's symbols exported; the target does both.
+Link `libhslabs.so` (`-lhslabs`, or `hslabs::shared` in CMake) and run with it where the loader finds it: add its folder
+to `LD_LIBRARY_PATH`, keeping what the build image sets there, where the game's runtime finds ICU. A program built with
+CMake in the same tree can take the static library instead (`hslabs::sdk`), which needs its objects taken whole and the
+program's symbols exported; the target does both.
 
 ## A program
 
@@ -27,6 +30,7 @@ which needs its objects taken whole and the program's symbols exported; the targ
 #include <hslabs.h>
 #include <stdio.h>
 #include <time.h>
+#include <unistd.h>
 
 int main(void) {
     char error[512];
@@ -56,7 +60,8 @@ int main(void) {
     }
     /* ... read views and act here, between steps ... */
     hslabs_close_client(client);  /* leaves the game */
-    return 0;
+    fflush(NULL);
+    _exit(0);  /* the game's threads may still run: end without tearing the runtime down */
 }
 ```
 
@@ -92,7 +97,11 @@ if (hslabs_read_star(client, &view) == HSLABS_OK) {
 }
 ```
 
-The getters take an index from 0 to the count the parent gives, and return 0, or -1 for an index out of range. A
+The getters take an index from 0 to the count the parent gives, and return 0, or -1 for an index out of range.
+Besides the ships and their modules, they read a ship's cargo and waypoints (`hslabs_star_ship_cargo`,
+`hslabs_star_ship_waypoint`), an object's shipments offered and artifacts stored (`hslabs_star_object_shipment`,
+`hslabs_star_object_stored`), the sectors, and the players who may enter the star (`hslabs_star_player_with_access`);
+the header lists each. A
 view's data is a copy, valid until it is freed. `hslabs_read_player` fills in a plain structure, with nothing to free.
 
 ## Actions
@@ -105,7 +114,59 @@ if (result == HSLABS_PLANNED) hslabs_move_ship(client, ship_id, planet_id, 0, 1,
 else if (result == HSLABS_REFUSED) printf("refused: %s\n", outcome.reason);
 ```
 
-[Actions](actions.md) lists them all.
+[Actions](actions.md) lists them all, with the rule for their C names. Asking the server follows it with `for`
+dropped: `AskForStarStatus` is `hslabs_ask_star_status`.
+
+## Accounts
+
+`hslabs_link_device(state, code, stop, context, error, size)` links an account to a state folder from the code the
+game's Link Device screen shows, with no client open; `stop`, when given, is asked now and then and stops it by
+returning non-zero. `hslabs_has_account` says whether an open client's state folder holds an account it can log in
+with.
+
+## Asking the server
+
+As the game's screens ask: `hslabs_ask_star_status` (the White Star screen: the corporation's Quantum Star and White
+Stars, in the connection state), `hslabs_ask_held_orders` (the time machine: the orders the corporation holds for a
+White Star's later ticks, which `hslabs_read_held_orders` then reads) and `hslabs_ask_members` (the corporation screen:
+each member's Red Star level, which `hslabs_read_member_levels` reads). Each takes `send` like an action.
+`hslabs_stop_visit` gives up a visit that does not arrive, as the game does.
+
+## Routes, the map and prices
+
+Each reads the client's star now, and gives `HSLABS_NO_STAR` when it is in none:
+
+| Function | C++ | Gives |
+|---|---|---|
+| `hslabs_read_counter` | `Counter` | the star's generation counter alone, cheaper than a whole view |
+| `hslabs_read_move_path` | `MovePath` | the warp lane hubs a move would fly through |
+| `hslabs_read_leg` | `Leg` | the leg between two objects' docks, and the hubs on it |
+| `hslabs_read_sector_at` | `SectorAt` | the sector a point falls in |
+| `hslabs_read_drone_sectors` | `DroneSectors` | the sectors a shipment drone can reach from one |
+| `hslabs_read_design_hold` | `DesignHold` | the shipment slots a ship would have in a saved design |
+| `hslabs_designs_for_ship` | `DesignsForShip` | the saved designs the replace loadout list offers for a ship |
+| `hslabs_read_player_corporation` | `PlayerCorporation` | a player's corporation, as the star knows it |
+| `hslabs_read_ship_states` | `ReadShipStates` | each ship as a rebuild follows it |
+| `hslabs_quote_building` | `QuoteBuilding` | what buying a building of a type costs here now |
+| `hslabs_crystals_for_seconds` | `CrystalsForSeconds` | what speeding up that long costs in crystals |
+
+`hslabs_crystals_for_seconds_in_tables` prices the same with no client, from the tables a client loaded earlier in the
+process. `hslabs_is_forecast` says whether a client is a forecast, and `hslabs_ticks_per_second` gives the game's
+ticks a second.
+
+## The game's tables
+
+`hslabs_read_tables` gives the tables a plan reads, which need no star: `hslabs_tables_info` their sizes, then
+`hslabs_tables_sector_row` (with `_sector_row_planet_type`), `_planet_type` (with `_planet_type_model` and
+`_planet_type_storage`), `_building_type` (with `_building_level`) and `_planet_upgrade`, each by index. Free them with
+`hslabs_free_tables`. [Views](views.md) says what each holds.
+
+## Fights
+
+`hslabs_record_fights(client, 1)` follows the fights in the stars the client ticks. `hslabs_take_fight_events` takes
+the ships destroyed, lost, jumped in and refreshed since the last take, `hslabs_take_fight_tallies` each player's
+damage and hydrogen, and `hslabs_take_departures` the ships that left and how the game says they left. Each takes as
+many as its buffer holds; the rest wait for the next call.
 
 ## The log
 
@@ -144,9 +205,9 @@ static void record(const hslabs_connection_message *message, void *context) {
 hslabs_set_message_listener(record, stdout);
 ```
 
-The listener is called with every message the client sends and receives, a sent one once the send gate let it
-through. Its bytes and name last only for the call. A message that carries a login has `withheld` set and no bytes. It runs on the
-connection's threads and must not block.
+The listener is called with every message the client sends and receives, a sent one once the send gate let it through.
+Its bytes and name last only for the call. A message that carries a login has `withheld` set and no bytes. It runs on
+the connection's threads and must not block.
 
 ## Recording a replay
 
@@ -180,15 +241,17 @@ recorded login and star data put it in that star, offline. `hslabs_connect` refu
 
 `hslabs_read_recorded_message` says what a kept message is; `hslabs_load_rebuilt_star` sets up the star a snapshot
 message gives, and `hslabs_rebuilt_star_schedule`, `_due`, `_tick` and `_checksum` play it on as the C++ guide's
-`RebuiltStar` does. Lists are read into the handle (`_due`, `_ships`) and then item by item. Free the star with
+`RebuiltStar` does: `_id`, `_subtick`, `_schedule_held` for a recorded answer of held orders, `_read` for the star in
+full and `_player_name`. Lists are read into the handle (`_due`, `_ships`) and then item by item (`_due_order`,
+`_ship`). As in C++, open a client on the recording's tables first: the star is set up on them. Free the star with
 `hslabs_free_rebuilt_star`. `hslabs_rebuilt_star_player_corporation`, `_record_departures` and `_take_departures` give
 its players' corporations and the ships that left it, as the client's calls of those names do, and
-`hslabs_read_recorded_held_orders` reads a recorded answer of held orders. `hslabs_export_recorded_message` exports a kept star or
-player message as the capture tool does: `hslabs_recorded_export_info`, `_save_data` and `_json` read it, and
-`hslabs_free_recorded_export` frees it. `hslabs_load_rebuilt_star_recording_fast_forward` loads a star recording the
+`hslabs_read_recorded_held_orders` reads a recorded answer of held orders. `hslabs_export_recorded_message` exports a
+kept star or player message as the capture tool does: `hslabs_recorded_export_info`, `_save_data` and `_json` read it,
+and `hslabs_free_recorded_export` frees it. `hslabs_load_rebuilt_star_recording_fast_forward` loads a star recording the
 fast-forward of its time away, which `hslabs_rebuilt_star_fast_forward` gives as an `hslabs_fast_forward`.
-`hslabs_rebuilt_star_record_replay`, `_sample_replay`, `_note_replay_order`, `_note_replay_loss` and `_end_replay`
-keep a rebuilt star's replay, given as an `hslabs_replay`.
+`hslabs_rebuilt_star_record_replay`, `_sample_replay`, `_note_replay_order`, `_note_replay_loss` and `_end_replay` keep
+a rebuilt star's replay, given as an `hslabs_replay`.
 
 ## Writing bindings
 
