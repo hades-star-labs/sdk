@@ -28,8 +28,10 @@ inline PlannedOrder Checked(PlannedOrder plan, game::Object *player, game::Objec
         objects::IsValidForSolarSystem(command, system, names::PlayerId(player))) {
         return plan;
     }
+    // ErrorTID starts empty, and some checks fail without setting it: the client then shows nothing of its own.
     game::String *tid = errorTID.Read<game::String *>(command);
-    PlannedOrder refused = Refuse("", tid ? game::Text(tid) : "TID_CMD_FAILED_GENERIC");
+    std::string id = tid ? game::Text(tid) : "";
+    PlannedOrder refused = Refuse("", id.empty() ? "TID_CMD_FAILED_GENERIC" : id);
     if (game::String *param = errorParam.Read<game::String *>(command)) {
         std::string text = game::Text(param);
         if (!text.empty()) refused.Refusal += " [" + text + "]";

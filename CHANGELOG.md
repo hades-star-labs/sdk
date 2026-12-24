@@ -128,6 +128,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - The name index file (`names.tsv`) and the Python tool that wrote it (`make index`).
 
 ### Fixed
+- An order the game refuses without a message of its own gives the game's generic reason, not an empty one.
 - The examples end without tearing the game's runtime down, as the guides now say every program should, and no longer
   crash as they exit.
 - The guides cover every function of the C API, the routes, map and price reads, the UI's orders that have no action
