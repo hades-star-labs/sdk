@@ -56,6 +56,7 @@ These match the trade dialog of a transport docked at a planet, moon or station.
 | `LoadAllShipments` | Load All | the transport; the dialog's sort order |
 | `LoadSimilarShipments` | Load Similar: those bound where shipments aboard are bound | the transport; the sort order |
 | `UnloadAllShipments` | Unload All | the transport |
+| `ActivateShipmentRelay` | your Shipment Relay's activate button, a sector picked, then the relay dialog's bonus level and its hydrogen confirmation | the sector (q, r); the level, or -1 for the relay's own |
 
 Load All and Load Similar take the shipments in the dialog's order for the sort you give, and stop at the first that
 does not fit, as the game does.
@@ -178,7 +179,6 @@ The game's UI sends these orders, which have no action yet:
 
 - Your star's Platinum looks: a subscription's, set by a message rather than an order.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
-- Shipments: queueing an artifact for loading in a Red Star, and a shipment teleport.
 - Jumps from a Red, Blue or White Star scanner, a White Star base or a diplomacy centre.
 - The star harvester, diplomacy permissions, a rocket's waypoint, and removing an order held for a later tick.
 

@@ -395,6 +395,11 @@ public:
     /// modules used there), as its radial button does, for the hydrogen a jump there costs. Refused where the button
     /// is missing, with nothing to refresh, or away from the gate.
     Outcome RefreshQuantumStarShip(int ship, bool send);
+    /// Teleports the shipments in the sector (q, r) with the player's Shipment Relay, as its activate button, the
+    /// sector picked and the relay dialog do, at a bonus level from 0 to the relay's own (-1: the relay's own), for
+    /// the hydrogen the game asks per shipment. Refused without a relay, for a sector still teleporting or with no
+    /// shipments, a level the dialog does not offer, by the game's check, and when hydrogen is short.
+    Outcome ActivateShipmentRelay(int q, int r, int level, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

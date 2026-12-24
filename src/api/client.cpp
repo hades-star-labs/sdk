@@ -9,6 +9,7 @@
 #include <hslabs/unstable/actions/planet_orders.hpp>
 #include <hslabs/unstable/actions/looks.hpp>
 #include <hslabs/unstable/actions/quantum_star.hpp>
+#include <hslabs/unstable/actions/shipment_relay.hpp>
 #include <hslabs/unstable/actions/ship_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/lane_link.hpp>
@@ -780,6 +781,13 @@ Outcome Client::RefreshQuantumStarShip(int ship, bool send) {
         Object *found = ShipOf(here, ship);
         if (!found) return NotFound("ship", ship);
         actions::PlannedOrder plan = actions::PlanRefreshQuantumStarShip(here.Player, here.System, found);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::ActivateShipmentRelay(int q, int r, int level, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanActivateShipmentRelay(here.Player, here.System, q, r, level);
         return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }

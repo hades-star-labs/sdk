@@ -409,6 +409,11 @@ hslabs_result hslabs_rush_quantum_star_reveal(hslabs_client *client, int hours, 
  * for the hydrogen a jump there costs. */
 hslabs_result hslabs_refresh_quantum_star_ship(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
 
+/** Teleports the shipments in the sector (q, r) with the player's Shipment Relay, as its activate button and the relay
+ * dialog do, at the bonus level `level` (0 to the relay's own; -1 for the relay's own), for hydrogen. */
+hslabs_result hslabs_activate_shipment_relay(hslabs_client *client, int q, int r, int level, int send,
+                                             hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */
