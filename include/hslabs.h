@@ -372,6 +372,23 @@ hslabs_result hslabs_disband_ship(hslabs_client *client, int ship, int send, hsl
 hslabs_result hslabs_set_module_auto_activate(hslabs_client *client, int ship, int slot, int on, int send,
                                               hslabs_outcome *outcome);
 
+/** The form of a module to install: plain, or its dark or light quantum form. */
+typedef enum hslabs_module_form {
+    HSLABS_MODULE_PLAIN = 0,
+    HSLABS_MODULE_DARK = 1,
+    HSLABS_MODULE_LIGHT = 2,
+} hslabs_module_form;
+
+/** Installs a module of the data type `type` (such as "Stealth") in `slot` of the player's ship, at the level the player
+ * has it, in the form asked, as the ship upgrade dialog's add-module list does; an empty `type` takes the slot's module
+ * out (not a weapon). */
+hslabs_result hslabs_install_module(hslabs_client *client, int ship, int slot, const char *type, hslabs_module_form form,
+                                    int send, hslabs_outcome *outcome);
+
+/** Swaps the modules of `slot` and `other` of the player's ship, as dragging one slot onto the other does. */
+hslabs_result hslabs_swap_modules(hslabs_client *client, int ship, int slot, int other, int send,
+                                  hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */

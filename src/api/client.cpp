@@ -740,6 +740,25 @@ Outcome Client::SetModuleAutoActivate(int ship, int slot, bool on, bool send) {
     });
 }
 
+Outcome Client::InstallModule(int ship, int slot, const std::string &type, ModuleForm form, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanInstallModule(here.Player, here.System, found, slot, type,
+                                                                static_cast<actions::ModuleForm>(form));
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SwapModules(int ship, int slot, int other, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanSwapModules(here.Player, here.System, found, slot, other);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
 Outcome Client::ActivateModule(int ship, int slot, int target, bool send) {
     return Act(*impl_, [&](const Here &here) {
         Object *found = ShipOf(here, ship);

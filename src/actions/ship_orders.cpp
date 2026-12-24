@@ -41,6 +41,30 @@ const game::ClassName DisbandShip{"Logic", "Logic", "LogicDisbandFleetCommand"};
 const game::MethodName NewDisbandShip{DisbandShip, ".ctor", 1};
 const game::ClassName SetAutoActivate{"Logic", "Logic", "LogicCommandSetModulaAutoActivate"};
 const game::MethodName NewSetAutoActivate{SetAutoActivate, ".ctor", 3};
+const game::FieldName ModuleDataList{DataTablesClass, "m_lstModuleData"};
+const game::FieldName DarkModules{DataTablesClass, "m_lstDarkModules"};
+const game::FieldName LightModules{DataTablesClass, "m_lstLightModules"};
+const game::ClassName QuantumUpgradeData{"Logic", "Logic", "LogicQuantumModuleUpgradeData"};
+const game::FieldName EnableQuantum{QuantumUpgradeData, "EnableQuantum"};
+const game::ClassName ModuleDataClass{"Logic", "Logic", "LogicModuleData"};
+const game::FieldName ModuleSlotTypeOfData{ModuleDataClass, "SlotType"};
+const game::FieldName DoNotAward{ModuleDataClass, "DoNotAward"};
+const game::ClassName ModuleSlotClass{"Logic", "Logic", "LogicModuleSlot"};
+const game::FieldName SlotModule{ModuleSlotClass, "Module"};
+const game::FieldName SlotTypeOfSlot{ModuleSlotClass, "SlotType"};
+const game::FieldName ModuleSlots{objects::LogicCapitalShip, "ModuleSlots"};
+const game::FieldName ModuleLevel{ModuleClass, "ZeroBasedUpgradeLevel"};
+const game::MethodName FindModule{objects::LogicCapitalShip, "FindModule", 1};
+const game::MethodName GetTechManager{names::LogicHumanPlayer, "get_TechManager", 0};
+const game::ClassName TechManagerClass{"Logic", "Logic", "LogicTechManager"};
+const game::MethodName BaseUnlockLevel{TechManagerClass, "GetModuleBaseUnlockLevel", 1};
+const game::MethodName DarkLevel{TechManagerClass, "GetModuleDarkLevel", 1};
+const game::MethodName LightLevel{TechManagerClass, "GetModuleLightLevel", 1};
+const game::ClassName InstallModule{"Logic", "Logic", "LogicInstallModuleCommand"};
+const game::MethodName CanUninstall{InstallModule, "CanUninstallModuleSlot", 1};
+const game::MethodName NewInstallModule{InstallModule, ".ctor", 6};
+const game::ClassName SwapModule{"Logic", "Logic", "LogicCommandSwapModule"};
+const game::MethodName NewSwapModule{SwapModule, ".ctor", 3};
 // ClientObjectInfoDialog.AutoActivateModuleIDs: the module types whose auto-activation the dialog offers.
 constexpr int StealthIndex = 15, VengeanceIndex = 36;
 
@@ -62,6 +86,24 @@ std::string ShownName(Object *object) {
     auto *names = StaticObjectNames.Read<game::List<Object *> *>(objects::Tables());
     if (index < 0 || !names || index >= names->size) return "";
     return objects::NameOfData(names->items->m_Items[index]).value_or("");
+}
+
+// The slots of the ship (LogicCapitalShip.ModuleSlots).
+game::List<Object *> *Slots(Object *ship) { return ModuleSlots.Read<game::List<Object *> *>(ship); }
+
+Object *ModuleDataByName(const std::string &type) {
+    auto *list = ModuleDataList.Read<game::List<Object *> *>(objects::Tables());
+    for (int i = 0; list && i < list->size; i++) {
+        if (objects::NameOfData(list->items->m_Items[i]).value_or("") == type) return list->items->m_Items[i];
+    }
+    return nullptr;
+}
+
+// Whether the quantum form of the module type is enabled (LogicDataTables.m_lstDarkModules or m_lstLightModules).
+bool FormEnabled(const game::FieldName &forms, int index) {
+    auto *list = forms.Read<game::List<Object *> *>(objects::Tables());
+    return list && index < list->size && list->items->m_Items[index] &&
+           EnableQuantum.Read<bool>(list->items->m_Items[index]);
 }
 
 }  // namespace
@@ -127,6 +169,63 @@ PlannedOrder PlanSetModuleAutoActivate(Object *player, Object *system, Object *s
     PlannedOrder plan;
     plan.Command = game::Handle(SetAutoActivate.Get().CreateNewInstance());
     game::Run<void>(NewSetAutoActivate, plan.Command.Get(), ship, index, on);
+    return order_checks::Checked(std::move(plan), player, system);
+}
+
+PlannedOrder PlanInstallModule(Object *player, Object *system, Object *ship, int slot, const std::string &type,
+                               ModuleForm form) {
+    if (!player || !system) return Refuse("no star");
+    if (!IsPlayersShip(player, ship)) return Refuse("not a ship of the player's");
+    // ClientObjectInfoDialog shows the install modules button for a ship that is no drone, not about to jump, and not
+    // the corporation's flagship.
+    if (objects::IsDrone(ship) || PendingJump.Read<bool>(ship) || game::Run<bool>(IsFlagship, ship)) {
+        return Refuse("the ship has no install modules button");
+    }
+    auto *slots = Slots(ship);
+    if (!slots || slot < 0 || slot >= slots->size) return Refuse("no such slot");
+    Object *picked = slots->items->m_Items[slot];
+    int slotType = SlotTypeOfSlot.Read<int>(picked);
+    PlannedOrder plan;
+    plan.Command = game::Handle(InstallModule.Get().CreateNewInstance());
+    if (type.empty()) {
+        // AddModuleDialog lists the uninstall item for a filled slot that may be emptied.
+        if (!SlotModule.Read<Object *>(picked) || !game::RunStatic<bool>(CanUninstall, slotType)) {
+            return Refuse("the slot has no module to take out");
+        }
+        game::Run<void>(NewInstallModule, plan.Command.Get(), ship, static_cast<Object *>(nullptr), slot, 0, -1, -1);
+        return order_checks::Checked(std::move(plan), player, system);
+    }
+    Object *data = ModuleDataByName(type);
+    if (!data) return Refuse("no module type " + type);
+    int index = objects::DataIndex(data);
+    Object *tech = game::Run<Object *>(GetTechManager, player);
+    int level = game::Run<int>(BaseUnlockLevel, tech, index);
+    // AddModuleDialog lists a module of the slot's kind, awarded, unlocked, and not on the ship at that level.
+    if (ModuleSlotTypeOfData.Read<int>(data) != slotType || DoNotAward.Read<bool>(data)) {
+        return Refuse("the list does not offer " + type + " for that slot");
+    }
+    if (level == -1) return Refuse(type + " is not unlocked");
+    Object *fitted = game::Run<Object *>(FindModule, ship, index);
+    if (fitted && ModuleLevel.Read<int>(fitted) >= level) return Refuse("the ship has " + type + " at that level");
+    // InstallModuleItem: the dark or light form, at the level the player has it, where the item shows its button.
+    int dark = -1, light = -1;
+    if (form == ModuleForm::Dark) {
+        dark = game::Run<int>(DarkLevel, tech, index);
+        if (dark == -1 || !FormEnabled(DarkModules, index)) return Refuse("no dark form of " + type + " to install");
+    } else if (form == ModuleForm::Light) {
+        light = game::Run<int>(LightLevel, tech, index);
+        if (light == -1 || !FormEnabled(LightModules, index)) return Refuse("no light form of " + type + " to install");
+    }
+    game::Run<void>(NewInstallModule, plan.Command.Get(), ship, data, slot, level, dark, light);
+    return order_checks::Checked(std::move(plan), player, system);
+}
+
+PlannedOrder PlanSwapModules(Object *player, Object *system, Object *ship, int slot, int other) {
+    if (!player || !system) return Refuse("no star");
+    if (!IsPlayersShip(player, ship)) return Refuse("not a ship of the player's");
+    PlannedOrder plan;
+    plan.Command = game::Handle(SwapModule.Get().CreateNewInstance());
+    game::Run<void>(NewSwapModule, plan.Command.Get(), ship, slot, other);
     return order_checks::Checked(std::move(plan), player, system);
 }
 

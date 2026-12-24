@@ -34,6 +34,8 @@ abandon button is: not the flagship, not about to jump, not a White Star only sh
 | `LinkWeapon` | a Chain Ray's button, then the ship whose weapon it supports | the ship; the Chain Ray's slot; the other ship |
 | `UnlinkWeapon` | a linked Chain Ray's button | the ship; the Chain Ray's slot |
 | `SetModuleAutoActivate` | the ship's info dialog: the Stealth or Vengeance auto-activate checkbox | the ship; the module's slot; on or off |
+| `InstallModule` | the ship upgrade dialog: a slot, then a module of the add-module list (its dark or light button picked), or the list's uninstall item | the ship; the slot; the module's data type, or none to take the slot's module out; plain, dark or light |
+| `SwapModules` | the ship upgrade dialog: one slot dragged onto another | the ship; the two slots |
 
 A module's view says whether its button can be pressed now (`Ready`), and why not (`NotReady`). Planning the action
 gives the same answer for a particular target.
@@ -164,7 +166,7 @@ selecting or confirmation dialogs, has no action: a confirmation is the program'
 
 The game's UI sends these orders, which have no action yet:
 
-- Ships: build a ship; install and swap a module (a refit from a saved design is `RefitFromDesign`).
+- Ships: build a ship.
 - Planets and buildings: customise a planet's or a star's look.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
 - The Quantum Star: rushing its dark reveal, and refreshing a ship there.
@@ -184,6 +186,6 @@ UI's own code:
   calls but is not run through the map's own screen objects.
 - `CancelConstruction` and `SalvageShipArtifacts` are checked, but no test has yet seen one sent; nor `ColonizePlanet`,
   which needs a ship docked at a free planet.
-- `SetModuleAutoActivate` and the renames: the checkbox's handler reads a Unity checkbox, and the rename's name dialog
-  is built inline down to Unity's objects, so the test compares the action with the order each builds, not with the
-  handler run.
+- `SetModuleAutoActivate`, `SwapModules` and the renames: the checkbox's handler reads a Unity checkbox, the swap is
+  built inside Unity's drag, and the rename's name dialog is built inline down to Unity's objects, so the test
+  compares the action with the order each builds, not with the handler run.

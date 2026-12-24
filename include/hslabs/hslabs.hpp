@@ -56,6 +56,9 @@ struct Outcome {
 };
 
 /// How the trade dialog sorts the shipments offered (Load All and Load Similar follow its order).
+/// The form of a module to install: plain, or its dark or light quantum form (the add-module item's buttons).
+enum class ModuleForm { Plain = 0, Dark = 1, Light = 2 };
+
 enum class ShipmentSort { DistanceAscending = 0, DistanceDescending = 1, RewardAscending = 2, RewardDescending = 3 };
 
 /// The client's connection, as Client::State reads it.
@@ -362,6 +365,15 @@ public:
     /// dialog's checkbox does; the dialog offers it for Stealth and Vengeance. Refused for another module and when it
     /// is already as asked.
     Outcome SetModuleAutoActivate(int ship, int slot, bool on, bool send);
+    /// Installs a module of the data type (such as "Stealth") in a slot of the player's ship, at the level the player
+    /// has it, plain or in its dark or light quantum form, as the ship upgrade dialog's add-module list does; an empty
+    /// type takes the slot's module out (not a weapon). Refused as the list refuses: a drone, the flagship or a ship
+    /// about to jump; a type of another slot kind, not unlocked or on the ship at that level; a quantum form not
+    /// researched; and the game's check (the player's own star, the ship not moving).
+    Outcome InstallModule(int ship, int slot, const std::string &type, ModuleForm form, bool send);
+    /// Swaps the modules of two slots of the player's ship, as dragging one slot onto the other in the ship upgrade
+    /// dialog does. Refused for slots of different kinds, both empty, or the same slot.
+    Outcome SwapModules(int ship, int slot, int other, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

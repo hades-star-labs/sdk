@@ -260,6 +260,18 @@ hslabs_result hslabs_set_module_auto_activate(hslabs_client *handle, int ship, i
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.SetModuleAutoActivate(ship, slot, on != 0, send); });
 }
 
+hslabs_result hslabs_install_module(hslabs_client *handle, int ship, int slot, const char *type,
+                                    hslabs_module_form form, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) {
+        return c.InstallModule(ship, slot, type ? type : "", static_cast<hslabs::ModuleForm>(form), send);
+    });
+}
+
+hslabs_result hslabs_swap_modules(hslabs_client *handle, int ship, int slot, int other, int send,
+                                  hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SwapModules(ship, slot, other, send); });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,

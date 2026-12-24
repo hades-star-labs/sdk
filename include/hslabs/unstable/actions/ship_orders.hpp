@@ -1,7 +1,9 @@
 // A ship's and an object's own orders from its info dialog (ClientObjectInfoDialog), as a player gives them in the
 // game's UI: rename a ship, a planet or a building (OnChangeNameClicked, then the name dialog's OK), disband a ship
 // (AbandonShipClicked, then its confirmations), and switch a module's auto-activation (the Stealth and Vengeance
-// checkboxes, OnStealthAutoActivatePressed and OnVengeanceAutoActivatePressed).
+// checkboxes, OnStealthAutoActivatePressed and OnVengeanceAutoActivatePressed). Fitting modules from the ship's upgrade
+// dialog: install a module in a slot or take one out (the add-module list's item, InstallModuleItem.OnButtonClicked)
+// and swap two slots' modules (a slot dragged onto another, ModuleSlotInfo's end of drag).
 #pragma once
 
 #include <hslabs/unstable/tier.hpp>
@@ -35,5 +37,22 @@ PlannedOrder PlanDisbandShip(game::Object *player, game::Object *system, game::O
 /// checkbox shows it so). Sends nothing.
 PlannedOrder PlanSetModuleAutoActivate(game::Object *player, game::Object *system, game::Object *ship, int slot,
                                        bool on);
+
+/// Which form of a module to install: plain, or its dark or light quantum form, as the add-module item's buttons pick.
+enum class ModuleForm { Plain = 0, Dark = 1, Light = 2 };
+
+/// Plans installing a module of the data type `type` (such as "Stealth") in `slot` of the player's `ship`, at the
+/// level the player has it, plain or in a quantum form (LogicInstallModuleCommand); an empty `type` takes the slot's
+/// module out. Refused as the add-module list refuses: a ship it is not opened for (a drone, the flagship, one about
+/// to jump), a type not of the slot's kind, not unlocked, or on the ship at that level already, a quantum form the
+/// player has not researched or the module has none of, a weapon taken out; and the game's own check (the player's
+/// own star, a ship not moving). Sends nothing.
+PlannedOrder PlanInstallModule(game::Object *player, game::Object *system, game::Object *ship, int slot,
+                               const std::string &type, ModuleForm form);
+
+/// Plans swapping the modules of two slots of the player's `ship` (LogicCommandSwapModule), as dragging one slot onto
+/// the other does. Refused by the game's own check: slots of different kinds, both empty, or the same slot. Sends
+/// nothing.
+PlannedOrder PlanSwapModules(game::Object *player, game::Object *system, game::Object *ship, int slot, int other);
 
 }  // namespace hslabs::unstable::actions
