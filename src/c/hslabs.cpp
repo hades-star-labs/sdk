@@ -230,6 +230,18 @@ hslabs_result hslabs_move_building(hslabs_client *handle, int building, int x, i
                [&](hslabs::Client &c) { return c.MoveBuilding(building, hslabs::views::Point{x, y}, send); });
 }
 
+hslabs_result hslabs_colonize_planet(hslabs_client *handle, int planet, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.ColonizePlanet(planet, send); });
+}
+
+hslabs_result hslabs_upgrade_planet(hslabs_client *handle, int planet, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.UpgradePlanet(planet, send); });
+}
+
+hslabs_result hslabs_finish_planet_upgrade_now(hslabs_client *handle, int planet, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.FinishPlanetUpgradeNow(planet, send); });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,

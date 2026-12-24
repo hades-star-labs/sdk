@@ -338,6 +338,16 @@ public:
     /// tapped do; the outcome gives the hydrogen it costs. Refused as the button and the placement refuse, and when
     /// the hydrogen is short.
     Outcome MoveBuilding(int building, views::Point to, bool send);
+    /// Colonises a planet in the player's own Yellow Star, as its colonise button does; the outcome gives the credits
+    /// it costs. Refused by the game's checks (a ship of the player's must be docked at it) and when the credits are
+    /// short.
+    Outcome ColonizePlanet(int planet, bool send);
+    /// Upgrades the player's planet a level, as its upgrade button does; the outcome gives the credits it costs.
+    /// Refused by the game's checks (the Red Star scanner's level among them) and when the credits are short.
+    Outcome UpgradePlanet(int planet, bool send);
+    /// Finishes the colonising or upgrade of the player's planet at once, as its finish now button does; the outcome
+    /// gives the crystals it costs. Refused when nothing is under way and when the crystals are short.
+    Outcome FinishPlanetUpgradeNow(int planet, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

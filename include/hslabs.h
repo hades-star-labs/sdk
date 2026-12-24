@@ -346,6 +346,17 @@ hslabs_result hslabs_buy_building(hslabs_client *client, const char *type, int x
  * gives the hydrogen it costs. */
 hslabs_result hslabs_move_building(hslabs_client *client, int building, int x, int y, int send, hslabs_outcome *outcome);
 
+/** Colonises a planet in the player's own Yellow Star, as its colonise button does. The outcome gives the credits it
+ * costs. */
+hslabs_result hslabs_colonize_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome);
+
+/** Upgrades the player's planet a level, as its upgrade button does. The outcome gives the credits it costs. */
+hslabs_result hslabs_upgrade_planet(hslabs_client *client, int planet, int send, hslabs_outcome *outcome);
+
+/** Finishes the colonising or upgrade of the player's planet at once, as its finish now button does. The outcome
+ * gives the crystals it costs. */
+hslabs_result hslabs_finish_planet_upgrade_now(hslabs_client *client, int planet, int send, hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */

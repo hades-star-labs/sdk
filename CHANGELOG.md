@@ -6,6 +6,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- A planet's orders, as its buttons give them: colonise it, upgrade it, and finish its colonising or upgrade at once
+  (`ColonizePlanet`, `UpgradePlanet`, `FinishPlanetUpgradeNow`, `hslabs_colonize_planet`, `hslabs_upgrade_planet`,
+  `hslabs_finish_planet_upgrade_now`).
 - Moving a building, as its move button and the place picked do (`MoveBuilding`, `hslabs_move_building`), and
   checking whether the game takes a place for a new building, apart from the build list's limits
   (`CheckBuildingPlace`, `hslabs_check_building_place`).

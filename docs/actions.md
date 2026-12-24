@@ -127,6 +127,9 @@ allows one: your own ship in your own Yellow Star, not about to jump.
 | `FinishConstructionNow` | a building's finish now while it is built or upgraded, for crystals | your building |
 | `CancelConstruction` | a building's cancel while it is built: part of its cost refunded | your building |
 | `MoveBuilding` | a building's move button, then the place picked, for hydrogen | your building; the place |
+| `ColonizePlanet` | a free planet's colonise button in your own Yellow Star, a ship of yours docked at it, for credits | the planet |
+| `UpgradePlanet` | your planet's upgrade button, for credits | your planet |
+| `FinishPlanetUpgradeNow` | your planet's finish now while it is colonised or upgraded, for crystals | your planet |
 | `RepairShipNow` | a hurt ship's repair now, docked where it heals, for crystals | your ship |
 
 The outcome gives the credits or crystals each one costs. Where they are short the game offers to sell some; the action
@@ -157,8 +160,7 @@ The game's UI sends these orders, which have no action yet:
 
 - Ships: build, disband and rename a ship; install and swap a module (a refit from a saved design is
   `RefitFromDesign`); a module's auto-activation.
-- Planets and buildings: colonise, upgrade and speed up a planet; name an object, and customise a
-  planet's or a star's look.
+- Planets and buildings: name an object, and customise a planet's or a star's look.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
 - The Quantum Star: rushing its dark reveal, and refreshing a ship there.
 - Shipments: queueing an artifact for loading in a Red Star, and a shipment teleport.

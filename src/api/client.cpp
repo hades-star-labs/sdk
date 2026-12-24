@@ -6,6 +6,7 @@
 
 #include <hslabs/unstable/actions/artifact_storage.hpp>
 #include <hslabs/unstable/actions/building_orders.hpp>
+#include <hslabs/unstable/actions/planet_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/lane_link.hpp>
 #include <hslabs/unstable/actions/module.hpp>
@@ -678,6 +679,28 @@ Outcome Client::CheckBuildingPlace(const std::string &type, views::Point at) con
         if (!refused) return Finish(Result::Ok);
         return Finish(Result::Refused, outcomes::Text(*refused), *refused);
     });
+}
+
+template <typename PlanIt>
+Outcome PlanetOrder(const Client::Impl &impl, int planet, bool send, PlanIt planIt) {
+    return Act(impl, [&](const Here &here) {
+        Object *found = ObjectOf(here, planet);
+        if (!found) return NotFound("planet", planet);
+        actions::PlannedOrder plan = planIt(here.Player, here.System, found);
+        return Conclude(plan, send, Costs(plan), [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::ColonizePlanet(int planet, bool send) {
+    return PlanetOrder(*impl_, planet, send, actions::PlanColonizePlanet);
+}
+
+Outcome Client::UpgradePlanet(int planet, bool send) {
+    return PlanetOrder(*impl_, planet, send, actions::PlanUpgradePlanet);
+}
+
+Outcome Client::FinishPlanetUpgradeNow(int planet, bool send) {
+    return PlanetOrder(*impl_, planet, send, actions::PlanFinishPlanetUpgradeNow);
 }
 
 Outcome Client::ActivateModule(int ship, int slot, int target, bool send) {
