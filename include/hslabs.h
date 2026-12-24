@@ -1040,7 +1040,7 @@ const char *hslabs_recorded_export_json(const hslabs_recorded_export *exported);
  * *star is null unless the result is HSLABS_OK. */
 hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_rebuilt_star **star);
 /** As hslabs_load_rebuilt_star, and records the fast-forward of the star's time away as the load makes it, read for
- * no player: hslabs_rebuilt_star_fast_forward gives it. */
+ * the star's owner: hslabs_rebuilt_star_fast_forward gives it. */
 hslabs_result hslabs_load_rebuilt_star_recording_fast_forward(const uint8_t *bytes, int size,
                                                               hslabs_rebuilt_star **star);
 /** The fast-forward hslabs_load_rebuilt_star_recording_fast_forward recorded, read with hslabs_fast_forward_info and

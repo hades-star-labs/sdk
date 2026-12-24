@@ -12,6 +12,9 @@ namespace hslabs::views {
 
 /// The star as the client knows it, read for `player`: the readiness of modules is given for the player's own ships.
 StarView ReadStar(unstable::game::Object *system, unstable::game::Object *player);
+/// The star as ReadStar reads it for a player known only by id, such as a rebuilt star's owner: its static objects
+/// and hexes for that player, and its ships for no player.
+StarView ReadStarForPlayerId(unstable::game::Object *system, int64_t playerId);
 
 /// One ship of the star, or none when it has no ship of that id.
 std::optional<ShipView> ReadShip(unstable::game::Object *system, unstable::game::Object *player, int shipId);

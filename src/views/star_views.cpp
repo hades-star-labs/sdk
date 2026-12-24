@@ -180,12 +180,11 @@ std::vector<int> Ids(Object *sorted) {
     return ids;
 }
 
-std::vector<SectorView> ReadSectors(Object *system, Object *player) {
+std::vector<SectorView> ReadSectors(Object *system, int64_t playerId) {
     std::vector<SectorView> sectors;
     Object *grid = HexGrid.Read<Object *>(system);
     auto *list = grid ? GridSectors.Read<game::List<Object *> *>(grid) : nullptr;
     if (!list) return sectors;
-    int64_t playerId = player ? names::PlayerId(player) : 0;
     for (const auto &stored : ListItems(list, "sectors")) {
         Object *sector = stored.Get();
         if (!sector) continue;
@@ -193,7 +192,7 @@ std::vector<SectorView> ReadSectors(Object *system, Object *player) {
         view.Q = SectorQ.Read<int>(sector);
         view.R = SectorR.Read<int>(sector);
         view.Center = PointOf(game::Run<Vector2>(CenterPosition, sector, grid));
-        view.Explored = player && game::Run<bool>(IsVisibleByPlayer, sector, playerId);
+        view.Explored = playerId != 0 && game::Run<bool>(IsVisibleByPlayer, sector, playerId);
         details::AddSector(system, sector, playerId, view);
         view.Cerberus = game::Run<bool>(HasCerberus, sector);
         view.NextFieldTicks = TicksToNextAsteroid.Read<int>(sector);
@@ -362,7 +361,10 @@ std::optional<SectorDataView> ReadSectorData(Object *sector) {
     return view;
 }
 
-StarView ReadStar(Object *system, Object *player) {
+namespace {
+
+// ReadStar for `player`, whose id is `playerId`; `player` may be null for a player known only by id.
+StarView ReadStarAs(Object *system, Object *player, int64_t playerId) {
     StarView star;
     star.Id = names::SolarSystemId.Read<int64_t>(system);
     star.Type = static_cast<StarType>(game::Run<int>(GetStarType, system));
@@ -371,11 +373,10 @@ StarView ReadStar(Object *system, Object *player) {
     for (const game::Ref &ship : SortedValues(SortedShips.Read<Object *>(system))) {
         star.Ships.push_back(ReadShipObject(ship.Get(), player));
     }
-    int64_t playerId = player ? names::PlayerId(player) : 0;
     for (const game::Ref &item : StaticObjects(system)) {
         star.Objects.push_back(ReadObject(system, item.Get(), playerId));
     }
-    star.Sectors = ReadSectors(system, player);
+    star.Sectors = ReadSectors(system, playerId);
     star.Counter = GenerationCounter.Read<int>(system);
     if (Object *anomaly = BSAnomaly.Read<Object *>(system)) {
         star.Anomaly = AnomalyView{ObjectId(anomaly), PointOf(Position(anomaly)), SectorOf(system, Position(anomaly))};
@@ -387,6 +388,14 @@ StarView ReadStar(Object *system, Object *player) {
     star.RedStarScannerLevel = details::RedStarScannerLevel(system);
     return star;
 }
+
+}  // namespace
+
+StarView ReadStar(Object *system, Object *player) {
+    return ReadStarAs(system, player, player ? names::PlayerId(player) : 0);
+}
+
+StarView ReadStarForPlayerId(Object *system, int64_t playerId) { return ReadStarAs(system, nullptr, playerId); }
 
 std::optional<ShipView> ReadShip(Object *system, Object *player, int shipId) {
     Object *ship = Ship(system, shipId);

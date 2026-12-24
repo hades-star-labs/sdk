@@ -68,8 +68,12 @@ int64_t NowMs() {
     return duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
 }
 
+// A client's states are read for its player, who owns the star; a rebuilt star's for the star's owner, by id.
 void Keep(UnderWay &now, int secondsIn) {
-    now.Kept.States.push_back({secondsIn, views::ReadStar(now.System.Get(), now.Player.Get())});
+    Object *system = now.System.Get();
+    now.Kept.States.push_back(
+        {secondsIn, now.Player.Get() ? views::ReadStar(system, now.Player.Get())
+                                     : views::ReadStarForPlayerId(system, OwnerPlayerId.Read<int64_t>(system))});
     now.LastKept = secondsIn;
 }
 

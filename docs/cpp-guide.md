@@ -270,8 +270,8 @@ left and how, as the game told it while they left. `ReadHeldOrders` reads a reco
 what a corporation holds for the star's later ticks before `ScheduleHeld` schedules them.
 
 `LoadRecordingFastForward` loads a star as `Load` does and records the fast-forward of its time away as the load makes
-it, the same record `TakeFastForward` gives of a client's own star, read for no player and with no arrival time (the
-recording gives it): `FastForwardOnLoad()` returns it. A rebuild that plays a star on can keep its replay, in the
+it, the same record `TakeFastForward` gives of a client's own star, read for the star's owner and with no arrival time
+(the recording gives it): `FastForwardOnLoad()` returns it. A rebuild that plays a star on can keep its replay, in the
 capture tool's replay format: `RecordReplay` begins it, `SampleReplay` takes a frame each tick, `NoteReplayOrder` and
 `NoteReplayLoss` mark the orders and the ships lost, and `EndReplay` gives it.
 

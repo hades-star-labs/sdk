@@ -151,7 +151,7 @@ public:
     /// std::invalid_argument for bytes that are not a readable StarData message, and std::runtime_error on an error
     /// inside the library.
     static std::unique_ptr<RebuiltStar> Load(const std::vector<uint8_t> &starData);
-    /// As Load, and records the fast-forward of the star's time away as the load makes it, read for no player:
+    /// As Load, and records the fast-forward of the star's time away as the load makes it, read for the star's owner:
     /// FastForwardOnLoad gives it.
     static std::unique_ptr<RebuiltStar> LoadRecordingFastForward(const std::vector<uint8_t> &starData);
     /// The fast-forward LoadRecordingFastForward recorded; none for a star loaded otherwise or with no time away.
