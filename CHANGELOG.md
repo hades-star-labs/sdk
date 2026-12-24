@@ -6,6 +6,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Starting the Star Harvester and switching your star's artifact permissions for diplomacy contacts, as their button
+  and switches do (`ActivateStarHarvester`, `SetArtifactPermission`, `hslabs_activate_star_harvester`,
+  `hslabs_set_artifact_permission`).
 - The corporation's flagship moves, departs, cancels and activates modules by its own orders through the ships' and
   modules' actions, as the UI does, for its corporation's leader or a co-leader.
 - Teleporting a sector's shipments with the Shipment Relay, at a bonus level, as its button and dialog do

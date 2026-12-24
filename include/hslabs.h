@@ -414,6 +414,20 @@ hslabs_result hslabs_refresh_quantum_star_ship(hslabs_client *client, int ship, 
 hslabs_result hslabs_activate_shipment_relay(hslabs_client *client, int q, int r, int level, int send,
                                              hslabs_outcome *outcome);
 
+/** Starts the player's Star Harvester, as its button does; free. */
+hslabs_result hslabs_activate_star_harvester(hslabs_client *client, int send, hslabs_outcome *outcome);
+
+/** A diplomacy permission of your star: other players picking up artifacts in it, or dropping them off. */
+typedef enum hslabs_artifact_permission {
+    HSLABS_PERMISSION_PICK_UP = 0,
+    HSLABS_PERMISSION_DROP_OFF = 1,
+} hslabs_artifact_permission;
+
+/** Switches a diplomacy permission of the player's star to `allow` (0 or 1), as a switch in the diplomacy panel of
+ * `contact`, a player's id the player has relations with, does; free. */
+hslabs_result hslabs_set_artifact_permission(hslabs_client *client, int64_t contact, hslabs_artifact_permission permission,
+                                             int allow, int send, hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */

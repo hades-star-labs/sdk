@@ -9,6 +9,7 @@
 #include <hslabs/unstable/actions/planet_orders.hpp>
 #include <hslabs/unstable/actions/looks.hpp>
 #include <hslabs/unstable/actions/quantum_star.hpp>
+#include <hslabs/unstable/actions/diplomacy.hpp>
 #include <hslabs/unstable/actions/shipment_relay.hpp>
 #include <hslabs/unstable/actions/ship_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
@@ -788,6 +789,21 @@ Outcome Client::RefreshQuantumStarShip(int ship, bool send) {
 Outcome Client::ActivateShipmentRelay(int q, int r, int level, bool send) {
     return Act(*impl_, [&](const Here &here) {
         actions::PlannedOrder plan = actions::PlanActivateShipmentRelay(here.Player, here.System, q, r, level);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::ActivateStarHarvester(bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanActivateStarHarvester(here.Player, here.System);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SetArtifactPermission(int64_t contact, ArtifactPermission permission, bool allow, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanSetArtifactPermission(
+            here.Player, here.System, contact, static_cast<actions::ArtifactPermission>(permission), allow);
         return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
     });
 }

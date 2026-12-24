@@ -57,6 +57,8 @@ These match the trade dialog of a transport docked at a planet, moon or station.
 | `LoadSimilarShipments` | Load Similar: those bound where shipments aboard are bound | the transport; the sort order |
 | `UnloadAllShipments` | Unload All | the transport |
 | `ActivateShipmentRelay` | your Shipment Relay's activate button, a sector picked, then the relay dialog's bonus level and its hydrogen confirmation | the sector (q, r); the level, or -1 for the relay's own |
+| `ActivateStarHarvester` | your Star Harvester's button | — |
+| `SetArtifactPermission` | a switch in a contact's diplomacy panel: other players picking up artifacts in your star, or dropping them off | the contact's player id; the permission; on or off |
 
 Load All and Load Similar take the shipments in the dialog's order for the sort you give, and stop at the first that
 does not fit, as the game does.
@@ -182,7 +184,7 @@ The game's UI sends these orders, which have no action yet:
   modules are the ships' and modules' actions, which give it its own orders, as the UI does, for its corporation's
   leader or a co-leader.
 - Jumps from a Red, Blue or White Star scanner, a White Star base or a diplomacy centre.
-- The star harvester, diplomacy permissions, a rocket's waypoint, and removing an order held for a later tick.
+- Removing an order held for a later tick: the time machine's, in a White Star, sent as a message.
 
 ## Not yet checked against the UI's code
 

@@ -59,6 +59,9 @@ struct Outcome {
 /// The form of a module to install: plain, or its dark or light quantum form (the add-module item's buttons).
 enum class ModuleForm { Plain = 0, Dark = 1, Light = 2 };
 
+/// A diplomacy permission of your star: other players picking up artifacts in it, or dropping them off.
+enum class ArtifactPermission { PickUp = 0, DropOff = 1 };
+
 enum class ShipmentSort { DistanceAscending = 0, DistanceDescending = 1, RewardAscending = 2, RewardDescending = 3 };
 
 /// The client's connection, as Client::State reads it.
@@ -400,6 +403,13 @@ public:
     /// the hydrogen the game asks per shipment. Refused without a relay, for a sector still teleporting or with no
     /// shipments, a level the dialog does not offer, by the game's check, and when hydrogen is short.
     Outcome ActivateShipmentRelay(int q, int r, int level, bool send);
+    /// Starts the player's Star Harvester, as its button does; free. Refused without a harvester, while it is built or
+    /// cools down, and by the game's check (it runs already, no Short Range Scanner to collect with).
+    Outcome ActivateStarHarvester(bool send);
+    /// Switches a diplomacy permission of the player's star, as a switch in the diplomacy panel of `contact` (a
+    /// player's id the player has relations with) does; free. Refused with no relations, a switch already as asked,
+    /// and by the game's check.
+    Outcome SetArtifactPermission(int64_t contact, ArtifactPermission permission, bool allow, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

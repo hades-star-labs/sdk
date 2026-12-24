@@ -299,6 +299,18 @@ hslabs_result hslabs_activate_shipment_relay(hslabs_client *handle, int q, int r
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.ActivateShipmentRelay(q, r, level, send); });
 }
 
+hslabs_result hslabs_activate_star_harvester(hslabs_client *handle, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.ActivateStarHarvester(send); });
+}
+
+hslabs_result hslabs_set_artifact_permission(hslabs_client *handle, int64_t contact,
+                                             hslabs_artifact_permission permission, int allow, int send,
+                                             hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) {
+        return c.SetArtifactPermission(contact, static_cast<hslabs::ArtifactPermission>(permission), allow, send);
+    });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,

@@ -18,6 +18,9 @@ const game::ClassName SpeedUpConstruction{"Logic", "Logic", "LogicSpeedUpConstru
 const game::MethodName NewSpeedUpConstruction{SpeedUpConstruction, ".ctor", 2};
 const game::ClassName CancelConstruction{"Logic", "Logic", "LogicCancelBuildingConstructionCommand"};
 const game::MethodName NewCancelConstruction{CancelConstruction, ".ctor", 1};
+const game::ClassName ActivateStarHarvester{"Logic", "Logic", "LogicCommandActivateStarHarvester"};
+const game::MethodName NewActivateStarHarvester{ActivateStarHarvester, ".ctor", 0};
+
 const game::ClassName GlobalsClass{"Logic", "Logic", "LogicGlobals"};
 const game::MethodName CrystalsForTime{GlobalsClass, "GetNumPremiumCurrencyForTime", 1};
 const game::MethodName RedStarManager{names::LogicHumanPlayer, "get_RedStarManager", 0};
@@ -35,6 +38,10 @@ const game::MethodName ValidLocation{BuyBuilding, "IsValidBuildingLocation", 7};
 const game::ClassName DataTablesClass{"Logic", "Logic", "LogicDataTables"};
 const game::MethodName BuildingByName{DataTablesClass, "GetSpaceBuildingByName", 1};
 const game::MethodName BlueStarScanner{DataTablesClass, "GetBlueStarScanner", 0};
+const game::MethodName StarHarvesterData{DataTablesClass, "GetStarHarvester", 0};
+const game::MethodName OwnerPlayerBuilding{names::LogicSolarSystem, "GetOwnerPlayerBuilding", 2};
+const game::MethodName IsUnderUpgrade{objects::LogicSpaceBuilding, "IsUnderUpgrade", 0};
+const game::FieldName CooldownTimer{objects::LogicSpaceBuilding, "m_cooldownTimer"};
 const game::ClassName BuildingData{"Logic", "Logic", "LogicSpaceBuildingData"};
 const game::FieldName BuyInPairs{BuildingData, "BuyInPairs"};
 const game::FieldName AllowOnYellowStar{BuildingData, "AllowBuildOnYS"};
@@ -227,6 +234,23 @@ PlannedOrder PlanCancelConstruction(Object *player, Object *system, Object *buil
     PlannedOrder plan;
     plan.Command = game::Handle(CancelConstruction.Get().CreateNewInstance());
     game::Run<void>(NewCancelConstruction, plan.Command.Get(), building);
+    return order_checks::Checked(std::move(plan), player, system);
+}
+
+PlannedOrder PlanActivateStarHarvester(Object *player, Object *system) {
+    if (!player || !system) return Refuse("no star");
+    Object *harvester = game::Run<Object *>(OwnerPlayerBuilding, system,
+                                            game::Run<Object *>(StarHarvesterData, objects::Tables()), false);
+    if (!harvester) return Refuse("no Star Harvester of the player's in this star");
+    // SelectionBarActionButtons: the button shows once the harvester is built, or while it is upgraded, and stays
+    // disabled while it cools down.
+    if (objects::IsUnderConstruction(harvester) && !game::Run<bool>(IsUnderUpgrade, harvester)) {
+        return Refuse("the Star Harvester is being built");
+    }
+    if (CooldownTimer.Read<Object *>(harvester)) return Refuse("the Star Harvester is cooling down");
+    PlannedOrder plan;
+    plan.Command = game::Handle(ActivateStarHarvester.Get().CreateNewInstance());
+    game::Run<void>(NewActivateStarHarvester, plan.Command.Get());
     return order_checks::Checked(std::move(plan), player, system);
 }
 

@@ -50,6 +50,12 @@ PlannedOrder PlanCancelConstruction(game::Object *player, game::Object *system, 
 /// hydrogen short, where the UI offers to buy some; and the game's own check. Sends nothing.
 PlannedOrder PlanMoveBuilding(game::Object *player, game::Object *system, game::Object *building, objects::Vector2 to);
 
+/// Plans starting the player's Star Harvester in the star (LogicCommandActivateStarHarvester), as its button does
+/// (HUDButtonManager.OnActivateStarHarvesterClicked); free. Refused as the button refuses: no harvester of the
+/// player's, one being built, one cooling down; then by the game's own check (the player's Yellow Star, a harvester not
+/// running, a Short Range Scanner to collect with). Sends nothing.
+PlannedOrder PlanActivateStarHarvester(game::Object *player, game::Object *system);
+
 /// Whether the game takes `at` as the place of a new building of the data type `type`, as the placement checks each
 /// place tapped (LogicBuySpaceBuildingCommand.IsValidBuildingLocation): the game's text id for the refusal (TID_...),
 /// or nothing when it takes the place. Only the place: the build list's limits (how many of the type, the planet or
