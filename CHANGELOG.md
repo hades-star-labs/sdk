@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Building a ship at the shipyard, plain or to a saved design, as the build list does (`BuildShip`,
+  `hslabs_build_ship`).
 - Fitting a ship's modules, as the ship upgrade dialog does: install a module, plain or in its dark or light form, take
   one out, and swap two slots (`InstallModule`, `SwapModules`, `hslabs_install_module`, `hslabs_swap_modules`).
 - Renaming a ship, a planet or a building, disbanding a ship, and switching a module's auto-activation, as the info

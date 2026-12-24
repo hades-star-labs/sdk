@@ -2,6 +2,8 @@
 
 #include "order_checks.hpp"
 
+#include <hslabs/unstable/actions/ship_design.hpp>
+
 namespace hslabs::unstable::actions {
 
 namespace {
@@ -65,6 +67,20 @@ const game::MethodName CanUninstall{InstallModule, "CanUninstallModuleSlot", 1};
 const game::MethodName NewInstallModule{InstallModule, ".ctor", 6};
 const game::ClassName SwapModule{"Logic", "Logic", "LogicCommandSwapModule"};
 const game::MethodName NewSwapModule{SwapModule, ".ctor", 3};
+const game::FieldName ShipDataList{DataTablesClass, "m_lstShipData"};
+const game::ClassName ShipDataClass{"Logic", "Logic", "LogicCapitalShipData"};
+const game::FieldName CanBeBuilt{ShipDataClass, "CanBeBuilt"};
+const game::MethodName OwnerShipyard{names::LogicSolarSystem, "GetOwnerPlayerShipyard", 0};
+const game::ClassName ComponentClass{"Logic", "Logic", "LogicComponent"};
+const game::MethodName ComponentOwner{ComponentClass, "get_Owner", 0};
+const game::MethodName ShipUnlockedLevel{TechManagerClass, "GetShipUnlockedLevel", 1};
+const game::FieldName AllowCustomDesigns{GlobalsClass, "AllowCustomDesigns"};
+const game::ClassName ShipDesignClass{"Logic", "Logic", "LogicShipDesign"};
+const game::FieldName DesignShipType{ShipDesignClass, "ShipDataIdx"};
+const game::ClassName ProduceShip{"Logic", "Logic", "LogicCommandProduceShip"};
+const game::MethodName NewProduceShip{ProduceShip, ".ctor", 4};
+const game::MethodName ShipCost{ProduceShip, "GetShipCost", 2};
+const game::FieldName OptionalDesign{ProduceShip, "m_optionalDesign"};
 // ClientObjectInfoDialog.AutoActivateModuleIDs: the module types whose auto-activation the dialog offers.
 constexpr int StealthIndex = 15, VengeanceIndex = 36;
 
@@ -93,6 +109,14 @@ game::List<Object *> *Slots(Object *ship) { return ModuleSlots.Read<game::List<O
 
 Object *ModuleDataByName(const std::string &type) {
     auto *list = ModuleDataList.Read<game::List<Object *> *>(objects::Tables());
+    for (int i = 0; list && i < list->size; i++) {
+        if (objects::NameOfData(list->items->m_Items[i]).value_or("") == type) return list->items->m_Items[i];
+    }
+    return nullptr;
+}
+
+Object *ShipDataByName(const std::string &type) {
+    auto *list = ShipDataList.Read<game::List<Object *> *>(objects::Tables());
     for (int i = 0; list && i < list->size; i++) {
         if (objects::NameOfData(list->items->m_Items[i]).value_or("") == type) return list->items->m_Items[i];
     }
@@ -227,6 +251,43 @@ PlannedOrder PlanSwapModules(Object *player, Object *system, Object *ship, int s
     plan.Command = game::Handle(SwapModule.Get().CreateNewInstance());
     game::Run<void>(NewSwapModule, plan.Command.Get(), ship, slot, other);
     return order_checks::Checked(std::move(plan), player, system);
+}
+
+PlannedOrder PlanBuildShip(Object *player, Object *system, const std::string &type, int design) {
+    if (!player || !system) return Refuse("no star");
+    // OnProduceShipClicked does nothing without the star owner's shipyard; the list shows types that CanBeBuilt.
+    Object *shipyard = game::Run<Object *>(OwnerShipyard, system);
+    if (!shipyard || objects::Owner(game::Run<Object *>(ComponentOwner, shipyard)) != names::PlayerId(player)) {
+        return Refuse("no shipyard of the player's in this star");
+    }
+    Object *data = ShipDataByName(type);
+    if (!data || !CanBeBuilt.Read<bool>(data)) return Refuse("the build list does not show " + type);
+    Object *picked = nullptr;
+    if (design != -1) {
+        // ProductionListItem.AddCustomLoadouts offers the player's designs for the type, where designs are allowed.
+        std::vector<Object *> designs = Designs(player);
+        if (!AllowCustomDesigns.Read<bool>(objects::Globals()) || design < 0 || design >= int(designs.size()) ||
+            DesignShipType.Read<int>(designs[design]) != objects::DataIndex(data)) {
+            return Refuse("design " + std::to_string(design) + " is not one of the player's designs for " + type);
+        }
+        picked = designs[design];
+    }
+    int cost = game::RunStatic<int>(ShipCost, data, player);
+    int level = game::Run<int>(ShipUnlockedLevel, game::Run<Object *>(GetTechManager, player), data);
+    PlannedOrder plan;
+    plan.Command = game::Handle(ProduceShip.Get().CreateNewInstance());
+    game::Run<void>(NewProduceShip, plan.Command.Get(), game::Run<Object *>(ComponentOwner, shipyard), data, cost,
+                    level);
+    OptionalDesign.Write(plan.Command.Get(), picked);
+    plan.Credits = cost;
+    PlannedOrder checked = order_checks::Checked(std::move(plan), player, system);
+    // HUD.ConfirmBCSpend offers to buy the credits short instead of sending.
+    if (checked && objects::StoredCredits(player) < cost) {
+        PlannedOrder refused = Refuse("not enough credits");
+        refused.Credits = cost;
+        return refused;
+    }
+    return checked;
 }
 
 }  // namespace hslabs::unstable::actions

@@ -19,6 +19,7 @@ In Go each is an order type of the C++ name, such as `hslabs.MoveShip{Ship, To}`
 | `CancelDeparture` | cancel, for a ship waiting to depart: the route goes too | the ship |
 | `Jump` | the jump dialog, at a gate | the ship; `follow`, go with it; `all`, every ship of yours at the gate |
 | `VisitStar` | pick a star on the star map | the star's id |
+| `BuildShip` | the shipyard's build list: a ship's item, with a saved design picked under it or none | the ship's data type; the design's index, or -1 |
 | `RenameShip` | the ship's info dialog: rename, then the name typed | your ship; the name |
 | `DisbandShip` | the ship's info dialog: abandon, then its confirmations: the ship is gone | your ship |
 
@@ -166,7 +167,6 @@ selecting or confirmation dialogs, has no action: a confirmation is the program'
 
 The game's UI sends these orders, which have no action yet:
 
-- Ships: build a ship.
 - Planets and buildings: customise a planet's or a star's look.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
 - The Quantum Star: rushing its dark reveal, and refreshing a ship there.

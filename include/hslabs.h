@@ -389,6 +389,10 @@ hslabs_result hslabs_install_module(hslabs_client *client, int ship, int slot, c
 hslabs_result hslabs_swap_modules(hslabs_client *client, int ship, int slot, int other, int send,
                                   hslabs_outcome *outcome);
 
+/** Builds a ship of the data type `type` (such as "Transport") at the player's shipyard, for credits, as the build
+ * list's item does; `design` is an index into the player's saved designs to build it fitted to, or -1 for none. */
+hslabs_result hslabs_build_ship(hslabs_client *client, const char *type, int design, int send, hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */

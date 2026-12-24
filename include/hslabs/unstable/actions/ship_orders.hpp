@@ -55,4 +55,12 @@ PlannedOrder PlanInstallModule(game::Object *player, game::Object *system, game:
 /// nothing.
 PlannedOrder PlanSwapModules(game::Object *player, game::Object *system, game::Object *ship, int slot, int other);
 
+/// Plans building a ship of the data type `type` (such as "Transport") at the player's shipyard, at the level the
+/// player has researched, for credits, as the build list's item does (ProductionListItem.OnProduceShipClicked); with
+/// `design` (an index into the player's saved designs; -1 for none) it is built fitted to that design, as picking the
+/// design under the item does. Refused as the list refuses: no shipyard of the player's in the star, a type the list
+/// does not show, a design not for the type; then the game's check, then credits short (the UI offers to buy them).
+/// Sends nothing.
+PlannedOrder PlanBuildShip(game::Object *player, game::Object *system, const std::string &type, int design);
+
 }  // namespace hslabs::unstable::actions

@@ -750,6 +750,13 @@ Outcome Client::InstallModule(int ship, int slot, const std::string &type, Modul
     });
 }
 
+Outcome Client::BuildShip(const std::string &type, int design, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        actions::PlannedOrder plan = actions::PlanBuildShip(here.Player, here.System, type, design);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
 Outcome Client::SwapModules(int ship, int slot, int other, bool send) {
     return Act(*impl_, [&](const Here &here) {
         Object *found = ShipOf(here, ship);

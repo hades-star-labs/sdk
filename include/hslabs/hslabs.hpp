@@ -374,6 +374,11 @@ public:
     /// Swaps the modules of two slots of the player's ship, as dragging one slot onto the other in the ship upgrade
     /// dialog does. Refused for slots of different kinds, both empty, or the same slot.
     Outcome SwapModules(int ship, int slot, int other, bool send);
+    /// Builds a ship of the data type (such as "Transport") at the player's shipyard, at the level researched, for
+    /// credits, as the build list's item does; with a design (an index into the player's saved designs, -1 for none)
+    /// it comes fitted to it. Refused without a shipyard of the player's in the star, for a type the list does not
+    /// show or a design not for the type, by the game's check, and when credits are short (the UI offers to buy them).
+    Outcome BuildShip(const std::string &type, int design, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

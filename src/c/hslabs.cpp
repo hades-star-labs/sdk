@@ -272,6 +272,11 @@ hslabs_result hslabs_swap_modules(hslabs_client *handle, int ship, int slot, int
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.SwapModules(ship, slot, other, send); });
 }
 
+hslabs_result hslabs_build_ship(hslabs_client *handle, const char *type, int design, int send,
+                                hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.BuildShip(type ? type : "", design, send); });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,
