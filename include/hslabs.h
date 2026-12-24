@@ -1021,6 +1021,20 @@ typedef struct hslabs_rebuilt_ship {
  * to how many there are. HSLABS_OK; HSLABS_NO_STAR. */
 hslabs_result hslabs_read_ship_states(hslabs_client *client, hslabs_rebuilt_ship *ships, int capacity, int *count);
 
+/** A recorded star's or player's message described as the game's C# capture tool exports it beside a recording. */
+typedef struct hslabs_recorded_export hslabs_recorded_export;
+/** Exports a recorded star data or player update message, loaded as the client loads it. HSLABS_OK;
+ * HSLABS_NOT_FOUND for a message of another kind; HSLABS_FAILED for one that cannot be read. Needs a client open, for
+ * the data tables. *exported is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_export_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_export **exported);
+void hslabs_free_recorded_export(hslabs_recorded_export *exported);
+/** Whether it is a star's (1) or the player's (0), and for a star the size of its save data. */
+void hslabs_recorded_export_info(const hslabs_recorded_export *exported, int *star, int *save_data_size);
+/** For a star: its save data, decompressed as the client loads it; save_data_size bytes. */
+const uint8_t *hslabs_recorded_export_save_data(const hslabs_recorded_export *exported);
+/** The description, as JSON indented by two spaces. */
+const char *hslabs_recorded_export_json(const hslabs_recorded_export *exported);
+
 /** Sets up the star a star data message's bytes give, as the client sets it up on arriving, fast-forward included.
  * HSLABS_REFUSED for bytes that are not a readable star data message, HSLABS_FAILED on an error inside the library;
  * *star is null unless the result is HSLABS_OK. */

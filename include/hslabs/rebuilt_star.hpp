@@ -49,6 +49,21 @@ struct RecordedMessage {
 /// runtime started; throws std::runtime_error on an error inside the library.
 RecordedMessage ReadRecordedMessage(const std::vector<uint8_t> &bytes);
 
+/// A recorded star's or player's message described as the game's C# capture tool exports it beside a recording.
+struct RecordedExport {
+    bool Star = false;              ///< a star's data (StarData); else the player's record (PlayerUpdate)
+    std::vector<uint8_t> SaveData;  ///< for a star: its save data, decompressed as the client loads it
+    /// The description, indented by two spaces as the capture tool writes it: for a star, every sector with its
+    /// planets, moons, buildings, ships and their modules, Cerberus bases and wave; for the player, level, influence,
+    /// economy, Red Star progress, research and ship design levels, with contact details left out.
+    std::string Json;
+};
+
+/// Exports a recorded StarData or PlayerUpdate message, loaded as the client loads it; none for a message of another
+/// kind. Needs the runtime started and the data tables loaded (a client open); throws std::runtime_error for one
+/// that cannot be read.
+std::optional<RecordedExport> ExportRecordedMessage(const std::vector<uint8_t> &bytes);
+
 /// How a ship left a star.
 enum class DepartureKind {
     Destroyed,   ///< destroyed in combat

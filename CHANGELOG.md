@@ -14,6 +14,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - Recording a replay of the client's star at each tick, in the replay format of the game's C# capture tool
   (`RecordReplay`, `ReadReplay`, `hslabs_record_replay`, `hslabs_read_replay`), and the replay recorder itself in the
   unstable tier.
+- Exporting a recorded star's or player's message as the game's C# capture tool does (`ExportRecordedMessage`,
+  `hslabs_export_recorded_message`), and the export itself in the unstable tier.
 - A replay of one frame of the client's star as it is now, a forecast's copy included (`ReadReplayNow`,
   `hslabs_read_replay_now`).
 - A rebuilt star's players' corporations and the ships that leave it (`RebuiltStar::PlayerCorporation`,

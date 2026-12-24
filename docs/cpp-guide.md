@@ -260,6 +260,10 @@ if (read.Kind == hslabs::RecordedMessage::Kinds::StarData) {
 }
 ```
 
+`ExportRecordedMessage` describes a kept star or player message as the game's C# capture tool exports it beside a
+recording: a star's save data and its sectors, planets, buildings, ships and bases, or the player's level, economy and
+research, as JSON. The export itself is `unstable::message_export` (`<hslabs/unstable/message_export.hpp>`).
+
 `Ships()` gives what a rebuild follows each tick, cheaply; `Read()` the star in full. `PlayerCorporation` gives a
 player's corporation as the star knows it, and with `RecordDepartures(true)` `TakeDepartures()` gives the ships that
 left and how, as the game told it while they left. `ReadHeldOrders` reads a recorded answer of held orders, to say

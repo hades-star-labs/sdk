@@ -1161,6 +1161,38 @@ hslabs_result hslabs_load_rebuilt_star(const uint8_t *bytes, int size, hslabs_re
     }
 }
 
+struct hslabs_recorded_export {
+    hslabs::RecordedExport Self;
+};
+
+hslabs_result hslabs_export_recorded_message(const uint8_t *bytes, int size, hslabs_recorded_export **exported) {
+    if (exported) *exported = nullptr;
+    if (!bytes || size <= 0 || !exported) return HSLABS_NOT_FOUND;
+    try {
+        std::optional<hslabs::RecordedExport> made = hslabs::ExportRecordedMessage({bytes, bytes + size});
+        if (!made) return HSLABS_NOT_FOUND;
+        *exported = new hslabs_recorded_export{std::move(*made)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_recorded_export(hslabs_recorded_export *exported) { delete exported; }
+
+void hslabs_recorded_export_info(const hslabs_recorded_export *exported, int *star, int *save_data_size) {
+    if (star) *star = exported && exported->Self.Star ? 1 : 0;
+    if (save_data_size) *save_data_size = exported ? (int)exported->Self.SaveData.size() : 0;
+}
+
+const uint8_t *hslabs_recorded_export_save_data(const hslabs_recorded_export *exported) {
+    return exported && !exported->Self.SaveData.empty() ? exported->Self.SaveData.data() : nullptr;
+}
+
+const char *hslabs_recorded_export_json(const hslabs_recorded_export *exported) {
+    return exported ? exported->Self.Json.c_str() : "";
+}
+
 void hslabs_free_rebuilt_star(hslabs_rebuilt_star *star) { delete star; }
 
 int64_t hslabs_rebuilt_star_id(const hslabs_rebuilt_star *star) { return star ? star->Self->Id() : 0; }

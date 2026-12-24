@@ -183,7 +183,9 @@ message gives, and `hslabs_rebuilt_star_schedule`, `_due`, `_tick` and `_checksu
 `RebuiltStar` does. Lists are read into the handle (`_due`, `_ships`) and then item by item. Free the star with
 `hslabs_free_rebuilt_star`. `hslabs_rebuilt_star_player_corporation`, `_record_departures` and `_take_departures` give
 its players' corporations and the ships that left it, as the client's calls of those names do, and
-`hslabs_read_recorded_held_orders` reads a recorded answer of held orders.
+`hslabs_read_recorded_held_orders` reads a recorded answer of held orders. `hslabs_export_recorded_message` exports a kept star or
+player message as the capture tool does: `hslabs_recorded_export_info`, `_save_data` and `_json` read it, and
+`hslabs_free_recorded_export` frees it.
 
 ## Writing bindings
 

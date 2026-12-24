@@ -8,6 +8,7 @@
 #include <hslabs/unstable/fights.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
+#include <hslabs/unstable/message_export.hpp>
 #include <hslabs/unstable/rebuilt_star.hpp>
 #include <hslabs/unstable/views/star_views.hpp>
 
@@ -313,6 +314,13 @@ std::vector<RebuiltStar::Order> RebuiltStar::Due() const {
 void RebuiltStar::Tick() { game::Run<void>(SystemTick, impl_->System.Get()); }
 
 std::vector<RebuiltStar::Ship> RebuiltStar::Ships() const { return detail::ShipStates(impl_->System.Get()); }
+
+std::optional<RecordedExport> ExportRecordedMessage(const std::vector<uint8_t> &bytes) {
+    RecordedMessage::Kinds kind = ReadRecordedMessage(bytes).Kind;
+    if (kind != RecordedMessage::Kinds::StarData && kind != RecordedMessage::Kinds::PlayerUpdate) return std::nullopt;
+    unstable::message_export::Exported exported = unstable::message_export::Export(bytes);
+    return RecordedExport{exported.Star, std::move(exported.SaveData), exported.Description.dump(2)};
+}
 
 std::optional<int64_t> RebuiltStar::PlayerCorporation(int64_t player) const {
     return objects::AllianceOf(impl_->System.Get(), player);
