@@ -14,6 +14,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - Recording a replay of the client's star at each tick, in the replay format of the game's C# capture tool
   (`RecordReplay`, `ReadReplay`, `hslabs_record_replay`, `hslabs_read_replay`), and the replay recorder itself in the
   unstable tier.
+- A rebuilt star's players' corporations and the ships that leave it (`RebuiltStar::PlayerCorporation`,
+  `RecordDepartures`, `TakeDepartures`), and reading a recorded answer of held orders (`RebuiltStar::ReadHeldOrders`,
+  `hslabs_read_recorded_held_orders`).
 - Recording the fast-forward the client makes of its player's own star on arriving, step by step
   (`RecordFastForwards`, `TakeFastForward`, `hslabs_record_fast_forwards`, `hslabs_take_fast_forward`).
 - The ships that left the star and how (`TakeDepartures`), each ship's state as a rebuild follows it

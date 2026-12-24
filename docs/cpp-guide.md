@@ -258,7 +258,10 @@ if (read.Kind == hslabs::RecordedMessage::Kinds::StarData) {
 }
 ```
 
-`Ships()` gives what a rebuild follows each tick, cheaply; `Read()` the star in full.
+`Ships()` gives what a rebuild follows each tick, cheaply; `Read()` the star in full. `PlayerCorporation` gives a
+player's corporation as the star knows it, and with `RecordDepartures(true)` `TakeDepartures()` gives the ships that
+left and how, as the game told it while they left. `ReadHeldOrders` reads a recorded answer of held orders, to say
+what a corporation holds for the star's later ticks before `ScheduleHeld` schedules them.
 
 ## The log
 

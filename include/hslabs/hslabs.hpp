@@ -131,35 +131,6 @@ struct FightTally {
     int64_t HydrogenDelivered = 0;  ///< hydrogen a Miner delivered at the player's planet
 };
 
-/// How a ship left a star.
-enum class DepartureKind {
-    Destroyed,   ///< destroyed in combat
-    Expired,     ///< destroyed otherwise: a drone at the end of its lifetime
-    JumpedAway,  ///< jumped to another star
-    Disbanded,   ///< disbanded by its player
-    Removed      ///< taken away by the star itself
-};
-
-/// A ship that left the client's star, as the game told it while it left.
-struct ShipDeparture {
-    int Ship = 0;             ///< its object id
-    int64_t Owner = 0;        ///< its player; 0 for Cerberus
-    std::string Type;         ///< its data name, such as "Battleship"
-    int Level = 0;            ///< ShipUpgradeLevel, from 0
-    bool Drone = false;       ///< a drone
-    int64_t LastDamager = 0;  ///< the player the game credits; 0 for none
-    DepartureKind How = DepartureKind::Removed;
-};
-
-/// An order a corporation holds for a later tick of its White Star, as the server's answer to AskForHeldOrders gives
-/// it: a move, jump or module use its players set ahead in the time machine.
-struct HeldOrder {
-    int Subtick = 0;      ///< the tick it runs at
-    int64_t Player = 0;   ///< whose it is
-    std::string Command;  ///< its type, such as "SetStaticObjectWaypoint"
-    int Target = -1;      ///< the object it acts on, such as a moved ship's fleet; -1 for none
-};
-
 /// A message the client is about to send, as the send gate sees it.
 struct OutgoingMessage {
     int Type = 0;         ///< its type (LogicMessage's ushort), such as the one that carries an order

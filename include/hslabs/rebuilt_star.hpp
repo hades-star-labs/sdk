@@ -49,6 +49,35 @@ struct RecordedMessage {
 /// runtime started; throws std::runtime_error on an error inside the library.
 RecordedMessage ReadRecordedMessage(const std::vector<uint8_t> &bytes);
 
+/// How a ship left a star.
+enum class DepartureKind {
+    Destroyed,   ///< destroyed in combat
+    Expired,     ///< destroyed otherwise: a drone at the end of its lifetime
+    JumpedAway,  ///< jumped to another star
+    Disbanded,   ///< disbanded by its player
+    Removed      ///< taken away by the star itself
+};
+
+/// A ship that left a star, as the game told it while it left.
+struct ShipDeparture {
+    int Ship = 0;             ///< its object id
+    int64_t Owner = 0;        ///< its player; 0 for Cerberus
+    std::string Type;         ///< its data name, such as "Battleship"
+    int Level = 0;            ///< ShipUpgradeLevel, from 0
+    bool Drone = false;       ///< a drone
+    int64_t LastDamager = 0;  ///< the player the game credits; 0 for none
+    DepartureKind How = DepartureKind::Removed;
+};
+
+/// An order a corporation holds for a later tick of its White Star, as the server's answer to AskForHeldOrders gives
+/// it: a move, jump or module use its players set ahead in the time machine.
+struct HeldOrder {
+    int Subtick = 0;      ///< the tick it runs at
+    int64_t Player = 0;   ///< whose it is
+    std::string Command;  ///< its type, such as "SetStaticObjectWaypoint"
+    int Target = -1;      ///< the object it acts on, such as a moved ship's fleet; -1 for none
+};
+
 /// A star rebuilt from its snapshot and played on.
 class RebuiltStar {
 public:
@@ -113,6 +142,16 @@ public:
     std::string PlayerName(int64_t player) const;
     /// The star in full, for no player (ReadStar's view, with nothing of a player's own).
     views::StarView Read() const;
+    /// The corporation of a player in the star, as the star knows it; 0 for none; none for a player it does not know.
+    std::optional<int64_t> PlayerCorporation(int64_t player) const;
+    /// Records the ships that leave the star while on, as the game tells it while they leave; TakeDepartures gives
+    /// them.
+    void RecordDepartures(bool on);
+    /// The ships that left the star since the last take, in the order they left.
+    std::vector<ShipDeparture> TakeDepartures();
+    /// The orders a HeldOrders message holds, as AskForHeldOrders's answer gives them. Throws std::invalid_argument
+    /// for bytes that are not a readable HeldOrders message.
+    static std::vector<HeldOrder> ReadHeldOrders(const std::vector<uint8_t> &heldOrders);
 
     /// The library's own state for this star.
     struct Impl;

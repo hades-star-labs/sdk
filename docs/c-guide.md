@@ -180,7 +180,9 @@ recorded login and star data put it in that star, offline. `hslabs_connect` refu
 `hslabs_read_recorded_message` says what a kept message is; `hslabs_load_rebuilt_star` sets up the star a snapshot
 message gives, and `hslabs_rebuilt_star_schedule`, `_due`, `_tick` and `_checksum` play it on as the C++ guide's
 `RebuiltStar` does. Lists are read into the handle (`_due`, `_ships`) and then item by item. Free the star with
-`hslabs_free_rebuilt_star`.
+`hslabs_free_rebuilt_star`. `hslabs_rebuilt_star_player_corporation`, `_record_departures` and `_take_departures` give
+its players' corporations and the ships that left it, as the client's calls of those names do, and
+`hslabs_read_recorded_held_orders` reads a recorded answer of held orders.
 
 ## Writing bindings
 

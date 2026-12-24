@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <exception>
+#include <deque>
 #include <memory>
 #include <string>
 #include <utility>
@@ -30,6 +31,8 @@ struct hslabs_rebuilt_star {
     std::unique_ptr<hslabs::RebuiltStar> Self;
     std::vector<hslabs::RebuiltStar::Order> Due;
     std::vector<hslabs::RebuiltStar::Ship> Ships;
+    // Departures taken from the star that the caller had no room for yet.
+    std::deque<hslabs::ShipDeparture> Departures;
 };
 
 namespace {
@@ -1255,6 +1258,73 @@ hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_s
     try {
         if (view) *view = new hslabs_star_view{star->Self->Read()};
         return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_rebuilt_star_player_corporation(const hslabs_rebuilt_star *star, int64_t player,
+                                                     int64_t *corporation) {
+    if (corporation) *corporation = 0;
+    if (!star) return HSLABS_FAILED;
+    try {
+        std::optional<int64_t> found = star->Self->PlayerCorporation(player);
+        if (!found) return HSLABS_NOT_FOUND;
+        if (corporation) *corporation = *found;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_rebuilt_star_record_departures(hslabs_rebuilt_star *star, int on) {
+    if (star) star->Self->RecordDepartures(on != 0);
+}
+
+hslabs_result hslabs_rebuilt_star_take_departures(hslabs_rebuilt_star *star, hslabs_departure *departures, int capacity,
+                                                  int *count) {
+    if (count) *count = 0;
+    if (!star) return HSLABS_FAILED;
+    try {
+        for (hslabs::ShipDeparture &left : star->Self->TakeDepartures()) star->Departures.push_back(std::move(left));
+        int written = 0;
+        while (departures && written < capacity && !star->Departures.empty()) {
+            const hslabs::ShipDeparture &left = star->Departures.front();
+            hslabs_departure &out = departures[written++];
+            out = hslabs_departure{};
+            out.ship = left.Ship;
+            out.owner = left.Owner;
+            hslabs::capi::CopyText(out.type, left.Type);
+            out.level = left.Level;
+            out.drone = left.Drone ? 1 : 0;
+            out.last_damager = left.LastDamager;
+            out.how = static_cast<int>(left.How);
+            star->Departures.pop_front();
+        }
+        if (count) *count = written;
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_recorded_held_orders(const uint8_t *bytes, int size, hslabs_held_order *orders, int capacity,
+                                               int *count) {
+    if (count) *count = 0;
+    if (!bytes || size <= 0) return HSLABS_REFUSED;
+    try {
+        std::vector<hslabs::HeldOrder> held = hslabs::RebuiltStar::ReadHeldOrders({bytes, bytes + size});
+        for (size_t i = 0; orders && i < held.size() && (int)i < capacity; i++) {
+            orders[i] = hslabs_held_order{};
+            orders[i].subtick = held[i].Subtick;
+            orders[i].player = held[i].Player;
+            hslabs::capi::CopyText(orders[i].command, held[i].Command);
+            orders[i].target = held[i].Target;
+        }
+        if (count) *count = (int)held.size();
+        return HSLABS_OK;
+    } catch (const std::invalid_argument &) {
+        return HSLABS_REFUSED;
     } catch (const std::exception &) {
         return HSLABS_FAILED;
     }

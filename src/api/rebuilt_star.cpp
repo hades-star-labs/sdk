@@ -5,6 +5,7 @@
 #include "client_impl.hpp"
 #include <hslabs/unstable/client/held_orders.hpp>
 #include <hslabs/unstable/client/messages.hpp>
+#include <hslabs/unstable/fights.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
 #include <hslabs/unstable/rebuilt_star.hpp>
@@ -186,6 +187,8 @@ RecordedMessage ReadRecordedMessage(const std::vector<uint8_t> &bytes) {
 
 struct RebuiltStar::Impl {
     game::Handle System;
+    // The ships that left while RecordDepartures was on.
+    std::unique_ptr<unstable::fights::Departures> Departures;
     // The orders Schedule scheduled, in the order they came.
     std::vector<std::pair<int, game::Handle>> Scheduled;
 
@@ -310,6 +313,41 @@ std::vector<RebuiltStar::Order> RebuiltStar::Due() const {
 void RebuiltStar::Tick() { game::Run<void>(SystemTick, impl_->System.Get()); }
 
 std::vector<RebuiltStar::Ship> RebuiltStar::Ships() const { return detail::ShipStates(impl_->System.Get()); }
+
+std::optional<int64_t> RebuiltStar::PlayerCorporation(int64_t player) const {
+    return objects::AllianceOf(impl_->System.Get(), player);
+}
+
+void RebuiltStar::RecordDepartures(bool on) {
+    if (!on) {
+        impl_->Departures.reset();
+    } else if (!impl_->Departures) {
+        impl_->Departures = std::make_unique<unstable::fights::Departures>();
+    }
+}
+
+std::vector<ShipDeparture> RebuiltStar::TakeDepartures() {
+    std::vector<ShipDeparture> taken;
+    if (!impl_->Departures) return taken;
+    for (unstable::fights::Departure &left : impl_->Departures->Take(Id())) {
+        taken.push_back({left.Ship, left.Owner, std::move(left.Type), left.Level, left.Drone, left.LastDamager,
+                         static_cast<DepartureKind>(left.How)});
+    }
+    return taken;
+}
+
+std::vector<HeldOrder> RebuiltStar::ReadHeldOrders(const std::vector<uint8_t> &heldOrders) {
+    Object *message = unstable::rebuilt::Unpack(heldOrders);
+    if (!message || !game::IsA(message, messages::FutureCommandsForAllianceResponse.Class())) {
+        throw std::invalid_argument("not a readable message of held orders");
+    }
+    game::Handle held(message);
+    std::vector<HeldOrder> orders;
+    for (const unstable::held_orders::HeldOrder &order : unstable::held_orders::Read(message)) {
+        orders.push_back({order.Subtick, order.Player, order.Command, order.Target});
+    }
+    return orders;
+}
 
 std::vector<RebuiltStar::Ship> detail::ShipStates(Object *system) {
     using Ship = RebuiltStar::Ship;

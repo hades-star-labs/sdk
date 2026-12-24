@@ -1050,6 +1050,21 @@ int hslabs_rebuilt_star_ship(const hslabs_rebuilt_star *star, int index, hslabs_
 void hslabs_rebuilt_star_player_name(const hslabs_rebuilt_star *star, int64_t player, char *name, int capacity);
 /** Reads the star in full, for no player, as hslabs_read_star reads a client's. */
 hslabs_result hslabs_rebuilt_star_read(const hslabs_rebuilt_star *star, hslabs_star_view **view);
+/** Reads a player's corporation as the rebuilt star knows it, 0 for none. HSLABS_OK; HSLABS_NOT_FOUND for a player
+ * the star does not list. */
+hslabs_result hslabs_rebuilt_star_player_corporation(const hslabs_rebuilt_star *star, int64_t player,
+                                                    int64_t *corporation);
+/** Records the ships that leave the rebuilt star while on (1), or stops (0). */
+void hslabs_rebuilt_star_record_departures(hslabs_rebuilt_star *star, int on);
+/** Reads the ships that left the rebuilt star since the last call while recorded, in the order they left, as
+ * hslabs_take_departures reads a client's. HSLABS_OK. */
+hslabs_result hslabs_rebuilt_star_take_departures(hslabs_rebuilt_star *star, hslabs_departure *departures,
+                                                  int capacity, int *count);
+/** Reads the orders a recorded HeldOrders message holds, as the answer to hslabs_ask_held_orders gives them: at most
+ * capacity into orders, *count set to how many there are. HSLABS_OK; HSLABS_REFUSED for bytes that are not a
+ * readable HeldOrders message; HSLABS_FAILED on an error inside the library. */
+hslabs_result hslabs_read_recorded_held_orders(const uint8_t *bytes, int size, hslabs_held_order *orders,
+                                               int capacity, int *count);
 
 #ifdef __cplusplus
 }
