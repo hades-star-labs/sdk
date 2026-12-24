@@ -178,7 +178,9 @@ selecting or confirmation dialogs, has no action: a confirmation is the program'
 The game's UI sends these orders, which have no action yet:
 
 - Your star's Platinum looks: a subscription's, set by a message rather than an order.
-- A corporation's flagship: its modules, waypoints, departure and jump away.
+- A corporation's flagship's jump away (from a White Star; from the Quantum Star it is a message). Its moves and
+  modules are the ships' and modules' actions, which give it its own orders, as the UI does, for its corporation's
+  leader or a co-leader.
 - Jumps from a Red, Blue or White Star scanner, a White Star base or a diplomacy centre.
 - The star harvester, diplomacy permissions, a rocket's waypoint, and removing an order held for a later tick.
 

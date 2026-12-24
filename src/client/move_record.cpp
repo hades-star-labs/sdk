@@ -21,10 +21,11 @@ const game::ClassName DepartNowCommand{"Logic", "Logic", "LogicCommandFleetDepar
 const game::FieldName DepartNowShip{DepartNowCommand, "m_fleetId"};
 const game::ClassName CancelDepartCommand{"Logic", "Logic", "LogicCommandFleetCancelDepart"};
 const game::FieldName CancelDepartShip{CancelDepartCommand, "m_fleetId"};
+const game::ClassName FlagshipCommand{"Logic", "Logic", "LogicFlagshipCommand"};
+const game::FieldName FlagshipShip{FlagshipCommand, "m_fleetId"};
 
 // What a movement command runs of the helper's record, and its ship, by the command's TYPE
-// (ClientSolarSystem.PostProcessCommand). A corporation flagship's orders, which the actions do not send, are left
-// out.
+// (ClientSolarSystem.PostProcessCommand), the corporation flagship's own orders with them.
 std::optional<std::pair<Pending, int>> KindOf(Object *command) {
     switch (game::CallVirtual<int>(command, GetCommandType)) {
         case 15:
@@ -35,6 +36,14 @@ std::optional<std::pair<Pending, int>> KindOf(Object *command) {
             return std::pair{Pending::DepartNow, DepartNowShip.Read<int>(command)};
         case 21:
             return std::pair{Pending::CancelDepart, CancelDepartShip.Read<int>(command)};
+        case 102:
+            return std::pair{Pending::AddWaypoint, FlagshipShip.Read<int>(command)};
+        case 103:
+            return std::pair{Pending::ClearLastWaypoint, FlagshipShip.Read<int>(command)};
+        case 101:
+            return std::pair{Pending::DepartNow, FlagshipShip.Read<int>(command)};
+        case 100:
+            return std::pair{Pending::CancelDepart, FlagshipShip.Read<int>(command)};
         default:
             return std::nullopt;
     }

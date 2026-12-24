@@ -41,6 +41,8 @@ const game::ClassName UnityUtils{"Assembly-CSharp", "", "UnityUtils"};
 const game::MethodName CanControlShip{UnityUtils, "CanShipBeControlledByPlayer", 2};
 const game::ClassName ActivateCommand{"Logic", "Logic", "LogicCommandActivateModule"};
 const game::MethodName NewActivate{ActivateCommand, ".ctor", 3};
+const game::ClassName ActivateFlagshipCommand{"Logic", "Logic", "LogicCommandActivateFlagshipModule"};
+const game::MethodName NewActivateFlagship{ActivateFlagshipCommand, ".ctor", 3};
 const game::MethodName ActivationFuelCost{ActivateCommand, "GetActivationFuelCost", 3};
 const game::MethodName PairModuleLevels{ActivateCommand, "GetShipmentDronePairModuleLevels", 3};
 const game::FieldName ShipmentComputerLevel{ActivateCommand, "m_shipmentComputerLevel"};
@@ -118,9 +120,6 @@ std::optional<PlannedActivation> CheckBeforeTarget(Object *player, Object *ship,
     if (WeaponLink.Read<Object *>(module)) {
         return Refuse("a weapon link is another order: PlanLinkWeapon or PlanUnlinkWeapon");
     }
-    if (game::Run<bool>(IsCorporationFlagship, ship)) {
-        return Refuse("a corporation flagship's module is another order, which this action does not make");
-    }
     if (PendingJump.Read<bool>(ship)) return Refuse("the ship is about to jump");
 
     Object *data = ModuleData(module);
@@ -182,14 +181,22 @@ PlannedActivation PlanActivateModule(Object *player, Object *ship, Object *modul
     }
 
     PlannedActivation activation;
-    activation.Command = game::Handle(ActivateCommand.Get().CreateNewInstance());
-    Object *command = activation.Command.Get();
-    game::Run<void>(NewActivate, command, ship, module, target);
-    if (DataIndex(data) == ShipmentDrone) {
-        ShipmentComputerLevel.Write<int>(command, computer);
-        TradeBurstLevel.Write<int>(command, burst);
+    Object *command = nullptr;
+    if (game::Run<bool>(IsCorporationFlagship, ship)) {
+        // ModuleButton2: the corporation's flagship activates by its own order, for no hydrogen.
+        activation.Command = game::Handle(ActivateFlagshipCommand.Get().CreateNewInstance());
+        command = activation.Command.Get();
+        game::Run<void>(NewActivateFlagship, command, ship, module, target);
+    } else {
+        activation.Command = game::Handle(ActivateCommand.Get().CreateNewInstance());
+        command = activation.Command.Get();
+        game::Run<void>(NewActivate, command, ship, module, target);
+        if (DataIndex(data) == ShipmentDrone) {
+            ShipmentComputerLevel.Write<int>(command, computer);
+            TradeBurstLevel.Write<int>(command, burst);
+        }
+        activation.HydrogenFP3 = game::RunStatic<int>(ActivationFuelCost, ship, module, system);
     }
-    activation.HydrogenFP3 = game::RunStatic<int>(ActivationFuelCost, ship, module, system);
     if (!IsValidForPlayer(command, player) || !IsValidForSolarSystem(command, system, names::PlayerId(player))) {
         std::string tid = TextOf(ErrorTID.Read<game::String *>(command));
         return Refuse("", tid.empty() ? "TID_CMD_FAILED_GENERIC" : tid,

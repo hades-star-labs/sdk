@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- The corporation's flagship moves, departs, cancels and activates modules by its own orders through the ships' and
+  modules' actions, as the UI does, for its corporation's leader or a co-leader.
 - Teleporting a sector's shipments with the Shipment Relay, at a bonus level, as its button and dialog do
   (`ActivateShipmentRelay`, `hslabs_activate_shipment_relay`).
 - The Quantum Star's orders: rushing its dark reveal and refreshing a ship docked at your gate in a flare-up

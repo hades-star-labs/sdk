@@ -25,6 +25,8 @@ const game::MethodName GetDockPosition{LogicStaticObject, "GetDockPosition", 1};
 const game::FieldName GenLevel{names::LogicSolarSystem, "SolarSystemGenLevel"};
 const game::ClassName WaypointCommand{"Logic", "Logic", "LogicSetStaticObjectWaypointCommand"};
 const game::MethodName NewWaypointCommand{WaypointCommand, ".ctor", 3};
+const game::ClassName FlagshipWaypointCommand{"Logic", "Logic", "LogicCommandSetFlagshipWaypoint"};
+const game::MethodName NewFlagshipWaypointCommand{FlagshipWaypointCommand, ".ctor", 2};
 const game::FieldName CompositeWaypoints{WaypointCommand, "compositeWaypoints"};
 const game::FieldName DelayUntilAllArtifactsLoaded{WaypointCommand, "DelayUntilAllArtifactsLoaded"};
 const game::FieldName DelayIndefinitely{WaypointCommand, "DelayIndefinitely"};
@@ -145,9 +147,25 @@ PlannedMove PlanMove(Object *ship, Object *destination, const MoveOptions &optio
             return Refuse("", "TID_CMD_ROUTE_EMPTY_SECTOR");
         }
     }
-    if (flagship) return Refuse("a corporation flagship's move is another order, which this action does not make");
-
     PlannedMove move;
+    if (flagship) {
+        // SendMoveCommandWithCostFP3: the corporation's flagship moves by its own order, for no hydrogen.
+        move.Command = game::Handle(FlagshipWaypointCommand.Get().CreateNewInstance());
+        game::Run<void>(NewFlagshipWaypointCommand, move.Command.Get(), ship, destination);
+        SkipSystemValidation.Write<bool>(move.Command.Get(), true);
+        // ClientApplication.SendClientCommand checks it for the local player: an officer of the flagship's corporation.
+        Object *app = names::ApplicationInstance.Read<Object *>(nullptr);
+        Object *player = app ? names::LocalPlayer.Read<Object *>(app) : nullptr;
+        if (!player || !IsValidForPlayer(move.Command.Get(), player)) {
+            auto *tid = ErrorTID.Read<game::String *>(move.Command.Get());
+            std::string id = tid ? game::Text(tid) : "";
+            return Refuse("", id.empty() ? "TID_CMD_FAILED_GENERIC" : id);
+        }
+        if (path) move.Path = pathObjects;
+        move.Ship = game::Ref(ship);
+        move.Destination = game::Ref(destination);
+        return move;
+    }
     move.Command = game::Handle(WaypointCommand.Get().CreateNewInstance());
     Object *command = move.Command.Get();
     game::Run<void>(NewWaypointCommand, command, ship, destination, fuel);
@@ -189,6 +207,12 @@ MoveResult Move(Object *app, Object *ship, Object *destination, const MoveOption
 namespace {
 
 const game::ClassName CancelWaypointsCommand{"Logic", "Logic", "LogicCancelWaypointsCommand"};
+const game::ClassName CancelFlagshipWaypointCommand{"Logic", "Logic", "LogicCommandCancelFlagshipWaypoint"};
+const game::MethodName NewCancelFlagshipWaypoint{CancelFlagshipWaypointCommand, ".ctor", 1};
+const game::ClassName FlagshipDepartNowCommand{"Logic", "Logic", "LogicCommandFlagshipDepartNow"};
+const game::MethodName NewFlagshipDepartNow{FlagshipDepartNowCommand, ".ctor", 1};
+const game::ClassName CancelFlagshipDepartCommand{"Logic", "Logic", "LogicCommandCancelFlagshipDepart"};
+const game::MethodName NewCancelFlagshipDepart{CancelFlagshipDepartCommand, ".ctor", 1};
 const game::MethodName NewCancelWaypoints{CancelWaypointsCommand, ".ctor", 1};
 const game::ClassName DepartNowCommand{"Logic", "Logic", "LogicCommandFleetDepartNow"};
 const game::MethodName NewDepartNow{DepartNowCommand, ".ctor", 1};
@@ -222,31 +246,34 @@ PlannedRouteOrder Build(Object *player, Object *ship, const game::ClassName &typ
     return RefuseRoute("", id.empty() ? "TID_CMD_FAILED_GENERIC" : id, param ? game::Text(param) : "");
 }
 
-std::optional<PlannedRouteOrder> RefuseFlagship(Object *ship) {
-    if (!game::Run<bool>(IsCorporationFlagship, ship)) return std::nullopt;
-    return RefuseRoute("a corporation flagship's route is another order, which this action does not make");
+// ShipMoveHelper2 gives the corporation's flagship its own order in place of a ship's.
+PlannedRouteOrder BuildFor(Object *player, Object *ship, const game::ClassName &type, const game::MethodName &make,
+                           const game::ClassName &flagshipType, const game::MethodName &flagshipMake,
+                           move_record::Pending kind) {
+    if (game::Run<bool>(IsCorporationFlagship, ship)) return Build(player, ship, flagshipType, flagshipMake, kind);
+    return Build(player, ship, type, make, kind);
 }
 
 }  // namespace
 
 PlannedRouteOrder PlanRemoveLastWaypoint(Object *player, Object *ship) {
-    if (auto flagship = RefuseFlagship(ship)) return std::move(*flagship);
     if (move_record::Predicted(ship).size() <= 1) {  // ShipMoveHelper2.HasAdditionalWaypoints
         return RefuseRoute("the ship's route has no waypoint after the one it is bound for");
     }
-    return Build(player, ship, CancelWaypointsCommand, NewCancelWaypoints, move_record::Pending::ClearLastWaypoint);
+    return BuildFor(player, ship, CancelWaypointsCommand, NewCancelWaypoints, CancelFlagshipWaypointCommand,
+                    NewCancelFlagshipWaypoint, move_record::Pending::ClearLastWaypoint);
 }
 
 PlannedRouteOrder PlanDepartNow(Object *player, Object *ship) {
-    if (auto flagship = RefuseFlagship(ship)) return std::move(*flagship);
     if (!move_record::IsPreparingToDepart(ship)) return RefuseRoute("the ship is not waiting to depart");
-    return Build(player, ship, DepartNowCommand, NewDepartNow, move_record::Pending::DepartNow);
+    return BuildFor(player, ship, DepartNowCommand, NewDepartNow, FlagshipDepartNowCommand, NewFlagshipDepartNow,
+                    move_record::Pending::DepartNow);
 }
 
 PlannedRouteOrder PlanCancelDeparture(Object *player, Object *ship) {
-    if (auto flagship = RefuseFlagship(ship)) return std::move(*flagship);
     if (!move_record::IsPreparingToDepart(ship)) return RefuseRoute("the ship is not waiting to depart");
-    return Build(player, ship, CancelDepartCommand, NewCancelDepart, move_record::Pending::CancelDepart);
+    return BuildFor(player, ship, CancelDepartCommand, NewCancelDepart, CancelFlagshipDepartCommand,
+                    NewCancelFlagshipDepart, move_record::Pending::CancelDepart);
 }
 
 std::optional<game::Refs> LanePath(Object *system, Object *start, Object *end) {
