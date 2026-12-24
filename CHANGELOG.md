@@ -128,6 +128,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - The name index file (`names.tsv`) and the Python tool that wrote it (`make index`).
 
 ### Fixed
+- Text the C API cuts to fit its buffers, such as a long name, is cut between characters, not inside one.
 - The game's text with half of a character pair left alone, such as a name cut short, reads as valid UTF-8.
 - An order the game refuses without a message of its own gives the game's generic reason, not an empty one.
 - The examples end without tearing the game's runtime down, as the guides now say every program should, and no longer

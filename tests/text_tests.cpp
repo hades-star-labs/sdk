@@ -5,6 +5,8 @@
 
 #include <hslabs/unstable/game.hpp>
 
+#include "../src/c/capi_outcome.hpp"
+
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -31,4 +33,17 @@ TEST_CASE("A game string is read as UTF-8, a lone half of a surrogate pair as th
     CHECK(TextOf({0xDE80, u'b'}) == "\xEF\xBF\xBD" "b");    // the second half alone
     CHECK(TextOf({0xD83D, u'c'}) == "\xEF\xBF\xBD" "c");
     CHECK(hslabs::unstable::game::Text(nullptr).empty());
+}
+
+TEST_CASE("Text cut to a C buffer is cut between characters, never inside one") {
+    char buffer[6];
+    hslabs::capi::CopyText(buffer, "ab\xC3\xA9\xC3\xA9");  // a, b, é, é: 6 bytes, and the buffer holds 5
+    CHECK(std::string(buffer) == "ab\xC3\xA9");
+    hslabs::capi::CopyText(buffer, "a\xF0\x9F\x9A\x80" "b");  // a, a rocket in 4 bytes, b
+    CHECK(std::string(buffer) == "a\xF0\x9F\x9A\x80");
+    hslabs::capi::CopyText(buffer, "abcdefg");
+    CHECK(std::string(buffer) == "abcde");
+    char small[4];
+    hslabs::capi::CopyText(small, "\xF0\x9F\x9A\x80");
+    CHECK(std::string(small).empty());
 }

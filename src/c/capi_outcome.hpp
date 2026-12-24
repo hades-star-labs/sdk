@@ -10,10 +10,14 @@
 
 namespace hslabs::capi {
 
-// Copies text into a buffer of `size`, cut to it and NUL-terminated.
+// Copies text into a buffer of `size`, cut to it between UTF-8 characters and NUL-terminated.
 inline void CopyText(char *to, int size, const std::string &from) {
     if (!to || size <= 0) return;
     size_t length = std::min(from.size(), size_t(size - 1));
+    // Cut before the character the end would split: back over its continuation bytes to its first.
+    if (length < from.size()) {
+        while (length > 0 && (static_cast<unsigned char>(from[length]) & 0xC0) == 0x80) length--;
+    }
     std::memcpy(to, from.data(), length);
     to[length] = '\0';
 }
