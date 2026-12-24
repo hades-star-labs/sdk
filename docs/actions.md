@@ -19,8 +19,12 @@ In Go each is an order type of the C++ name, such as `hslabs.MoveShip{Ship, To}`
 | `CancelDeparture` | cancel, for a ship waiting to depart: the route goes too | the ship |
 | `Jump` | the jump dialog, at a gate | the ship; `follow`, go with it; `all`, every ship of yours at the gate |
 | `VisitStar` | pick a star on the star map | the star's id |
+| `RenameShip` | the ship's info dialog: rename, then the name typed | your ship; the name |
+| `DisbandShip` | the ship's info dialog: abandon, then its confirmations: the ship is gone | your ship |
 
-A jump with `follow` reports `VisitsTarget` and `TargetStar`; visit that star to go with the ship.
+A jump with `follow` reports `VisitsTarget` and `TargetStar`; visit that star to go with the ship. A name takes 3 to 16
+characters; a ship is renamed unless it is a drone or the corporation's flagship, and a ship is disbanded where the
+abandon button is: not the flagship, not about to jump, not a White Star only ship, not in a Blue Star.
 
 ## Modules
 
@@ -29,6 +33,7 @@ A jump with `follow` reports `VisitsTarget` and `TargetStar`; visit that star to
 | `ActivateModule` | a module's button, then its target when it takes one | the ship; the module's slot; the target object or ship, or -1 for none |
 | `LinkWeapon` | a Chain Ray's button, then the ship whose weapon it supports | the ship; the Chain Ray's slot; the other ship |
 | `UnlinkWeapon` | a linked Chain Ray's button | the ship; the Chain Ray's slot |
+| `SetModuleAutoActivate` | the ship's info dialog: the Stealth or Vengeance auto-activate checkbox | the ship; the module's slot; on or off |
 
 A module's view says whether its button can be pressed now (`Ready`), and why not (`NotReady`). Planning the action
 gives the same answer for a particular target.
@@ -127,6 +132,7 @@ allows one: your own ship in your own Yellow Star, not about to jump.
 | `FinishConstructionNow` | a building's finish now while it is built or upgraded, for crystals | your building |
 | `CancelConstruction` | a building's cancel while it is built: part of its cost refunded | your building |
 | `MoveBuilding` | a building's move button, then the place picked, for hydrogen | your building; the place |
+| `RenameObject` | a planet's or building's info dialog: rename, then the name typed | your planet or building; the name |
 | `ColonizePlanet` | a free planet's colonise button in your own Yellow Star, a ship of yours docked at it, for credits | the planet |
 | `UpgradePlanet` | your planet's upgrade button, for credits | your planet |
 | `FinishPlanetUpgradeNow` | your planet's finish now while it is colonised or upgraded, for crystals | your planet |
@@ -158,9 +164,8 @@ selecting or confirmation dialogs, has no action: a confirmation is the program'
 
 The game's UI sends these orders, which have no action yet:
 
-- Ships: build, disband and rename a ship; install and swap a module (a refit from a saved design is
-  `RefitFromDesign`); a module's auto-activation.
-- Planets and buildings: name an object, and customise a planet's or a star's look.
+- Ships: build a ship; install and swap a module (a refit from a saved design is `RefitFromDesign`).
+- Planets and buildings: customise a planet's or a star's look.
 - A corporation's flagship: its modules, waypoints, departure and jump away.
 - The Quantum Star: rushing its dark reveal, and refreshing a ship there.
 - Shipments: queueing an artifact for loading in a Red Star, and a shipment teleport.
@@ -177,4 +182,8 @@ UI's own code:
   outpost at home).
 - `Jump` with `all` (a Red Star, or a Yellow Star with a stargate), and `VisitStar`, which calls what the star map
   calls but is not run through the map's own screen objects.
-- `CancelConstruction` and `SalvageShipArtifacts` are checked, but no test has yet seen one sent.
+- `CancelConstruction` and `SalvageShipArtifacts` are checked, but no test has yet seen one sent; nor `ColonizePlanet`,
+  which needs a ship docked at a free planet.
+- `SetModuleAutoActivate` and the renames: the checkbox's handler reads a Unity checkbox, and the rename's name dialog
+  is built inline down to Unity's objects, so the test compares the action with the order each builds, not with the
+  handler run.

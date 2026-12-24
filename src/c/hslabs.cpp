@@ -242,6 +242,24 @@ hslabs_result hslabs_finish_planet_upgrade_now(hslabs_client *handle, int planet
     return Act(handle, outcome, [&](hslabs::Client &c) { return c.FinishPlanetUpgradeNow(planet, send); });
 }
 
+hslabs_result hslabs_rename_ship(hslabs_client *handle, int ship, const char *name, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RenameShip(ship, name ? name : "", send); });
+}
+
+hslabs_result hslabs_rename_object(hslabs_client *handle, int object, const char *name, int send,
+                                   hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RenameObject(object, name ? name : "", send); });
+}
+
+hslabs_result hslabs_disband_ship(hslabs_client *handle, int ship, int send, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.DisbandShip(ship, send); });
+}
+
+hslabs_result hslabs_set_module_auto_activate(hslabs_client *handle, int ship, int slot, int on, int send,
+                                              hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return c.SetModuleAutoActivate(ship, slot, on != 0, send); });
+}
+
 hslabs_result hslabs_check_building_place(hslabs_client *handle, const char *type, int x, int y,
                                           hslabs_outcome *outcome) {
     return Act(handle, outcome,

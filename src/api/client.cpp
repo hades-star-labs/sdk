@@ -7,6 +7,7 @@
 #include <hslabs/unstable/actions/artifact_storage.hpp>
 #include <hslabs/unstable/actions/building_orders.hpp>
 #include <hslabs/unstable/actions/planet_orders.hpp>
+#include <hslabs/unstable/actions/ship_orders.hpp>
 #include <hslabs/unstable/actions/jump.hpp>
 #include <hslabs/unstable/actions/lane_link.hpp>
 #include <hslabs/unstable/actions/module.hpp>
@@ -701,6 +702,42 @@ Outcome Client::UpgradePlanet(int planet, bool send) {
 
 Outcome Client::FinishPlanetUpgradeNow(int planet, bool send) {
     return PlanetOrder(*impl_, planet, send, actions::PlanFinishPlanetUpgradeNow);
+}
+
+Outcome Client::RenameShip(int ship, const std::string &name, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanRenameShip(here.Player, here.System, found, name);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::RenameObject(int object, const std::string &name, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ObjectOf(here, object);
+        if (!found) return NotFound("object", object);
+        actions::PlannedOrder plan = actions::PlanRenameObject(here.Player, here.System, found, name);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::DisbandShip(int ship, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanDisbandShip(here.Player, here.System, found);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
+}
+
+Outcome Client::SetModuleAutoActivate(int ship, int slot, bool on, bool send) {
+    return Act(*impl_, [&](const Here &here) {
+        Object *found = ShipOf(here, ship);
+        if (!found) return NotFound("ship", ship);
+        actions::PlannedOrder plan = actions::PlanSetModuleAutoActivate(here.Player, here.System, found, slot, on);
+        return Conclude(plan, send, [&] { return actions::SendPlannedOrder(here.App, plan); });
+    });
 }
 
 Outcome Client::ActivateModule(int ship, int slot, int target, bool send) {

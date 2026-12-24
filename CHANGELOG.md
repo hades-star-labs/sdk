@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Renaming a ship, a planet or a building, disbanding a ship, and switching a module's auto-activation, as the info
+  dialog does (`RenameShip`, `RenameObject`, `DisbandShip`, `SetModuleAutoActivate`, and their `hslabs_` calls).
 - A planet's orders, as its buttons give them: colonise it, upgrade it, and finish its colonising or upgrade at once
   (`ColonizePlanet`, `UpgradePlanet`, `FinishPlanetUpgradeNow`, `hslabs_colonize_planet`, `hslabs_upgrade_planet`,
   `hslabs_finish_planet_upgrade_now`).

@@ -348,6 +348,20 @@ public:
     /// Finishes the colonising or upgrade of the player's planet at once, as its finish now button does; the outcome
     /// gives the crystals it costs. Refused when nothing is under way and when the crystals are short.
     Outcome FinishPlanetUpgradeNow(int planet, bool send);
+    /// Renames the player's ship, as its info dialog's rename does. Refused for a drone or the corporation's flagship,
+    /// a ship below the level that may be renamed, its own name, and a name the game does not take (3 to 16
+    /// characters).
+    Outcome RenameShip(int ship, const std::string &name, bool send);
+    /// Renames the player's planet or building, as its info dialog's rename does. Refused for one the game does not
+    /// let be renamed, the name it shows already, and a name the game does not take (3 to 16 characters).
+    Outcome RenameObject(int object, const std::string &name, bool send);
+    /// Disbands the player's ship, as its info dialog's abandon button does: the ship is gone. Refused where the
+    /// button is missing (the flagship, a ship about to jump or only for the White Star, a Blue Star).
+    Outcome DisbandShip(int ship, bool send);
+    /// Switches the auto-activation of the module in a slot of the player's ship on or off, as the ship's info
+    /// dialog's checkbox does; the dialog offers it for Stealth and Vengeance. Refused for another module and when it
+    /// is already as asked.
+    Outcome SetModuleAutoActivate(int ship, int slot, bool on, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.

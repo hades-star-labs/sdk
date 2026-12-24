@@ -357,6 +357,21 @@ hslabs_result hslabs_upgrade_planet(hslabs_client *client, int planet, int send,
  * gives the crystals it costs. */
 hslabs_result hslabs_finish_planet_upgrade_now(hslabs_client *client, int planet, int send, hslabs_outcome *outcome);
 
+/** Renames the player's ship, as its info dialog's rename does. */
+hslabs_result hslabs_rename_ship(hslabs_client *client, int ship, const char *name, int send, hslabs_outcome *outcome);
+
+/** Renames the player's planet or building, as its info dialog's rename does. */
+hslabs_result hslabs_rename_object(hslabs_client *client, int object, const char *name, int send,
+                                  hslabs_outcome *outcome);
+
+/** Disbands the player's ship, as its info dialog's abandon button does: the ship is gone. */
+hslabs_result hslabs_disband_ship(hslabs_client *client, int ship, int send, hslabs_outcome *outcome);
+
+/** Switches the auto-activation of the module in `slot` of the player's ship on (`on` set) or off, as the ship's info
+ * dialog's checkbox does, for Stealth and Vengeance. */
+hslabs_result hslabs_set_module_auto_activate(hslabs_client *client, int ship, int slot, int on, int send,
+                                              hslabs_outcome *outcome);
+
 /** Whether the game takes (x, y) as the place of a new building of the data type `type`, as the placement checks each
  * place tapped: HSLABS_OK when it does, HSLABS_REFUSED with the game's reason when not. Only the place, apart from the
  * build list's limits that hslabs_buy_building also checks. Sends nothing; works on a forecast. */
