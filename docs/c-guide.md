@@ -152,7 +152,8 @@ connection's threads and must not block.
 
 `hslabs_record_replay(client, 1, keep_seconds)` records the client's star at each tick; `hslabs_read_replay` gives an
 `hslabs_replay` to read with `hslabs_replay_info` (its star and clock) and `hslabs_replay_json` (the replay, in the
-format of the game's C# capture tool), freed with `hslabs_free_replay`.
+format of the game's C# capture tool), freed with `hslabs_free_replay`. `hslabs_read_replay_now` gives one frame of
+the star as it is now, a forecast's copy included, with no recording.
 
 ## Recording the time away
 

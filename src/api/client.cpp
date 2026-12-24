@@ -25,6 +25,7 @@
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/unstable/game_objects.hpp>
 #include <hslabs/unstable/rebuilt_star.hpp>
+#include <hslabs/unstable/replay_recorder.hpp>
 #include <hslabs/unstable/views/star_views.hpp>
 
 #include <atomic>
@@ -545,6 +546,25 @@ std::vector<RebuiltStar::Ship> Client::ReadShipStates() const {
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
     return ships;
+}
+
+std::optional<hslabs::Replay> Client::ReadReplayNow() const {
+    static const game::FieldName PlayerName{names::LogicPlayer, "Name"};
+    static const game::MethodName CurrentSubtick{names::LogicSolarSystem, "get_CurrentSubtick", 0};
+    std::optional<hslabs::Replay> replay;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        std::optional<std::string> name;
+        if (auto *text = PlayerName.Read<game::String *>(here.Player)) name = game::Text(text);
+        unstable::replay::Recorder recorder(here.System, game::Run<int>(CurrentSubtick, here.System),
+                                            names::PlayerId(here.Player), name);
+        recorder.Sample();
+        replay = hslabs::Replay{names::SolarSystemId.Read<int64_t>(here.System), 0,
+                                recorder.ToJson(names::SolarSystemId.Read<int64_t>(here.System)).dump()};
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::NoStar) return std::nullopt;
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return replay;
 }
 
 std::optional<int64_t> Client::PlayerCorporation(int64_t player) const {

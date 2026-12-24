@@ -155,6 +155,9 @@ void hslabs_record_replay(hslabs_client *client, int on, double keep_seconds);
 /** Reads the replay recorded so far. *replay is null unless the result is HSLABS_OK; HSLABS_NOT_FOUND while recording
  * is off or before the client's star has ticked. */
 hslabs_result hslabs_read_replay(hslabs_client *client, hslabs_replay **replay);
+/** Reads a replay of one frame: the client's star as it is now (a forecast's copy on a forecast), its clock 0, with no
+ * recording needed. HSLABS_OK, or HSLABS_NO_STAR. */
+hslabs_result hslabs_read_replay_now(hslabs_client *client, hslabs_replay **replay);
 void hslabs_free_replay(hslabs_replay *replay);
 /** The star the replay is of, and its clock: the seconds since recording began. */
 void hslabs_replay_info(const hslabs_replay *replay, int64_t *star, double *clock);

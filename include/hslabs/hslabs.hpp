@@ -251,6 +251,9 @@ public:
     void RecordReplay(bool on, double keepSeconds = 0);
     /// The replay recorded so far; none while RecordReplay is off or before the client's star has ticked.
     std::optional<hslabs::Replay> ReadReplay();
+    /// A replay of one frame: the client's star as it is now (a forecast's copy on a forecast), with the player's own
+    /// names, as the recorder samples a star; its clock is 0. None when the client is in no star. Sends nothing.
+    std::optional<hslabs::Replay> ReadReplayNow() const;
     /// Records each fast-forward the client makes of its player's own star on arriving while on, as the game's own
     /// code works out the time nobody was logged in (LogicSolarSystem.FastForwardSystem); TakeFastForward gives each.
     void RecordFastForwards(bool on);

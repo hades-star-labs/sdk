@@ -177,6 +177,8 @@ ticks it and started again whenever the client changes star. `ReadReplay()` give
 the game's C# capture tool (the hex map and objects, a frame every five ticks with each ship and rocket, the rockets'
 ends), with the star it is of and its clock; frames older than `keepSeconds` are dropped as it is read. The recorder
 itself is `unstable::replay::Recorder` (`<hslabs/unstable/replay_recorder.hpp>`), for a star a program ticks itself.
+`ReadReplayNow()` gives one frame of the star as it is now, with no recording: on a forecast, the copy, such as a
+scan's reveal played on it.
 
 ## Record the time away
 

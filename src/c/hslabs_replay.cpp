@@ -1,4 +1,4 @@
-// The C API's replay (hslabs.h): Client::RecordReplay and ReadReplay.
+// The C API's replay (hslabs.h): Client::RecordReplay, ReadReplay and ReadReplayNow.
 #include "capi_client.hpp"
 
 #include <exception>
@@ -25,6 +25,19 @@ hslabs_result hslabs_read_replay(hslabs_client *handle, hslabs_replay **replay) 
     try {
         std::optional<hslabs::Replay> read = handle->Self->ReadReplay();
         if (!read) return HSLABS_NOT_FOUND;
+        *replay = new hslabs_replay{std::move(*read)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+hslabs_result hslabs_read_replay_now(hslabs_client *handle, hslabs_replay **replay) {
+    if (replay) *replay = nullptr;
+    if (!handle || !replay) return HSLABS_NO_STAR;
+    try {
+        std::optional<hslabs::Replay> read = handle->Self->ReadReplayNow();
+        if (!read) return HSLABS_NO_STAR;
         *replay = new hslabs_replay{std::move(*read)};
         return HSLABS_OK;
     } catch (const std::exception &) {
