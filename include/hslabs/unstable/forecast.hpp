@@ -58,6 +58,12 @@ bool SetArtifact(game::Object *shipment, int level, int slots);
 /// under research. False for no research station, or none waiting.
 bool RemoveWaitingArtifact(game::Object *copy, int station);
 
+/// A new building of type `type` (as LogicSpaceBuildingData names it, such as "WarpLaneHub") owned by `owner`, at
+/// (`x`, `y`) in the copy, finished: made as the game's purchase makes it (LogicSpaceBuilding of the type's data,
+/// AddStaticObject), with its construction started and finished at once (FinishConstructionNow). Null for no such
+/// type.
+game::Object *PlaceBuilding(game::Object *copy, int64_t owner, const std::string &type, int x, int y);
+
 /// Gives an order to a copy as the client and then the server would take it: the client's checks
 /// (IsValidCommandForPlayer, then IsValidCommandForSolarSystem unless the order skips it on the client, as route
 /// orders do), the server's preparation (ServerInit, which fills in what only the server knows, such as a loadout's

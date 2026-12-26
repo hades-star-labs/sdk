@@ -51,6 +51,14 @@ hslabs_result hslabs_sim_roll_counter(hslabs_client *forecast, int rolls, hslabs
  * sectors. */
 hslabs_result hslabs_sim_reveal_sector(hslabs_client *forecast, int scanner, int q, int r, hslabs_outcome *outcome);
 
+/* ---- The star ---- */
+
+/** Puts a new building of type `type` (as the building tables name it, such as "WarpLaneHub"), the forecast's
+ * player's, at (`x`, `y`), finished: as a purchase makes it, built at once, with none of the purchase's checks or
+ * costs. `building`, when not null, is set to its object id. HSLABS_NOT_FOUND for no such building type. */
+hslabs_result hslabs_sim_place_building(hslabs_client *forecast, const char *type, int x, int y, int *building,
+                                        hslabs_outcome *outcome);
+
 /* ---- The player ---- */
 
 /** The forecast's player has `credits` stored, past its storage if more. */

@@ -36,6 +36,15 @@ const game::FieldName ScanningQ{ScannerComponent, "m_sectorQ"};
 const game::FieldName ScanningR{ScannerComponent, "m_sectorR"};
 const game::MethodName FinishSectorReveal{ScannerComponent, "FinishSectorReveal", 0};
 
+const game::ClassName LogicDataTables{"Logic", "Logic", "LogicDataTables"};
+const game::MethodName SpaceBuildingByName{LogicDataTables, "GetSpaceBuildingByName", 1};
+const game::MethodName NewBuilding{objects::LogicSpaceBuilding, ".ctor", 2};
+const game::MethodName StartConstruction{objects::LogicSpaceBuilding, "StartConstructionOrUpgradeToNextLevel", 0};
+const game::MethodName FinishConstructionNow{objects::LogicSpaceBuilding, "FinishConstructionNow", 0};
+const game::ClassName LogicGameObject{"Logic", "Logic", "LogicGameObject"};
+const game::MethodName SetPosition{LogicGameObject, "SetPosition", 1};
+const game::FieldName GameObjectOwner{LogicGameObject, "OwnerPlayerId"};
+const game::MethodName AddStaticObject{names::LogicSolarSystem, "AddStaticObject", 2};
 const game::ClassName LogicHumanPlayer{"Logic", "Logic", "LogicHumanPlayer"};
 const game::MethodName NewPlayer{LogicHumanPlayer, ".ctor", 0};
 const game::MethodName SavePlayer{LogicHumanPlayer, "SaveToFB", 3};
@@ -213,6 +222,19 @@ bool RemoveWaitingArtifact(Object *copy, int station) {
     if (!last) return false;
     game::Run<void>(RemoveResearchItem, research, last);
     return true;
+}
+
+Object *PlaceBuilding(Object *copy, int64_t owner, const std::string &type, int x, int y) {
+    Object *data = game::Run<Object *>(SpaceBuildingByName, objects::Tables(), game::NewString(type));
+    if (!data) return nullptr;
+    Object *building = objects::LogicSpaceBuilding.Get().CreateNewInstance();
+    game::Run<void>(NewBuilding, building, data, true);
+    game::Run<void>(SetPosition, building, objects::Vector2{x, y});
+    GameObjectOwner.Write<int64_t>(building, owner);
+    game::Run<void>(AddStaticObject, copy, building, false);
+    game::Run<void>(StartConstruction, building);
+    game::Run<void>(FinishConstructionNow, building);
+    return building;
 }
 
 namespace {

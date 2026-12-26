@@ -48,6 +48,7 @@ is not a forecast (`Refused`), so none of them can reach a real star.
 
 | C++ | C | Does |
 |---|---|---|
+| `PlaceBuilding(f, type, at, &id)` | `hslabs_sim_place_building` | a new building of the player's, finished, with none of a purchase's checks or costs: such as a warp lane hub to link |
 | `SetCredits(f, credits)` | `hslabs_sim_set_credits` | the player's stored credits, past its storage if more |
 | `AddCredits(f, credits)` | `hslabs_sim_add_credits` | credits added as income is, up to the storage: for what the server pays, such as collected research |
 | `SetHydrogen(f, hydrogen)` | `hslabs_sim_set_hydrogen` | the player's stored hydrogen |

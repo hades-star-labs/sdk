@@ -48,6 +48,14 @@ Outcome RollCounter(Client &forecast, int rolls);
 Outcome RevealSector(Client &forecast, int scanner, int q, int r);
 ///@}
 
+/// @name The star
+///@{
+/// A new building of type `type` (as the building tables name it, such as "WarpLaneHub"), the forecast's player's, at
+/// `at`, finished: as a purchase makes it, built at once, with none of the purchase's checks or costs. `building`, when
+/// given, is set to its object id. NotFound for no such building type.
+Outcome PlaceBuilding(Client &forecast, const std::string &type, views::Point at, int *building = nullptr);
+///@}
+
 /// @name The player
 ///@{
 /// The forecast's player has `credits` stored, past its storage if more.
