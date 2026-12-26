@@ -3,6 +3,9 @@
 #include "capi_client.hpp"
 #include "capi_outcome.hpp"
 
+#include <hslabs/sim.hpp>
+#include <hslabs_sim.h>
+
 #include <hslabs/unstable/rebuilt_star.hpp>
 
 #include <algorithm>
@@ -1183,13 +1186,13 @@ hslabs_result hslabs_quote_building(hslabs_client *handle, const char *type, hsl
     }
 }
 
-// ---- Forecasts ----
+// ---- Local simulation (hslabs_sim.h) ----
 
-hslabs_result hslabs_open_forecast(hslabs_client *handle, hslabs_client **forecast) {
+hslabs_result hslabs_sim_open_forecast(hslabs_client *handle, hslabs_client **forecast) {
     if (forecast) *forecast = nullptr;
     if (!handle) return HSLABS_NO_STAR;
     try {
-        std::unique_ptr<hslabs::Client> made = handle->Self->Forecast();
+        std::unique_ptr<hslabs::Client> made = hslabs::sim::Forecast(*handle->Self);
         if (!made) return HSLABS_NO_STAR;
         if (forecast) *forecast = new hslabs_client{std::move(made)};
         return HSLABS_OK;
@@ -1198,22 +1201,69 @@ hslabs_result hslabs_open_forecast(hslabs_client *handle, hslabs_client **foreca
     }
 }
 
-int hslabs_is_forecast(hslabs_client *handle) { return handle && handle->Self->IsForecast() ? 1 : 0; }
+int hslabs_sim_is_forecast(hslabs_client *handle) { return handle && hslabs::sim::IsForecast(*handle->Self) ? 1 : 0; }
 
-hslabs_result hslabs_tick_forecast(hslabs_client *handle, int ticks, int (*step)(void *context, int ticks),
-                                   void *context, hslabs_outcome *outcome) {
+hslabs_result hslabs_sim_tick(hslabs_client *handle, int ticks, int (*step)(void *context, int ticks), void *context,
+                              hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) {
-        if (!step) return c.Tick(ticks);
-        return c.Tick(ticks, [&](int played) { return step(context, played) != 0; });
+        if (!step) return hslabs::sim::Tick(c, ticks);
+        return hslabs::sim::Tick(c, ticks, [&](int played) { return step(context, played) != 0; });
     });
 }
 
-hslabs_result hslabs_roll_counter(hslabs_client *handle, int rolls, hslabs_outcome *outcome) {
-    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RollCounter(rolls); });
+hslabs_result hslabs_sim_play_time_away(hslabs_client *handle, int seconds, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::PlayTimeAway(c, seconds); });
 }
 
-hslabs_result hslabs_reveal_sector(hslabs_client *handle, int scanner, int q, int r, hslabs_outcome *outcome) {
-    return Act(handle, outcome, [&](hslabs::Client &c) { return c.RevealSector(scanner, q, r); });
+hslabs_result hslabs_sim_roll_counter(hslabs_client *handle, int rolls, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::RollCounter(c, rolls); });
+}
+
+hslabs_result hslabs_sim_reveal_sector(hslabs_client *handle, int scanner, int q, int r, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::RevealSector(c, scanner, q, r); });
+}
+
+hslabs_result hslabs_sim_set_credits(hslabs_client *handle, int credits, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::SetCredits(c, credits); });
+}
+
+hslabs_result hslabs_sim_add_credits(hslabs_client *handle, int credits, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::AddCredits(c, credits); });
+}
+
+hslabs_result hslabs_sim_set_hydrogen(hslabs_client *handle, int hydrogen, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::SetHydrogen(c, hydrogen); });
+}
+
+hslabs_result hslabs_sim_add_shipment(hslabs_client *handle, int holder, int shipment, int destination, int reward,
+                                      hslabs_outcome *outcome) {
+    return Act(handle, outcome,
+               [&](hslabs::Client &c) { return hslabs::sim::AddShipment(c, holder, {shipment, destination, reward}); });
+}
+
+hslabs_result hslabs_sim_remove_shipment(hslabs_client *handle, int holder, int shipment, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::RemoveShipment(c, holder, shipment); });
+}
+
+hslabs_result hslabs_sim_move_shipment(hslabs_client *handle, int from, int to, int shipment, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::MoveShipment(c, from, to, shipment); });
+}
+
+hslabs_result hslabs_sim_set_shipment_destination(hslabs_client *handle, int holder, int shipment, int destination,
+                                                  hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) {
+        return hslabs::sim::SetShipmentDestination(c, holder, shipment, destination);
+    });
+}
+
+hslabs_result hslabs_sim_set_artifact(hslabs_client *handle, int holder, int shipment, int level, int slots,
+                                      hslabs_outcome *outcome) {
+    return Act(handle, outcome,
+               [&](hslabs::Client &c) { return hslabs::sim::SetArtifact(c, holder, shipment, level, slots); });
+}
+
+hslabs_result hslabs_sim_remove_waiting_artifact(hslabs_client *handle, int station, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::RemoveWaitingArtifact(c, station); });
 }
 
 // ---- Replaying a recording ----

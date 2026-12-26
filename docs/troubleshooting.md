@@ -64,9 +64,13 @@ the server changes tables without a game update, and a star rebuilt on other tab
 
 **`ExportRecordedMessage` fails.** It needs a client open too, for the same tables.
 
-**A forecast's order comes back Refused when the real one would be taken.** A forecast holds the star, not the
-player: credits, hydrogen and crystals stay as they were, and orders sent and not yet run are not in the copy. Make
-the forecast after the server has run them.
+**A forecast's order comes back Refused when the real one would be taken.** A forecast's player stays as it was
+made: what the server adds as the star plays on does not reach it, and orders sent and not yet run are not in the
+copy. Make the forecast after the server has run them, or set what the order needs with `sim` ([Local
+simulation](sim.md)).
+
+**A `sim` call comes back Refused.** Every `sim` call but opening a forecast refuses a client that is not one: open a
+forecast and change that.
 
 **A forecast stops working after its client closes.** A forecast lasts only while the client it was made from does:
 close each forecast first.

@@ -6,6 +6,8 @@
 #include "finish.h"
 #include "login.hpp"
 
+#include <hslabs/sim.hpp>
+
 #include <cstdlib>
 
 static int Run(int argc, char **argv) {
@@ -20,15 +22,15 @@ static int Run(int argc, char **argv) {
         if (!client) return 1;
         int counter = client->Counter().value_or(0);
 
-        std::unique_ptr<hslabs::Client> ahead = client->Forecast();  // the star now, as a copy
+        std::unique_ptr<hslabs::Client> ahead = hslabs::sim::Forecast(*client);  // the star now, as a copy
         // Whether the scan is one the game would start now, on the copy.
         hslabs::Outcome plan = ahead->ScanSectorWith(scanner, q, r, /*send=*/false);
         if (!plan) {
             std::cerr << "the game would not scan it: " << plan.Reason << "\n";
             return 1;
         }
-        ahead->RollCounter(rolls);
-        hslabs::Outcome revealed = ahead->RevealSector(scanner, q, r);
+        hslabs::sim::RollCounter(*ahead, rolls);
+        hslabs::Outcome revealed = hslabs::sim::RevealSector(*ahead, scanner, q, r);
         if (revealed.Status != hslabs::Result::Ok) {
             std::cerr << "not revealed: " << revealed.Reason << "\n";
             return 1;

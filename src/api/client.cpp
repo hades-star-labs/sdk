@@ -2,6 +2,7 @@
 // step, the connection's state, visiting a star, leaving and linking a device; then the actions and views, each on the
 // star the client is in now, by the ids the game gives ships and objects.
 #include "client_impl.hpp"
+#include <hslabs/sim.hpp>
 #include "../views/shipment_drone.hpp"
 
 #include <hslabs/unstable/actions/artifact_storage.hpp>
@@ -106,7 +107,7 @@ Outcome Act(const Client::Impl &impl, Body body) {
         here.App = impl.App.Get();
         if (here.App) {
             here.System = impl.Copy ? impl.Copy.Get() : names::CurrentSolarSystem.Read<Object *>(here.App);
-            here.Player = names::LocalPlayer.Read<Object *>(here.App);
+            here.Player = impl.Copy ? impl.PlayerCopy.Get() : names::LocalPlayer.Read<Object *>(here.App);
         }
         if (!here.System || !here.Player) return Finish(Result::NoStar, "the client is in no star");
         if (!impl.Copy) return body(here);
@@ -1325,30 +1326,68 @@ std::optional<std::vector<views::DesignView>> Client::ReadDesigns() const {
     return read;
 }
 
-std::unique_ptr<Client> Client::Forecast() const {
+// sim.hpp's forecasts: a client on copies of the star and the player, and the changes only a forecast takes.
+struct SimAccess {
+    static const Client::Impl &Of(const Client &client) { return *client.impl_; }
+    static std::unique_ptr<Client> Make(std::unique_ptr<Client::Impl> impl) {
+        return std::unique_ptr<Client>(new Client(std::move(impl)));
+    }
+};
+
+namespace sim {
+
+namespace {
+
+const char *const NotAForecast = "only a forecast is simulated";
+
+// Runs `body` with the forecast's star and player, or refuses a client that is not a forecast.
+template <typename Body>
+Outcome OnForecast(const Client &forecast, Body body) {
+    const Client::Impl &impl = SimAccess::Of(forecast);
+    if (!impl.Copy) return Finish(Result::Refused, NotAForecast);
+    return Act(impl, body);
+}
+
+// Runs `body` with the shipment list of `holder`, or NotFound.
+template <typename Body>
+Outcome WithShipments(Client &forecast, int holder, Body body) {
+    return OnForecast(forecast, [&](const Here &here) {
+        game::List<Object *> *list = unstable::forecast::Shipments(here.System, holder);
+        if (!list) return NotFound("holder of shipments", holder);
+        return body(here, list);
+    });
+}
+
+// Runs `body` with shipment `shipment` in `holder`, or NotFound.
+template <typename Body>
+Outcome WithShipment(Client &forecast, int holder, int shipment, Body body) {
+    return WithShipments(forecast, holder, [&](const Here &here, game::List<Object *> *list) {
+        Object *found = unstable::forecast::FindShipment(list, shipment);
+        if (!found) return NotFound("shipment", shipment);
+        return body(here, list, found);
+    });
+}
+
+}  // namespace
+
+std::unique_ptr<Client> Forecast(const Client &client) {
     std::unique_ptr<Client> forecast;
-    Outcome outcome = Act(*impl_, [&](const Here &here) {
-        auto impl = std::make_unique<Impl>();
+    Outcome outcome = Act(SimAccess::Of(client), [&](const Here &here) {
+        auto impl = std::make_unique<Client::Impl>();
         impl->App = game::Ref(here.App);
         impl->Copy = game::Handle(unstable::forecast::Copy(here.System));
-        forecast.reset(new Client(std::move(impl)));
+        impl->PlayerCopy = game::Handle(unstable::forecast::CopyPlayer(here.Player));
+        forecast = SimAccess::Make(std::move(impl));
         return Finish(Result::Ok);
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
     return forecast;
 }
 
-bool Client::IsForecast() const { return static_cast<bool>(impl_->Copy); }
+bool IsForecast(const Client &client) { return static_cast<bool>(SimAccess::Of(client).Copy); }
 
-namespace {
-
-const char *const NotAForecast = "only a forecast is played on";
-
-}  // namespace
-
-Outcome Client::Tick(int ticks, const std::function<bool(int)> &step) {
-    if (!impl_->Copy) return Finish(Result::Refused, NotAForecast);
-    return Act(*impl_, [&](const Here &here) {
+Outcome Tick(Client &forecast, int ticks, const std::function<bool(int)> &step) {
+    return OnForecast(forecast, [&](const Here &here) {
         for (int tick = 1; tick <= ticks; tick++) {
             unstable::forecast::Tick(here.System);
             if (step && !step(tick)) break;
@@ -1357,21 +1396,105 @@ Outcome Client::Tick(int ticks, const std::function<bool(int)> &step) {
     });
 }
 
-Outcome Client::RollCounter(int rolls) {
-    if (!impl_->Copy) return Finish(Result::Refused, NotAForecast);
-    return Act(*impl_, [&](const Here &here) {
+Outcome PlayTimeAway(Client &forecast, int seconds) {
+    return OnForecast(forecast, [&](const Here &here) {
+        unstable::forecast::PlayTimeAway(here.System, seconds);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome RollCounter(Client &forecast, int rolls) {
+    return OnForecast(forecast, [&](const Here &here) {
         unstable::forecast::RollCounter(here.System, rolls);
         return Finish(Result::Ok);
     });
 }
 
-Outcome Client::RevealSector(int scanner, int q, int r) {
-    if (!impl_->Copy) return Finish(Result::Refused, NotAForecast);
-    return Act(*impl_, [&](const Here &here) {
+Outcome RevealSector(Client &forecast, int scanner, int q, int r) {
+    return OnForecast(forecast, [&](const Here &here) {
         if (!unstable::forecast::RevealSector(here.System, scanner, q, r)) return NotFound("scanner", scanner);
         return Finish(Result::Ok);
     });
 }
+
+Outcome SetCredits(Client &forecast, int credits) {
+    return OnForecast(forecast, [&](const Here &here) {
+        unstable::forecast::SetCredits(here.Player, credits);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome AddCredits(Client &forecast, int credits) {
+    return OnForecast(forecast, [&](const Here &here) {
+        unstable::forecast::AddCredits(here.Player, credits);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome SetHydrogen(Client &forecast, int hydrogen) {
+    return OnForecast(forecast, [&](const Here &here) {
+        unstable::forecast::SetHydrogen(here.Player, hydrogen);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome AddShipment(Client &forecast, int holder, const NewShipment &shipment) {
+    return WithShipments(forecast, holder, [&](const Here &, game::List<Object *> *list) {
+        if (unstable::forecast::FindShipment(list, shipment.Id)) {
+            return Finish(Result::Refused, "the holder has a shipment with that id already");
+        }
+        game::Handle made(unstable::forecast::NewShipment(shipment.Id, shipment.Destination, shipment.Reward));
+        unstable::forecast::AddShipment(list, made.Get());
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome RemoveShipment(Client &forecast, int holder, int shipment) {
+    return WithShipment(forecast, holder, shipment, [&](const Here &, game::List<Object *> *list, Object *found) {
+        unstable::forecast::RemoveShipment(list, found);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome MoveShipment(Client &forecast, int from, int to, int shipment) {
+    return WithShipment(forecast, from, shipment, [&](const Here &here, game::List<Object *> *list, Object *found) {
+        game::List<Object *> *into = unstable::forecast::Shipments(here.System, to);
+        if (!into) return NotFound("holder of shipments", to);
+        game::Handle held(found);
+        unstable::forecast::RemoveShipment(list, found);
+        unstable::forecast::AddShipment(into, held.Get());
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome SetShipmentDestination(Client &forecast, int holder, int shipment, int destination) {
+    return WithShipment(forecast, holder, shipment, [&](const Here &, game::List<Object *> *, Object *found) {
+        unstable::forecast::SetDestination(found, destination);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome SetArtifact(Client &forecast, int holder, int shipment, int level, int slots) {
+    return WithShipment(forecast, holder, shipment, [&](const Here &, game::List<Object *> *, Object *found) {
+        if (!unstable::forecast::SetArtifact(found, level, slots)) {
+            return Finish(Result::Refused, "the shipment carries no artifact");
+        }
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome RemoveWaitingArtifact(Client &forecast, int station) {
+    return OnForecast(forecast, [&](const Here &here) {
+        Object *building = objects::StaticObject(here.System, station);
+        if (!building) return NotFound("research station", station);
+        if (!unstable::forecast::RemoveWaitingArtifact(here.System, station)) {
+            return Finish(Result::Refused, "no artifact waits at the research station");
+        }
+        return Finish(Result::Ok);
+    });
+}
+
+}  // namespace sim
 
 Outcome Client::Replay(const std::vector<uint8_t> &bytes) {
     if (unstable::events::Dispatching()) return Finish(Result::Refused, InListener);

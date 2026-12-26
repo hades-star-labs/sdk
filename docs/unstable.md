@@ -91,14 +91,13 @@ forecast::Tick(copy.Get(), 20 * 60);                      // a minute of the sta
 // read the copy with the views, as the star itself
 ```
 
-The stable `Client::Forecast` is this, with every action and view of a client working on the copy. Under it,
-`forecast::Scheduling`, while it lives on a thread, sends the client's orders on that thread into the copy, and keeps
-the client's records of orders in flight out of it. `RollCounter` and `RevealSector` roll the copy's counter and
-finish a scan on it now.
+The stable `sim` module ([Local simulation](sim.md)) is this, with every action and view of a client working on the
+copy, and a copy of the player (`forecast::CopyPlayer`) in place of the client's. Under it, `forecast::Scheduling`,
+while it lives on a thread, sends the client's orders on that thread into the copy, as the copy's player's, and keeps
+the client's records of orders in flight out of it. `RollCounter`, `RevealSector` and `PlayTimeAway` play the copy on;
+the changes the server alone makes (credits, hydrogen, shipments, artifacts) are here too, for copies only.
 
-The actions plan on a copy as on the star. A copy holds the star, not the player: the player's credits, hydrogen and
-crystals stay as they are now, since on the client only the server spends them, and the orders sent and not yet run
-by the server are not in the copy.
+The actions plan on a copy as on the star. The orders sent and not yet run by the server are not in the copy.
 
 ## Rebuilt stars' objects
 

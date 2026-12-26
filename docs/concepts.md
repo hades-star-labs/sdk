@@ -179,7 +179,7 @@ again would only take the account back). Decide in your program who has the acco
 
 ## Two tiers
 
-The SDK has a **stable** tier, kept compatible across releases: everything above, and the forecasts, replays, records of
+The SDK has a **stable** tier, kept compatible across releases: everything above, and the local simulation, replays, records of
 fights and time away, and rebuilt stars the guides describe. The **unstable** tier is for programs that need more: the
 game's internals, events raised from inside the game's logic, and the raw message bytes. The unstable tier is opt-in and
 may change with any release or game build. See [The unstable tier](unstable.md).

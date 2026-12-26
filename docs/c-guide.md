@@ -153,8 +153,7 @@ Each reads the client's star now, and gives `HSLABS_NO_STAR` when it is in none:
 | `hslabs_crystals_for_seconds` | `CrystalsForSeconds` | what speeding up that long costs in crystals |
 
 `hslabs_crystals_for_seconds_in_tables` prices the same with no client, from the tables a client loaded earlier in the
-process. `hslabs_is_forecast` says whether a client is a forecast, and `hslabs_ticks_per_second` gives the game's
-ticks a second.
+process. `hslabs_ticks_per_second` gives the game's ticks a second.
 
 ## The game's tables
 
@@ -228,11 +227,12 @@ other and free with `hslabs_free_star`.
 
 ## Forecasts
 
-`hslabs_open_forecast` gives a client on a copy of the star a client is in now; every action and view takes it as it
-takes the client. An order sent to it is scheduled into the copy (`HSLABS_SENT`), never sent to the server, or refused
-with the game's reason. `hslabs_tick_forecast` plays the copy on, calling a step after each tick when one is given;
-`hslabs_roll_counter` rolls its counter and `hslabs_reveal_sector` finishes a scan now. Close it with
-`hslabs_close_client` before the client.
+`hslabs_sim.h` holds the local simulation: `hslabs_sim_open_forecast` gives a client on copies of the star a client is
+in now and of its player, which every action and view takes as it takes the client. An order sent to it is scheduled
+into the copy (`HSLABS_SENT`), never sent to the server, or refused with the game's reason. The `hslabs_sim_*` calls
+play a forecast on, roll its counter, finish a scan now, and change the copy as only the server would; each refuses a
+client that is not a forecast. Close a forecast with `hslabs_close_client` before the client. See
+[Local simulation](sim.md).
 
 ## Replaying a recording
 

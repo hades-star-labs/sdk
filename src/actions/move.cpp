@@ -5,6 +5,7 @@
 #include <hslabs/unstable/game_objects.hpp>
 #include <hslabs/unstable/client/move_record.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
+#include <hslabs/unstable/forecast.hpp>
 
 #include <vector>
 
@@ -154,8 +155,10 @@ PlannedMove PlanMove(Object *ship, Object *destination, const MoveOptions &optio
         game::Run<void>(NewFlagshipWaypointCommand, move.Command.Get(), ship, destination);
         SkipSystemValidation.Write<bool>(move.Command.Get(), true);
         // ClientApplication.SendClientCommand checks it for the local player: an officer of the flagship's corporation.
+        // On a forecast, its own player's.
         Object *app = names::ApplicationInstance.Read<Object *>(nullptr);
-        Object *player = app ? names::LocalPlayer.Read<Object *>(app) : nullptr;
+        const auto *scheduling = unstable::forecast::Scheduling::Active();
+        Object *player = scheduling ? scheduling->Player() : app ? names::LocalPlayer.Read<Object *>(app) : nullptr;
         if (!player || !IsValidForPlayer(move.Command.Get(), player)) {
             auto *tid = ErrorTID.Read<game::String *>(move.Command.Get());
             std::string id = tid ? game::Text(tid) : "";

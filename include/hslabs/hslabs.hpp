@@ -156,6 +156,8 @@ void SetMessageListener(std::function<void(const ConnectionMessage &)> listener)
 /// client has loaded them: for a program that prices between logins. None before any client has loaded them.
 std::optional<int> CrystalsForSeconds(int seconds);
 
+struct SimAccess;
+
 /// The game's client: a connection and its login. One at a time, made by Open and left when destroyed.
 class Client {
 public:
@@ -505,31 +507,6 @@ public:
     std::optional<views::BuildingQuoteView> QuoteBuilding(const std::string &type) const;
     ///@}
 
-    /// @name Forecasts: a copy of the star, played on
-    ///@{
-    /// A forecast: a client on a copy of the star this client is in now, played on by the star's own logic. Its
-    /// actions and views work on the copy: an action's order goes into the copy as the server would take it (the
-    /// client's checks, the server's preparation, then the copy's next tick), never to the server, and is refused with
-    /// the game's reason (Refused) when the server would refuse it; the client's records of orders in flight are of
-    /// the client's star and play no part. It does not connect or visit, and what lives on the player (credits,
-    /// crystals, research) stays as it is now. None when the client is in no star. Made, ticked and read on the
-    /// client's thread; it lasts while the client does. Throws as ReadStar does.
-    std::unique_ptr<Client> Forecast() const;
-    /// Whether this client is a forecast.
-    bool IsForecast() const;
-    /// A forecast's star played on by `ticks` of its own logic, the orders scheduled for them run. `step`, when given,
-    /// is called after each tick with the ticks played so far, and stops the forecast there by returning false. Ok,
-    /// or Refused for a client that is not a forecast.
-    Outcome Tick(int ticks, const std::function<bool(int)> &step = {});
-    /// The forecast's counter rolled `rolls` times now, as the star rolls it: what is revealed or generated next is
-    /// drawn from its value then. Ok, or Refused for a client that is not a forecast.
-    Outcome RollCounter(int rolls);
-    /// The scan of sector (q, r) by the player's building `scanner` finished now on the forecast's star, as its count
-    /// running out does: the sector is revealed from the counter's value now. Ok; NotFound for no building that scans
-    /// sectors; Refused for a client that is not a forecast.
-    Outcome RevealSector(int scanner, int q, int r);
-    ///@}
-
     /// @name Replaying a recording
     ///@{
     /// A message a recording kept (its bytes, as the message listener gave them) handed to the client as its
@@ -546,6 +523,7 @@ public:
 private:
     explicit Client(std::unique_ptr<Impl> impl);
     friend struct Impl;
+    friend struct SimAccess;  // hslabs/sim.hpp's forecasts
     std::unique_ptr<Impl> impl_;
 };
 

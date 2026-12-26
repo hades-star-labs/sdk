@@ -128,7 +128,6 @@ Besides the views, a client answers questions the game's own screens ask, each f
 | `CrystalsForSeconds(seconds)` | what speeding up that long costs in crystals, as the speed-up buttons price it |
 | `ReadTables()` | the game's tables a plan reads, which need no star ([Views](views.md)) |
 | `TablesChecksum()` | the data tables' checksum the client sends the server, which names the set it runs |
-| `IsForecast()` | whether the client is a forecast |
 
 Each gives none when the client is in no star or there is no such thing. The free function
 `hslabs::CrystalsForSeconds(seconds)` prices the same with no client, from the tables a client loaded earlier in the
@@ -212,22 +211,19 @@ into the fast-forward it is at. A star that nobody was away from (no seconds to 
 
 ## Look ahead with a forecast
 
-`Forecast()` gives a client on a copy of the star the client is in now, played on by the star's own logic. Its
-actions and views work on the copy: an order goes into the copy as the server would take it and never to the server,
-and one the server would refuse comes back `Refused` with the game's reason. `Tick` plays the copy on, `RollCounter`
-rolls its counter, and `RevealSector` finishes a scan now, revealing a sector from the counter's value then.
+`hslabs::sim::Forecast(*client)`, in `<hslabs/sim.hpp>`, gives a client on copies of the star the client is in now and
+of its player. Its actions and views work on the copies, an order going into the copy as the server would take it and
+never to the server. The `sim` module also plays a forecast on, rolls its counter, finishes a scan now, and changes the
+copy as only the server would (credits, hydrogen, shipments, artifacts, time away). It never reaches a real star: see
+[Local simulation](sim.md).
 
 ```cpp
-auto ahead = client->Forecast();                         // the star now, as a copy
-ahead->MoveShip(ship, planet, false, /*send=*/true);     // Sent: scheduled into the copy
-ahead->Tick(20 * 60, [&](int ticks) {                    // a minute of the star's clock
-    return ahead->ReadStar()->Counter < wanted;          // false stops it there
+auto ahead = hslabs::sim::Forecast(*client);            // the star now, as a copy
+ahead->MoveShip(ship, planet, false, /*send=*/true);      // Sent: scheduled into the copy
+hslabs::sim::Tick(*ahead, 20 * 60, [&](int) {             // a minute of the star's clock
+    return ahead->ReadStar()->Counter < wanted;           // false stops it there
 });
 ```
-
-A forecast holds the star, not the player: the player's credits, hydrogen and crystals stay as they are now, since on
-the client only the server spends them, and the orders sent and not yet run by the server are not in the copy. It
-does not connect or visit. Make, tick and read it on the client's thread, and let it go before the client.
 
 ## Replay a recorded login
 
@@ -239,7 +235,7 @@ offline. A client that replayed a message stays offline: `Connect` refuses it.
 auto client = hslabs::Client::Open("state");
 client->Replay(login);                                   // the recorded login, then the star's data
 client->Replay(starData);
-auto ahead = client->Forecast();                         // that star, played on
+auto ahead = hslabs::sim::Forecast(*client);            // that star, played on
 ```
 
 ## Narrow what may be sent

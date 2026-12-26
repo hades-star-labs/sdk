@@ -33,9 +33,9 @@ struct Client::Impl {
     unstable::Callbacks *PreviousInUse = nullptr;  // the program's own Callbacks then, used again
     bool Connected = false;
     bool Replayed = false;  // it was handed a recording's messages (Replay), and stays offline
-    // A forecast's copy of the star (Client::Forecast), which its actions and views work on in place of the client's
-    // star; none for a client.
-    unstable::game::Handle Copy;
+    // A forecast's copies of the star and the player (sim::Forecast), which its actions and views work on in place of
+    // the client's; none for a client.
+    unstable::game::Handle Copy, PlayerCopy;
     // The fights followed (RecordFights): the tracker of the star's ships while on.
     std::unique_ptr<unstable::fights::Tracker> Fights;
     std::unique_ptr<unstable::fights::Departures> Departures;

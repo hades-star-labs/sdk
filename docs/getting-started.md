@@ -74,7 +74,7 @@ More examples, each with its usage at the top of its source:
 
 | Program | What it does |
 |---|---|
-| `forecast_scan` | forecasts what a scan will reveal, on a copy of your star, sending nothing |
+| `forecast_scan` | forecasts what a scan will reveal, on a copy of your star, sending nothing (`sim`) |
 | `record_messages` | keeps every message of a session, one file each |
 | `rebuild_recording` | rebuilds a kept session's star offline and checks it against the client's checksums |
 | `export_message` | exports a kept star or player message as JSON, as the game's capture tool does |

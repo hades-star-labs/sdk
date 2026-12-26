@@ -19,8 +19,9 @@ game build 66253 (`COMPATIBILITY.md`).
   as not yet checked (`docs/actions.md`).
 - **Views**: plain snapshots of the star, its ships, their modules, cargo and Miner programs, its sectors, and the
   player, with whether each module's button can be pressed now.
-- **Forecasts**: a client on a copy of the star, played on by the star's own logic, that every action and view works
-  on, its orders never reaching the server.
+- **Local simulation** (`sim`): forecasts, clients on copies of the star and the player that every action and view
+  works on, played on by the star's own logic, their orders never reaching the server; and the changes only the server
+  makes (credits, hydrogen, shipments, artifacts, time away), on a copy alone, for plans and tests.
 - **Asking the server** as the game's screens do: the corporation's stars, the orders it holds for a White Star's
   later ticks, and its members' Red Star levels.
 - **Records**: a replay of the client's star in the capture tool's format, the fast-forward of the time away the
@@ -57,6 +58,7 @@ else std::cout << "the game says no: " << plan.Reason << "\n";
 | [Using the C API](docs/c-guide.md) | the same in C, and notes for bindings in other languages |
 | [Actions](docs/actions.md) | every action and the button it matches |
 | [Views](docs/views.md) | what the views hold |
+| [Local simulation](docs/sim.md) | forecasts, and changing a copy of the star for plans and tests |
 | [The unstable tier](docs/unstable.md) | events, message taps, forecasts, fights, replays, exports and the runtime |
 | [Troubleshooting](docs/troubleshooting.md) | common problems and what they mean |
 

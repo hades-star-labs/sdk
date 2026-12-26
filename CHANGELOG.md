@@ -6,6 +6,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Local simulation (`hslabs/sim.hpp`, `hslabs_sim.h`, `docs/sim.md`): forecasts with their own copy of the player, and
+  changes to a forecast only the server makes of a real star: credits, hydrogen, shipments, artifacts, the research
+  queue and time away.
 - Exporting the account in a state folder as `<account id>:<password>` (`Client::ExportAccount`,
   `hslabs_export_account`, `examples/export_account`), offline.
 - An order's outcome names its command as the send gate does (`Outcome::Command`, `hslabs_outcome.command`).
@@ -121,6 +124,11 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   checksums and export a kept star or player message.
 
 ### Changed
+- Forecasts moved to the `sim` module: `Client::Forecast`, `IsForecast`, `Tick`, `RollCounter` and `RevealSector` are
+  `sim::Forecast`, `IsForecast`, `Tick`, `RollCounter` and `RevealSector`, and `hslabs_open_forecast`,
+  `hslabs_is_forecast`, `hslabs_tick_forecast`, `hslabs_roll_counter` and `hslabs_reveal_sector` are
+  `hslabs_sim_open_forecast`, `hslabs_sim_is_forecast`, `hslabs_sim_tick`, `hslabs_sim_roll_counter` and
+  `hslabs_sim_reveal_sector`, in `hslabs_sim.h`.
 - A warp lane link refused by the star's check or for want of hydrogen gives its cost.
 - Starting the runtime is optional: opening a client starts it from the game folder `HSLABS_GAME` names.
 - The SDK makes the game's name index from the library at start: `Start` (`hslabs_start`) takes the library alone, and

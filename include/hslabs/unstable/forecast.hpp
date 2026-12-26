@@ -3,9 +3,13 @@
 // into its own queue, and it has no listener of the client's.
 //
 // What a copy holds: the star as saved with its server-only fields (LogicSolarSystem.SaveToFB with them), loaded into
-// a new star at the same subtick. What it does not: the player's own state (credits, hydrogen, crystals, research),
-// which lives on the player and which on the client only the server changes, so it stays as it is now; and the orders
-// the client has sent and the server has not yet run, which the copy does not know of.
+// a new star at the same subtick, and a copy of the player (CopyPlayer). What it does not: the player's state changing
+// as the star plays on (credits from deliveries, hydrogen from mining), which the server makes and the copy's plain
+// listener drops, so the player copy stays as it was made unless changed here; and the orders the client has sent and
+// the server has not yet run, which the copy does not know of.
+//
+// The changes below are for copies only: they make a copy's star and player what a test or a simulation needs, which
+// the server alone could make of a real star.
 #pragma once
 
 #include <hslabs/unstable/game.hpp>
@@ -17,6 +21,42 @@ namespace hslabs::unstable::forecast {
 
 /// A copy of the star, with a plain listener (LogicSolarSystemListener) as the server gives a star.
 game::Object *Copy(game::Object *system);
+
+/// A copy of the player, made as the client makes its player from the server's (LogicMessageFullPlayerUpdate: a new
+/// LogicHumanPlayer with the player's id, loaded by LoadFromFB from the player saved by SaveToFB without the server's
+/// fields). Changing it changes nothing of the player's.
+game::Object *CopyPlayer(game::Object *player);
+
+/// Plays the copy on through `seconds` away, as the game catches a star up at login
+/// (LogicSolarSystem.FastForwardSystem).
+void PlayTimeAway(game::Object *copy, int seconds);
+
+/// The player copy's stored credits set to `credits` (LogicEconomyManager.AddCredits of the difference, past the cap).
+void SetCredits(game::Object *player, int credits);
+/// `credits` added to the player copy's stored credits as income is, up to its storage (AddCredits, respecting the
+/// cap).
+void AddCredits(game::Object *player, int credits);
+/// The player copy's stored hydrogen set to `hydrogen` (LogicEconomyManager.m_storedFuelFP3).
+void SetHydrogen(game::Object *player, int hydrogen);
+
+/// The shipments an object of the copy holds: a planet's or a station's trade jobs (m_lstTradeJobs), or a ship's cargo
+/// (m_lstCarriedJobs). Null for no such object, or one that holds none.
+game::List<game::Object *> *Shipments(game::Object *copy, int holder);
+/// The shipment with id `shipment` (ShipmentUID) in `list`, or null.
+game::Object *FindShipment(game::List<game::Object *> *list, int shipment);
+/// A new shipment (LogicTransportItem) with an id, the object it is bound for and the credits it pays.
+game::Object *NewShipment(int id, int destination, int reward);
+/// Puts `shipment` at the end of `list`, or takes it out.
+void AddShipment(game::List<game::Object *> *list, game::Object *shipment);
+void RemoveShipment(game::List<game::Object *> *list, game::Object *shipment);
+/// The object `shipment` is bound for (ShipmentDestinationObjectId).
+void SetDestination(game::Object *shipment, int destination);
+/// The level (ModuleRSLevel_ZeroBased, from 0) and the hold (TransportSlotsUsed) of the artifact `shipment` carries.
+/// False for a shipment that carries none.
+bool SetArtifact(game::Object *shipment, int level, int slots);
+/// Takes the last artifact waiting at the research station `station` out of its queue (RemoveResearchItem): one not
+/// under research. False for no research station, or none waiting.
+bool RemoveWaitingArtifact(game::Object *copy, int station);
 
 /// Gives an order to a copy as the client and then the server would take it: the client's checks
 /// (IsValidCommandForPlayer, then IsValidCommandForSolarSystem unless the order skips it on the client, as route
