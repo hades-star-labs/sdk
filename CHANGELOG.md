@@ -6,6 +6,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- `make format` and a layout check in `make check`, with the code style in `.clang-format`.
 - Jumping a ship to the corporation's White Star from the White Star scanner, as the jump dialog does there (`Jump`).
 - Local simulation (`hslabs/sim.hpp`, `hslabs_sim.h`, `docs/sim.md`): forecasts with their own copy of the player, and
   changes to a forecast only the server makes of a real star: credits, hydrogen, shipments (also set aside and landed

@@ -4,13 +4,14 @@
 #   make build                       the library, hslabs-selfcheck and the examples, into build/
 #   make selfcheck GAME=<folder>     checks that build of the game against everything the SDK uses
 #   make docs                        the reference, from the headers, into build/docs
-#   make check                       the repository's own checks, and the C header as C
+#   make check                       the repository's own checks, the code's layout, and the C header as C
+#   make format                      lays the code out (clang-format, .clang-format)
 IMAGE       := hslabs/build:local
 GAME        ?=
 RUN         := docker run --rm --platform linux/arm64 --network none -v $(CURDIR):/src -w /src
 GAME_RUN    := $(RUN) --tmpfs /tmp -v $(abspath $(GAME)):/game
 
-.PHONY: image build test selfcheck docs check clean output
+.PHONY: image build test selfcheck docs check format clean output
 
 image:
 	docker build -q --platform linux/arm64 -t $(IMAGE) docker/build
@@ -37,8 +38,15 @@ docs: image output
 # The stable tier stands apart: each of its headers compiles on its own without HSLABS_UNSTABLE.
 STABLE_HEADERS := $(patsubst include/%,%,$(wildcard include/hslabs/*.hpp include/hslabs/common/*.hpp))
 
+# The SDK's own code laid out by .clang-format: its sources, tools and tests (the public headers keep their own layout).
+FORMATTED = $$(find src tools tests -name '*.cpp' -o -name '*.hpp' | grep -v third_party)
+
+format: image
+	$(RUN) $(IMAGE) sh -c 'clang-format -i $(FORMATTED)'
+
 check: image
 	sh tools/check-repo.sh
+	$(RUN) $(IMAGE) sh -c 'clang-format --dry-run -Werror $(FORMATTED)'
 	$(RUN) $(IMAGE) sh -c 'for h in $(STABLE_HEADERS); do printf "#include <%s>\n" $$h | clang++ -x c++ -std=c++20 -Wall -Wextra -Werror -fsyntax-only -Iinclude - || exit 1; done'
 	$(RUN) $(IMAGE) sh -c 'printf "#include <hslabs.h>\n#include <hslabs_sim.h>\nint main(void) { return HSLABS_OK; }\n" | clang -x c -std=c99 -Wall -Wextra -Wpedantic -Werror -fsyntax-only -Iinclude -'
 
