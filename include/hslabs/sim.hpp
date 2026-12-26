@@ -65,6 +65,9 @@ Outcome SetCredits(Client &forecast, int credits);
 Outcome AddCredits(Client &forecast, int credits);
 /// The forecast's player has `hydrogen` stored.
 Outcome SetHydrogen(Client &forecast, int hydrogen);
+/// The forecast's player's saved design at `design` (its index, as DesignView::Index gives it) deleted, as the server
+/// deletes it when the design library's delete asks: the designs after it move up one. NotFound for no design there.
+Outcome RemoveDesign(Client &forecast, int design);
 ///@}
 
 /// @name Shipments and artifacts

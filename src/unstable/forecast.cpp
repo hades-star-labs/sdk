@@ -74,6 +74,13 @@ const game::FieldName ItemArtifact{ResearchItem, "Artifact"};
 const game::FieldName UnderResearch{ResearchItem, "isUnderResearch"};
 const game::MethodName RemoveResearchItem{LogicResearchComponent, "RemoveResearchItem", 1};
 
+const game::ClassName LogicShipDesign{"Logic", "Logic", "LogicShipDesign"};
+const game::ClassName ShipDesignLibrary{"Logic", "Logic", "LogicPlayerShipDesignLibrary"};
+const game::FieldName CustomShipDesigns{ShipDesignLibrary, "CustomShipDesigns"};
+const game::MethodName GetShipDesignLibrary{LogicHumanPlayer, "get_ShipDesignLibrary", 0};
+
+game::Class DesignList() { return GenericList.Get().GetGeneric({LogicShipDesign.Get()}); }
+
 game::Class ShipmentList() { return GenericList.Get().GetGeneric({LogicTransportItem.Get()}); }
 
 // AddCredits(amount, respectMax, recordAsIncome, removeFromSpent, timestamp, type, ...) as income of another kind.
@@ -221,6 +228,15 @@ bool RemoveWaitingArtifact(Object *copy, int station) {
     }
     if (!last) return false;
     game::Run<void>(RemoveResearchItem, research, last);
+    return true;
+}
+
+bool RemoveDesign(Object *player, int design) {
+    Object *library = game::Run<Object *>(GetShipDesignLibrary, player);
+    auto *designs = library ? CustomShipDesigns.Read<game::List<Object *> *>(library) : nullptr;
+    if (!designs || design < 0 || design >= designs->size) return false;
+    auto removeAt = DesignList().GetMethod("RemoveAt", 1).cast<void>();
+    game::Invoke([&] { removeAt[(Object *)designs](design); });
     return true;
 }
 

@@ -1447,6 +1447,13 @@ Outcome SetHydrogen(Client &forecast, int hydrogen) {
     });
 }
 
+Outcome RemoveDesign(Client &forecast, int design) {
+    return OnForecast(forecast, [&](const Here &here) {
+        if (!unstable::forecast::RemoveDesign(here.Player, design)) return NotFound("saved design", design);
+        return Finish(Result::Ok);
+    });
+}
+
 Outcome AddShipment(Client &forecast, int holder, const NewShipment &shipment) {
     return WithShipments(forecast, holder, [&](const Here &, game::List<Object *> *list) {
         if (unstable::forecast::FindShipment(list, shipment.Id)) {

@@ -52,6 +52,7 @@ is not a forecast (`Refused`), so none of them can reach a real star.
 | `SetCredits(f, credits)` | `hslabs_sim_set_credits` | the player's stored credits, past its storage if more |
 | `AddCredits(f, credits)` | `hslabs_sim_add_credits` | credits added as income is, up to the storage: for what the server pays, such as collected research |
 | `SetHydrogen(f, hydrogen)` | `hslabs_sim_set_hydrogen` | the player's stored hydrogen |
+| `RemoveDesign(f, design)` | `hslabs_sim_remove_design` | a saved design deleted, as the server deletes it for the design library's delete; the ones after it move up |
 | `AddShipment(f, holder, {id, destination, reward})` | `hslabs_sim_add_shipment` | a new shipment at the end of a holder's |
 | `RemoveShipment(f, holder, shipment)` | `hslabs_sim_remove_shipment` | a shipment taken out |
 | `MoveShipment(f, from, to, shipment)` | `hslabs_sim_move_shipment` | a shipment moved from one holder to another, as it is |

@@ -69,6 +69,11 @@ hslabs_result hslabs_sim_add_credits(hslabs_client *forecast, int credits, hslab
 /** The forecast's player has `hydrogen` stored. */
 hslabs_result hslabs_sim_set_hydrogen(hslabs_client *forecast, int hydrogen, hslabs_outcome *outcome);
 
+/** Deletes the forecast's player's saved design at `design` (its index, as hslabs_design.index gives it), as the
+ * server deletes it when the design library's delete asks: the designs after it move up one. HSLABS_NOT_FOUND for no
+ * design there. */
+hslabs_result hslabs_sim_remove_design(hslabs_client *forecast, int design, hslabs_outcome *outcome);
+
 /* ---- Shipments and artifacts ---- */
 
 /** Puts a new shipment, with id `shipment` (not one the star uses already), bound for `destination` and paying

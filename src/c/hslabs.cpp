@@ -1238,6 +1238,10 @@ hslabs_result hslabs_sim_place_building(hslabs_client *handle, const char *type,
     });
 }
 
+hslabs_result hslabs_sim_remove_design(hslabs_client *handle, int design, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::RemoveDesign(c, design); });
+}
+
 hslabs_result hslabs_sim_set_hydrogen(hslabs_client *handle, int hydrogen, hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::SetHydrogen(c, hydrogen); });
 }

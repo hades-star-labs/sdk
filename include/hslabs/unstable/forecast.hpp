@@ -58,6 +58,10 @@ bool SetArtifact(game::Object *shipment, int level, int slots);
 /// under research. False for no research station, or none waiting.
 bool RemoveWaitingArtifact(game::Object *copy, int station);
 
+/// Takes the player copy's saved design at `design` (its index in CustomShipDesigns) out of its library, as the server
+/// does for LogicMessageDeleteCustomShipDesign. False for no design there.
+bool RemoveDesign(game::Object *player, int design);
+
 /// A new building of type `type` (as LogicSpaceBuildingData names it, such as "WarpLaneHub") owned by `owner`, at
 /// (`x`, `y`) in the copy, finished: made as the game's purchase makes it (LogicSpaceBuilding of the type's data,
 /// AddStaticObject), with its construction started and finished at once (FinishConstructionNow). Null for no such
