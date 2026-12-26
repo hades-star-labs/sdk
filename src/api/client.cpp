@@ -1426,8 +1426,7 @@ Outcome SetCredits(Client &forecast, int credits) {
 
 Outcome PlaceBuilding(Client &forecast, const std::string &type, views::Point at, int *building) {
     return OnForecast(forecast, [&](const Here &here) {
-        Object *placed =
-            unstable::forecast::PlaceBuilding(here.System, names::PlayerId(here.Player), type, at.X, at.Y);
+        Object *placed = unstable::forecast::PlaceBuilding(here.System, names::PlayerId(here.Player), type, at.X, at.Y);
         if (!placed) return Finish(Result::NotFound, "no building type " + type);
         if (building) *building = objects::ObjectId(placed);
         return Finish(Result::Ok);
