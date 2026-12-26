@@ -1242,6 +1242,14 @@ hslabs_result hslabs_sim_remove_design(hslabs_client *handle, int design, hslabs
     return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::RemoveDesign(c, design); });
 }
 
+hslabs_result hslabs_sim_set_shipment_aside(hslabs_client *handle, int holder, int shipment, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::SetShipmentAside(c, holder, shipment); });
+}
+
+hslabs_result hslabs_sim_land_shipment(hslabs_client *handle, int shipment, int holder, hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::LandShipment(c, shipment, holder); });
+}
+
 hslabs_result hslabs_sim_set_hydrogen(hslabs_client *handle, int hydrogen, hslabs_outcome *outcome) {
     return Act(handle, outcome, [&](hslabs::Client &c) { return hslabs::sim::SetHydrogen(c, hydrogen); });
 }

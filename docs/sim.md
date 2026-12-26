@@ -56,6 +56,8 @@ is not a forecast (`Refused`), so none of them can reach a real star.
 | `AddShipment(f, holder, {id, destination, reward})` | `hslabs_sim_add_shipment` | a new shipment at the end of a holder's |
 | `RemoveShipment(f, holder, shipment)` | `hslabs_sim_remove_shipment` | a shipment taken out |
 | `MoveShipment(f, from, to, shipment)` | `hslabs_sim_move_shipment` | a shipment moved from one holder to another, as it is |
+| `SetShipmentAside(f, holder, shipment)` | `hslabs_sim_set_shipment_aside` | a shipment taken out and kept by the forecast, as another player's transport takes one away |
+| `LandShipment(f, shipment, holder)` | `hslabs_sim_land_shipment` | a shipment set aside put back at the end of a holder's, as another player's transport drops one |
 | `SetShipmentDestination(f, holder, shipment, destination)` | `hslabs_sim_set_shipment_destination` | the object a shipment is bound for |
 | `SetArtifact(f, holder, shipment, level, slots)` | `hslabs_sim_set_artifact` | an artifact's level (from 0; 0 is a strategic artifact's) and the hold it takes |
 | `RemoveWaitingArtifact(f, station)` | `hslabs_sim_remove_waiting_artifact` | the last artifact waiting at a research station, not under research, taken out of its queue |

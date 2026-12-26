@@ -7,8 +7,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 
 ### Added
 - Local simulation (`hslabs/sim.hpp`, `hslabs_sim.h`, `docs/sim.md`): forecasts with their own copy of the player, and
-  changes to a forecast only the server makes of a real star: credits, hydrogen, shipments, artifacts, saved
-  designs, finished buildings, the research queue and time away.
+  changes to a forecast only the server makes of a real star: credits, hydrogen, shipments (also set aside and landed
+  again, as another player's transport would), artifacts, saved designs, finished buildings, the research queue and
+  time away.
 - Exporting the account in a state folder as `<account id>:<password>` (`Client::ExportAccount`,
   `hslabs_export_account`, `examples/export_account`), offline.
 - An order's outcome names its command as the send gate does (`Outcome::Command`, `hslabs_outcome.command`).

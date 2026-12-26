@@ -88,6 +88,13 @@ Outcome RemoveShipment(Client &forecast, int holder, int shipment);
 Outcome MoveShipment(Client &forecast, int from, int to, int shipment);
 /// Shipment `shipment` in `holder` bound for `destination`.
 Outcome SetShipmentDestination(Client &forecast, int holder, int shipment, int destination);
+/// Shipment `shipment` taken out of `holder`'s shipments and kept by the forecast, out of the star, until
+/// LandShipment puts it back: as another player's transport takes one away for a while. Refused when the forecast
+/// keeps one with that id already.
+Outcome SetShipmentAside(Client &forecast, int holder, int shipment);
+/// The shipment set aside with id `shipment` put, as it was, at the end of `holder`'s shipments: as another player's
+/// transport drops one. NotFound for none set aside with that id; Refused for an id the holder holds already.
+Outcome LandShipment(Client &forecast, int shipment, int holder);
 /// The artifact shipment `shipment` in `holder` carries made of `level` (from 0; 0 makes it a strategic artifact's
 /// level) and taking `slots` of a hold. Refused for a shipment that carries no artifact.
 Outcome SetArtifact(Client &forecast, int holder, int shipment, int level, int slots);

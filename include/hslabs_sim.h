@@ -85,6 +85,14 @@ hslabs_result hslabs_sim_remove_shipment(hslabs_client *forecast, int holder, in
 /** Moves shipment `shipment` from `from`'s shipments to the end of `to`'s, as it is. */
 hslabs_result hslabs_sim_move_shipment(hslabs_client *forecast, int from, int to, int shipment,
                                        hslabs_outcome *outcome);
+/** Takes shipment `shipment` out of `holder`'s shipments and keeps it, out of the star, until
+ * hslabs_sim_land_shipment puts it back: as another player's transport takes one away for a while. HSLABS_REFUSED
+ * when the forecast keeps one with that id already. */
+hslabs_result hslabs_sim_set_shipment_aside(hslabs_client *forecast, int holder, int shipment, hslabs_outcome *outcome);
+/** Puts the shipment set aside with id `shipment`, as it was, at the end of `holder`'s shipments: as another player's
+ * transport drops one. HSLABS_NOT_FOUND for none set aside with that id; HSLABS_REFUSED for an id the holder holds
+ * already. */
+hslabs_result hslabs_sim_land_shipment(hslabs_client *forecast, int shipment, int holder, hslabs_outcome *outcome);
 /** Binds shipment `shipment` in `holder` for `destination`. */
 hslabs_result hslabs_sim_set_shipment_destination(hslabs_client *forecast, int holder, int shipment, int destination,
                                                   hslabs_outcome *outcome);

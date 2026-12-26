@@ -1483,6 +1483,30 @@ Outcome MoveShipment(Client &forecast, int from, int to, int shipment) {
     });
 }
 
+Outcome SetShipmentAside(Client &forecast, int holder, int shipment) {
+    const Client::Impl &impl = SimAccess::Of(forecast);
+    if (impl.Aside.count(shipment)) return Finish(Result::Refused, "a shipment with that id is set aside already");
+    return WithShipment(forecast, holder, shipment, [&](const Here &, game::List<Object *> *list, Object *found) {
+        impl.Aside.emplace(shipment, game::Handle(found));
+        unstable::forecast::RemoveShipment(list, found);
+        return Finish(Result::Ok);
+    });
+}
+
+Outcome LandShipment(Client &forecast, int shipment, int holder) {
+    const Client::Impl &impl = SimAccess::Of(forecast);
+    return WithShipments(forecast, holder, [&](const Here &, game::List<Object *> *list) {
+        auto kept = impl.Aside.find(shipment);
+        if (kept == impl.Aside.end()) return NotFound("shipment set aside", shipment);
+        if (unstable::forecast::FindShipment(list, shipment)) {
+            return Finish(Result::Refused, "the holder has a shipment with that id already");
+        }
+        unstable::forecast::AddShipment(list, kept->second.Get());
+        impl.Aside.erase(kept);
+        return Finish(Result::Ok);
+    });
+}
+
 Outcome SetShipmentDestination(Client &forecast, int holder, int shipment, int destination) {
     return WithShipment(forecast, holder, shipment, [&](const Here &, game::List<Object *> *, Object *found) {
         unstable::forecast::SetDestination(found, destination);

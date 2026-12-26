@@ -11,6 +11,7 @@
 #include <hslabs/unstable/game.hpp>
 
 #include <functional>
+#include <map>
 #include <memory>
 
 namespace hslabs {
@@ -36,6 +37,8 @@ struct Client::Impl {
     // A forecast's copies of the star and the player (sim::Forecast), which its actions and views work on in place of
     // the client's; none for a client.
     unstable::game::Handle Copy, PlayerCopy;
+    // A forecast's shipments set aside (sim::SetShipmentAside), by id, out of the star until landed again.
+    mutable std::map<int, unstable::game::Handle> Aside;
     // The fights followed (RecordFights): the tracker of the star's ships while on.
     std::unique_ptr<unstable::fights::Tracker> Fights;
     std::unique_ptr<unstable::fights::Departures> Departures;
