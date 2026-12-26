@@ -17,7 +17,7 @@ In Go each is an order type of the C++ name, such as `hslabs.MoveShip{Ship, To}`
 | `RemoveLastWaypoint` | the route's clear-waypoint button | the ship |
 | `DepartNow` | Depart Now, for a ship waiting to depart | the ship |
 | `CancelDeparture` | cancel, for a ship waiting to depart: the route goes too | the ship |
-| `Jump` | the jump dialog, at a gate | the ship; `follow`, go with it; `all`, every ship of yours at the gate |
+| `Jump` | the jump dialog, at a gate, the Quantum Star Gate or the White Star scanner | the ship; `follow`, go with it; `all`, every ship of yours at the gate |
 | `VisitStar` | pick a star on the star map | the star's id |
 | `BuildShip` | the shipyard's build list: a ship's item, with a saved design picked under it or none | the ship's data type; the design's index, or -1 |
 | `RenameShip` | the ship's info dialog: rename, then the name typed | your ship; the name |
@@ -184,7 +184,7 @@ The game's UI sends these orders, which have no action yet:
 - A corporation's flagship's jump away (from a White Star; from the Quantum Star it is a message). Its moves and
   modules are the ships' and modules' actions, which give it its own orders, as the UI does, for its corporation's
   leader or a co-leader.
-- Jumps from a Red, Blue or White Star scanner, a White Star base or a diplomacy centre.
+- Jumps from a Red or Blue Star scanner, a White Star base or a diplomacy centre.
 - Removing an order held for a later tick: the time machine's, in a White Star, sent as a message.
 
 ## Not yet checked against the UI's code
@@ -195,6 +195,8 @@ UI's own code:
 - `ActivateModule` for Red Star Extender and Artifact Boost (a Red Star only), Destiny (an enemy in the sector), Leap
   and Bond (another ship of yours to leap to or pull), and Trade Burst's shipment clone (a Transport docked at an empty
   outpost at home).
+- `Jump` from the White Star scanner into a White Star: the recorded star had no White Star to go to, so only the
+  refusal is compared with the dialog's.
 - `Jump` with `all` (a Red Star, or a Yellow Star with a stargate), and `VisitStar`, which calls what the star map
   calls but is not run through the map's own screen objects.
 - `CancelConstruction` and `SalvageShipArtifacts` are checked, but no test has yet seen one sent; nor `ColonizePlanet`,

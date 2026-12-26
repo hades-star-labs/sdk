@@ -6,6 +6,7 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- Jumping a ship to the corporation's White Star from the White Star scanner, as the jump dialog does there (`Jump`).
 - Local simulation (`hslabs/sim.hpp`, `hslabs_sim.h`, `docs/sim.md`): forecasts with their own copy of the player, and
   changes to a forecast only the server makes of a real star: credits, hydrogen, shipments (also set aside and landed
   again, as another player's transport would), artifacts, saved designs, finished buildings, the research queue and

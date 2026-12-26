@@ -45,6 +45,16 @@ const game::MethodName IsCorpStar{names::LogicSolarSystem, "IsCorpStar", 0};
 const game::MethodName IsDisabled{LogicCapitalShip, "IsDisabled", 0};
 const game::ClassName GlobalsClass{"Logic", "Logic", "LogicGlobals"};
 const game::FieldName FollowJumpShipImmediately{GlobalsClass, "FollowJumpShipImmediately"};
+const game::FieldName WSMaxBSPerPlayer{GlobalsClass, "WSMaxBSPerPlayer"};
+const game::FieldName WSMaxOtherPerPlayer{GlobalsClass, "WSMaxOtherPerPlayer"};
+const game::FieldName WhiteStarInfoOf{names::LogicHumanPlayer, "m_whiteStarInfo"};
+const game::ClassName WhiteStarInfo{"Logic", "Logic", "LogicPlayerWhiteStarInfo"};
+const game::FieldName WhiteStarId{WhiteStarInfo, "StarID"};
+const game::FieldName ShipInventoryOf{names::LogicHumanPlayer, "m_shipInventory"};
+const game::ClassName ShipInventory{"Logic", "Logic", "LogicPlayerShipInventory"};
+const game::MethodName BattleshipsInWS{ShipInventory, "GetCurrentNumBattleshipsInWS", 0};
+const game::MethodName OthersInWS{ShipInventory, "GetCurrentOthershipsInWS", 0};
+const game::MethodName GetBattleship{DataTablesClass, "GetBattleship", 0};
 
 PlannedJump Refuse(std::string why, std::optional<std::string> tid = std::nullopt) {
     PlannedJump refused;
@@ -105,9 +115,21 @@ PlannedJump PlanJump(Object *player, Object *ship, const JumpOptions &options) {
             return Refuse("the corporation has no Quantum Star linked to jump to");
         }
         target = LinkedStarId.Read<int64_t>(linked);
+    } else if (gateData == Table(GetWhiteStarScanner)) {
+        // The jump dialog at the White Star scanner (JumpDialog.CheckValidity): one ship, to the corporation's White
+        // Star (ClientSpaceBuilding.GetJumpSystemId), within the player's limits of Battleships and other ships there.
+        if (options.All) return Refuse("the jump dialog has no jump all at the White Star scanner");
+        Object *info = WhiteStarInfoOf.Read<Object *>(player);
+        target = info ? WhiteStarId.Read<int64_t>(info) : 0;
+        if (target == 0) return Refuse("the corporation is in no White Star now");
+        Object *inventory = ShipInventoryOf.Read<Object *>(player);
+        bool battleship = ShipData(ship) == Table(GetBattleship);
+        int there = game::Run<int>(battleship ? BattleshipsInWS : OthersInWS, inventory);
+        int most = (battleship ? WSMaxBSPerPlayer : WSMaxOtherPerPlayer).Read<int>(Globals());
+        if (there >= most) return Refuse("", "TID_WS_CANNOT_JUMP_MORE");
     } else {
-        if (StarScannerType.Read<int>(gateData) != -1 || gateData == Table(GetWhiteStarScanner) ||
-            gateData == Table(GetWhiteStarBase) || gateData == Table(GetDiplomacyCenter)) {
+        if (StarScannerType.Read<int>(gateData) != -1 || gateData == Table(GetWhiteStarBase) ||
+            gateData == Table(GetDiplomacyCenter)) {
             return Refuse(
                 "a jump from this kind of gate goes through another of the UI's dialogs, which this action "
                 "does not make yet");
