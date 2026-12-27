@@ -94,6 +94,27 @@ inline constexpr size_t WaypointSize = 0x28;
 // or when the index cannot be made (the message names what was not found in the build); missing names are listed,
 // not fatal (MissingNames).
 void Start(const std::string &library);
+
+// For a program loaded into the game's own process, such as a mod the game's library loads as a dependency: the game
+// loads its library and starts its runtime itself, so in place of Start, Attach makes the name index from the
+// library's file and resolves every declared name, loading nothing and starting nothing. `library` is the file: a path,
+// or `<apk>!/<entry>` for a library Android maps from inside its APK (stored, not compressed), as Android's loader names
+// it. `loadBias` is where the loader put it (dl_iterate_phdr's dlpi_addr). Attach also has the collector scan stacks
+// conservatively (DOTNET_gcConservative=1, as Start does), which the runtime reads only as it starts: so call it before
+// the game's runtime starts, as from the initialiser of a library the game's library needs (DT_NEEDED), which runs
+// before the game library's own. Hooks can go in once it returns; calls into the game, once the game runs them (from a
+// hook the game calls, which is in managed mode). Once per process. Throws LayerError when the file cannot be read or
+// the index cannot be made; missing names are listed, not fatal (MissingNames).
+void Attach(const std::string &library, uintptr_t loadBias);
+// A library the process has loaded, as its loader names it.
+struct LoadedLibrary {
+    std::string Path;       // the loader's name for it: a path, or `<apk>!/<entry>` on Android
+    uintptr_t LoadBias = 0; // where it was loaded
+};
+// The loaded library whose file name is `fileName`. Throws LayerError when none is loaded.
+LoadedLibrary FindLoadedLibrary(const std::string &fileName = "libHs.App.Android.so");
+// FindLoadedLibrary, then Attach: the usual start of a program in the game's own process.
+void AttachToLoaded(const std::string &fileName = "libHs.App.Android.so");
 // What the name index Start made holds: how many entries of each kind ('T' types, 'M' methods, 'D' declared methods,
 // 'F' fields, 'C' constants, 'H' runtime helpers, 'S' static bases, 'G' generic instantiations), and the seconds it
 // took to make.
@@ -105,8 +126,13 @@ IndexSummary Index();
 // The program's name in the runtime's own reports (a game exception that stops the process names whose frames it
 // reached): "program" unless a program names itself.
 void SetProgramName(std::string name);
-// The declared names the build lacks, as "class: member" lines, after Start.
+// The declared names the build lacks, as "class: member" lines, after Start or Attach.
 std::vector<std::string> MissingNames();
+// After Attach, until the game's runtime has started and filled in its classes' tables (it rehydrates them as it
+// starts), a field named on a class that does not declare it cannot be looked for on the class's parents. Such fields
+// are neither found nor missing yet: they are listed here, as "class: member" lines, and MissingNames checks them once
+// the tables are filled in. Empty after Start.
+std::vector<std::string> WaitingNames();
 // A full collection.
 void Collect();
 // The name of the method holding a code address, for reports ("?" when unknown).

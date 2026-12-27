@@ -252,6 +252,10 @@ struct Names {
         return {};
     }
 
+    // The class a field is named on, once found; none when it is not.
+    static const ClassInfo *OwnerInfo(const FieldName &name) {
+        return Resolve(name.owner_) ? name.owner_.class_ : nullptr;
+    }
     // A field on the class or its parents.
     static std::string Resolve(const FieldName &name) {
         LockGuard guard(Lock());

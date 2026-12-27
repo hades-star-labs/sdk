@@ -11,7 +11,7 @@ GAME        ?=
 RUN         := docker run --rm --platform linux/arm64 --network none -v $(CURDIR):/src -w /src
 GAME_RUN    := $(RUN) --tmpfs /tmp -v $(abspath $(GAME)):/game
 
-.PHONY: image build test selfcheck docs check format clean output
+.PHONY: image build test selfcheck selfcheck-attach docs check format clean output
 
 image:
 	docker build -q --platform linux/arm64 -t $(IMAGE) docker/build
@@ -31,6 +31,11 @@ test: build
 selfcheck: build
 	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so and csv/>"; exit 2; }
 	$(GAME_RUN) $(IMAGE) build/hslabs-selfcheck --library /game/libHs.App.Android.so --state /game
+
+# The mode of a program inside the game's own process: attaches to the library loaded with its runtime not started.
+selfcheck-attach: build
+	@test -n "$(GAME)" || { echo "GAME=<folder with libHs.App.Android.so>"; exit 2; }
+	$(GAME_RUN) $(IMAGE) build/hslabs-selfcheck --library /game/libHs.App.Android.so --attach /game/libHs.App.Android.so
 
 docs: image output
 	$(RUN) $(IMAGE) doxygen docs/Doxyfile

@@ -6,7 +6,8 @@
 #   any other build, or another language     libhslabs.so (hslabs::shared), with hslabs.h
 #
 # hslabs::sdk is the stable tier: hslabs.h and <hslabs/hslabs.hpp>. hslabs::sdk_unstable adds the unstable tier,
-# <hslabs/unstable/...>: the game's internals, with no promise across releases or game builds.
+# <hslabs/unstable/...>: the game's internals, with no promise across releases or game builds. hslabs::in_process is
+# the unstable tier's runtime layer alone, for a library inside the game's own process (game::Attach).
 cmake_minimum_required(VERSION 3.24)
 project(hslabs VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -61,6 +62,24 @@ target_compile_definitions(hslabs_unstable INTERFACE HSLABS_UNSTABLE)
 add_library(hslabs::sdk_unstable ALIAS hslabs_unstable)
 set_target_properties(hslabs_unstable PROPERTIES EXPORT_NAME sdk_unstable)
 
+# hslabs::in_process: the runtime layer alone (<hslabs/unstable/game.hpp>), for a library loaded into the game's own
+# process that attaches to the game's library there (game::Attach), such as a mod. It has none of the client, and no
+# stand-in for Android's log, which the app has; its symbols stay hidden in the library that links it.
+file(GLOB HSLABS_RUNTIME_SOURCES CONFIGURE_DEPENDS src/runtime/*.cpp)
+list(FILTER HSLABS_RUNTIME_SOURCES EXCLUDE REGEX "android_log\\.cpp$")
+add_library(hslabs_in_process STATIC ${HSLABS_RUNTIME_SOURCES} third_party/and64inlinehook/And64InlineHook.cpp)
+target_include_directories(hslabs_in_process
+    PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>
+    PRIVATE third_party/and64inlinehook)
+target_compile_definitions(hslabs_in_process PUBLIC HSLABS_UNSTABLE)
+target_link_libraries(hslabs_in_process PUBLIC ${CMAKE_DL_LIBS})
+set_target_properties(hslabs_in_process PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON
+    EXPORT_NAME in_process)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(hslabs_in_process PRIVATE -Wall -Wextra -Wno-unused-parameter)
+endif()
+add_library(hslabs::in_process ALIAS hslabs_in_process)
+
 if(HSLABS_TOOLS)
     add_executable(hslabs-selfcheck tools/selfcheck/hslabs_selfcheck.cpp)
     target_link_libraries(hslabs-selfcheck PRIVATE hslabs::sdk_unstable)
@@ -95,7 +114,7 @@ endif()
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
-install(TARGETS hslabs hslabs_unstable hslabs_objects EXPORT hslabsTargets)
+install(TARGETS hslabs hslabs_unstable hslabs_objects hslabs_in_process EXPORT hslabsTargets)
 if(HSLABS_SHARED)
     install(TARGETS hslabs_shared EXPORT hslabsTargets)
 endif()

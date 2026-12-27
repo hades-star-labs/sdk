@@ -335,6 +335,14 @@ void SetProgramName(std::string name) { ProgramName() = std::move(name); }
 
 IndexSummary Index() { return summary; }
 
+namespace {
+void ResolveNames();
+// Fields named on a class whose table the runtime has yet to fill in (attached before it started): see MissingNames.
+std::vector<FieldName *> waitingFields;
+// The runtime fills in (rehydrates) most classes' tables as it starts: until then their parent is unknown.
+bool Filled(const ClassInfo *info) { return info && View(info)->baseSize != 0; }
+}  // namespace
+
 void Start(const std::string &library) {
     if (started) throw LayerError("the runtime is started already");
     LoadIndex(library);
@@ -360,7 +368,50 @@ void Start(const std::string &library) {
     if (getenv("HADES_AOT_SEGV")) sigaction(SIGSEGV, &action, nullptr);
     started = true;
     ReportUnhandledExceptions();
+    ResolveNames();
+}
 
+void Attach(const std::string &library, uintptr_t loadBias) {
+    if (started) throw LayerError("the runtime is started already");
+    if (!loadBias) throw LayerError("no load bias for " + library);
+    LoadIndex(library);
+    // The runtime reads it as it starts, which is after this when Attach runs as the game's library is loaded.
+    setenv("DOTNET_gcConservative", "1", 0);
+    base = reinterpret_cast<char *>(loadBias);
+    started = true;
+    ResolveNames();
+}
+
+LoadedLibrary FindLoadedLibrary(const std::string &fileName) {
+    struct Search {
+        const std::string *name;
+        LoadedLibrary found;
+    } search{&fileName, {}};
+    dl_iterate_phdr(
+        [](dl_phdr_info *info, size_t, void *data) {
+            auto *s = static_cast<Search *>(data);
+            const std::string path = info->dlpi_name ? info->dlpi_name : "";
+            const std::string &want = *s->name;
+            bool named = path == want || (path.size() > want.size() && path[path.size() - want.size() - 1] == '/' &&
+                                          path.compare(path.size() - want.size(), want.size(), want) == 0);
+            if (!named) return 0;
+            s->found = {path, info->dlpi_addr};
+            return 1;
+        },
+        &search);
+    if (search.found.Path.empty()) throw LayerError(fileName + " is not loaded in this process");
+    return search.found;
+}
+
+void AttachToLoaded(const std::string &fileName) {
+    LoadedLibrary library = FindLoadedLibrary(fileName);
+    Attach(library.Path, library.LoadBias);
+}
+
+namespace {
+
+// Resolves every declared name against the index, listing the ones the build lacks.
+void ResolveNames() {
     LockGuard guard(Names::Lock());
     missing.clear();
     // A static class of the runtime's (System.Runtime.EH) has no MethodTable, so no T line: named only to reach its
@@ -377,15 +428,46 @@ void Start(const std::string &library) {
         if (!Names::Resolve(*name) && !reached.count(name))
             missing.insert(missing.begin(), "class " + name->FullName());
     }
+    waitingFields.clear();
     for (FieldName *name : Names::Fields()) {
         std::string why = Names::Resolve(*name);
-        if (!why.empty()) missing.push_back("field " + name->Describe() + ": " + why);
+        if (why.empty()) continue;
+        const ClassInfo *owner = Names::OwnerInfo(*name);
+        if (owner && !Filled(owner)) {
+            waitingFields.push_back(name);  // on a parent, perhaps: known once the runtime has filled the table in
+        } else {
+            missing.push_back("field " + name->Describe() + ": " + why);
+        }
     }
     std::sort(missing.begin(), missing.end());
     missing.erase(std::unique(missing.begin(), missing.end()), missing.end());
 }
 
-std::vector<std::string> MissingNames() { return missing; }
+}  // namespace
+
+std::vector<std::string> WaitingNames() {
+    MissingNames();  // checks the ones that can be checked now
+    LockGuard guard(Names::Lock());
+    std::vector<std::string> waiting;
+    for (FieldName *name : waitingFields) waiting.push_back("field " + name->Describe());
+    return waiting;
+}
+
+std::vector<std::string> MissingNames() {
+    LockGuard guard(Names::Lock());
+    for (auto at = waitingFields.begin(); at != waitingFields.end();) {
+        FieldName *name = *at;
+        if (!Filled(Names::OwnerInfo(*name))) {
+            ++at;
+            continue;
+        }
+        std::string why = Names::Resolve(*name);
+        if (!why.empty()) missing.push_back("field " + name->Describe() + ": " + why);
+        at = waitingFields.erase(at);
+    }
+    std::sort(missing.begin(), missing.end());
+    return missing;
+}
 
 // A game exception that reaches this program's frames stops the process here (EH.UnhandledExceptionFailFastViaClasslib,
 // on its way to the abort Report names the stack of): the exception's class and message are written first. Reading

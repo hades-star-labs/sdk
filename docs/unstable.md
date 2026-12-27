@@ -139,3 +139,35 @@ built on it.
 the name index), objects, lists and strings, calls into the game's code, and hooks on its methods. The views and
 actions are built on it. Use it to read what the views do not cover, or to load and tick a star offline. Read the
 header before using it: the runtime has rules about threads and garbage collection that it explains.
+
+### Inside the game's own process
+
+A program can also run inside the game's app, as a library the game's library loads (a mod), rather than loading the
+game itself. There the game loads its library and starts its runtime, so the program attaches instead of starting:
+
+```cmake
+target_link_libraries(mod PRIVATE hslabs::in_process)   # the runtime layer alone, its symbols hidden
+```
+
+```cpp
+#include <hslabs/unstable/game.hpp>
+
+namespace game = hslabs::unstable::game;
+
+// In an initialiser of a library the game's library needs (DT_NEEDED): it runs before the game's runtime starts.
+__attribute__((constructor)) void Load() {
+    game::AttachToLoaded();   // finds libHs.App.Android.so, even inside its APK, and makes the name index from it
+    game::Hook(PageStart, StartHook, originalStart);
+}
+```
+
+- `game::Attach(file, loadBias)` makes the name index from the library's file, a path or `<apk>!/<entry>` as Android
+  names a library it maps from inside its APK, and takes where the loader put it. `game::AttachToLoaded()` finds both
+  for the loaded game library (`game::FindLoadedLibrary`).
+- Attach runs before the game's runtime starts, so that it can set the collector to scan stacks conservatively, as the
+  layer needs; hooks go in at once. Calls into the game belong in hooks the game calls, which run in managed mode.
+- Until the runtime has started, it has not filled in its classes' tables, so a field named on a class that does not
+  declare it cannot be looked for on the parents yet: `game::WaitingNames()` lists those, and `game::MissingNames()`
+  checks them once it can. Name a field on the class that declares it, and it resolves at once.
+- `hslabs-selfcheck --library <so> --attach <file>` (`make selfcheck-attach`) checks this mode on your copy of the
+  library: it loads the library without its runtime, attaches, hooks, then starts the runtime and checks the names.

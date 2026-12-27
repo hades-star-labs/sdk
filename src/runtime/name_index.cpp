@@ -19,6 +19,7 @@
 // The metadata is read as .NET's own reader reads it, as NativeFormatReaderGen.cs in the .NET runtime (dotnet/runtime,
 // MIT licence, (c) .NET Foundation and contributors) defines it.
 #include "game_internal.hpp"
+#include "library_file.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -126,9 +127,7 @@ struct RtrSection {
 class AotFile {
 public:
     explicit AotFile(const std::string &path) {
-        std::ifstream file(path, std::ios::binary);
-        if (!file) throw LayerError("could not read " + path);
-        data.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        data = ReadLibraryFile(path);
         u64 shoff = Read<u64>(0x28);
         uint16_t shentsize = Read<uint16_t>(0x3A), shnum = Read<uint16_t>(0x3C), shstrndx = Read<uint16_t>(0x3E);
         struct Raw {
