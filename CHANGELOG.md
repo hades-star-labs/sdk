@@ -5,6 +5,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
+Checked against game build 66253 (6.625).
+
 ### Added
 - `make format` and a layout check in `make check`, with the code style in `.clang-format`.
 - Jumping a ship to the corporation's White Star from the White Star scanner, as the jump dialog does there (`Jump`).
@@ -173,4 +177,5 @@ The first release, checked against game build 66253 (6.625).
 - `hslabs-selfcheck` and the name index, for checking a game build.
 - Guides and the API reference.
 
+[0.2.0]: https://github.com/hades-star-labs/sdk/releases/tag/v0.2.0
 [0.1.0]: https://github.com/hades-star-labs/sdk/releases/tag/v0.1.0
