@@ -6,6 +6,7 @@
 #include "../views/shipment_drone.hpp"
 
 #include <hslabs/unstable/actions/artifact_storage.hpp>
+#include <hslabs/unstable/crypto.hpp>
 #include <hslabs/unstable/actions/building_orders.hpp>
 #include <hslabs/unstable/actions/planet_orders.hpp>
 #include <hslabs/unstable/actions/looks.hpp>
@@ -371,6 +372,17 @@ account::Login Client::ExportAccount(const std::string &state) {
                        return login ? 0 : 1;
                    });
     return *login;
+}
+
+std::string Client::StartupKeyFingerprint() {
+    StartFromEnvironment();
+    return unstable::crypto::StartupKeyFingerprint(unstable::crypto::ReadStartupKey());
+}
+
+bool Client::HoldsStartupKey(const void *data, size_t size) {
+    StartFromEnvironment();
+    static const unstable::crypto::StartupKey key = unstable::crypto::ReadStartupKey();
+    return unstable::crypto::HoldsStartupKey(key, std::string_view(static_cast<const char *>(data), size));
 }
 
 bool Client::HasAccount() const {

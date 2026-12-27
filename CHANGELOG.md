@@ -12,6 +12,9 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   changes to a forecast only the server makes of a real star: credits, hydrogen, shipments (also set aside and landed
   again, as another player's transport would), artifacts, saved designs, finished buildings, the research queue and
   time away.
+- Checking data for the client's startup key, and its fingerprint, without the key being given out
+  (`Client::HoldsStartupKey`, `Client::StartupKeyFingerprint`, `hslabs_holds_startup_key`,
+  `hslabs_startup_key_fingerprint`).
 - Exporting the account in a state folder as `<account id>:<password>` (`Client::ExportAccount`,
   `hslabs_export_account`, `examples/export_account`), offline.
 - An order's outcome names its command as the send gate does (`Outcome::Command`, `hslabs_outcome.command`).

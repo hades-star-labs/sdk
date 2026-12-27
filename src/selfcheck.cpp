@@ -7,6 +7,9 @@
 #include <hslabs/unstable/game.hpp>
 #include <hslabs/unstable/game_names.hpp>
 
+#include <openssl/evp.h>
+
+#include <cctype>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -116,6 +119,27 @@ Report Run(const std::optional<std::string> &state) {
         std::vector<uint8_t> session = FromHex("00112233445566778899aabbccddeeff");
         bool ok = blob.size() == 148 && crypto::DecryptWithKey(crypto::EncryptToKey(session)) == session;
         return {ok, std::to_string(blob.size()) + "-byte key blob"};
+    });
+    Check(report, "the startup key: found raw, in hex and in base64, not when changed", [&]() -> Result {
+        crypto::StartupKey startup = crypto::ReadStartupKey();
+        std::string fingerprint = crypto::StartupKeyFingerprint(startup);
+        auto holds = [&](const std::vector<uint8_t> &bytes) {
+            return crypto::HoldsStartupKey(startup, std::string("..") + std::string(bytes.begin(), bytes.end()) + "..");
+        };
+        std::string hex = Hex(startup.Iv), upper;
+        for (char c : Hex(startup.Key)) upper += (char)std::toupper((unsigned char)c);
+        std::string base64(4 * ((startup.Key.size() + 2) / 3) + 1, '\0');
+        base64.resize(EVP_EncodeBlock(reinterpret_cast<unsigned char *>(base64.data()), startup.Key.data(),
+                                      (int)startup.Key.size()));
+        std::vector<uint8_t> changed = startup.Key;
+        if (!changed.empty()) changed[changed.size() / 2] ^= 0x5a;
+        std::vector<uint8_t> unrelated = FromHex("00112233445566778899aabbccddeeff");
+        bool ok = startup.Key.size() >= 16 && startup.Iv.size() == 16 && fingerprint.size() == 12 &&
+                  holds(startup.Key) && holds(startup.Iv) && holds({hex.begin(), hex.end()}) &&
+                  holds({upper.begin(), upper.end()}) && holds({base64.begin(), base64.end()}) && !holds(changed) &&
+                  !holds(unrelated);
+        // The fingerprint only: never the key or the IV.
+        return {ok, "fingerprint " + fingerprint};
     });
     Check(report, "the connection's delegates", [&]() -> Result {
         callbacks_glue::ConnectionDelegates made = callbacks_glue::NewConnectionDelegates();

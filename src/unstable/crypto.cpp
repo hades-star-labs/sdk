@@ -8,6 +8,7 @@
 #include <openssl/evp.h>
 #include <openssl/rsa.h>
 
+#include <cstdio>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -46,6 +47,10 @@ const game::FieldName EstablishedConnection{ServerConnectionManager, "m_establis
 const game::FieldName ServerIndex{ServerConnectionManager, "ServerIndex"};
 const game::ClassName ServerConnection{"client_lib", "client_lib", "ServerConnection"};
 const game::MethodName SetEncryptionKey{ServerConnection, "SetEncryptionKey", 2};
+const game::MethodName NewServerConnection{
+    ServerConnection, ".ctor", {"client_lib.ServerConnectionManager", "System.Int32"}};
+const game::ClassName TcpConnection{"Logic", "Logic", "TcpConnection"};
+const game::FieldName CurrentEncryption{TcpConnection, "CurrentEncryption"};
 
 std::runtime_error Failure(const std::string &what) { return std::runtime_error("OpenSSL: " + what + " failed"); }
 
@@ -229,6 +234,52 @@ std::vector<uint8_t> WithKey(bool encrypt, const std::vector<uint8_t> &data) {
 
 std::vector<uint8_t> EncryptToKey(const std::vector<uint8_t> &data) { return WithKey(true, data); }
 std::vector<uint8_t> DecryptWithKey(const std::vector<uint8_t> &data) { return WithKey(false, data); }
+
+// ServerConnection's constructor sets the startup encryption and keeps its manager only, so none is needed.
+StartupKey ReadStartupKey() {
+    game::Object *connection = ServerConnection.Get().CreateNewInstance();
+    game::Invoke([&] { NewServerConnection.As<void>()[connection]((game::Object *)nullptr, 0); });
+    game::Object *encryption = CurrentEncryption.Read<game::Object *>(connection);
+    if (!encryption) throw std::runtime_error("a new connection holds no encryption");
+    return {game::Bytes(EncryptionKey.Read<game::ByteArray *>(encryption)),
+            game::Bytes(EncryptionIv.Read<game::ByteArray *>(encryption))};
+}
+
+std::string StartupKeyFingerprint(const StartupKey &key) {
+    std::vector<uint8_t> both = key.Key;
+    both.insert(both.end(), key.Iv.begin(), key.Iv.end());
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned int size = 0;
+    if (EVP_Digest(both.data(), both.size(), digest, &size, EVP_sha256(), nullptr) != 1) throw Failure("SHA-256");
+    std::string text;
+    for (int i = 0; i < 6; i++) {
+        char two[3];
+        std::snprintf(two, sizeof two, "%02x", digest[i]);
+        text += two;
+    }
+    return text;
+}
+
+bool HoldsStartupKey(const StartupKey &key, std::string_view data) {
+    for (const std::vector<uint8_t> *value : {&key.Key, &key.Iv}) {
+        if (value->empty()) continue;
+        std::string raw(value->begin(), value->end()), lower, upper;
+        for (uint8_t byte : *value) {
+            char two[3];
+            std::snprintf(two, sizeof two, "%02x", byte);
+            lower += two;
+            std::snprintf(two, sizeof two, "%02X", byte);
+            upper += two;
+        }
+        std::string base64(4 * ((value->size() + 2) / 3) + 1, '\0');
+        base64.resize(
+            EVP_EncodeBlock(reinterpret_cast<unsigned char *>(base64.data()), value->data(), (int)value->size()));
+        for (const std::string *needle : {&raw, &lower, &upper, &base64}) {
+            if (data.find(*needle) != std::string_view::npos) return true;
+        }
+    }
+    return false;
+}
 
 void OnSent(std::function<void(const std::vector<uint8_t> &plain)> sent) { onSent = std::move(sent); }
 void OnReceived(std::function<void(const std::vector<uint8_t> &plain, int wireBytes)> received) {

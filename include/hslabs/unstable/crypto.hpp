@@ -13,6 +13,8 @@
 
 #include <cstdint>
 #include <functional>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace hslabs::unstable::crypto {
@@ -34,5 +36,16 @@ std::vector<uint8_t> NewKeyBlob();
 // Encrypted to the current key's public key, as the server does (for the self-test), and decrypted with it.
 std::vector<uint8_t> EncryptToKey(const std::vector<uint8_t> &data);
 std::vector<uint8_t> DecryptWithKey(const std::vector<uint8_t> &data);
+
+// The startup encryption: the key and IV a new ServerConnection holds, which every connection uses until the server's
+// session key. Read for checks that keep it out of what is published; never logged or printed.
+struct StartupKey {
+    std::vector<uint8_t> Key, Iv;
+};
+StartupKey ReadStartupKey();
+// Its fingerprint: the first 12 hex digits of SHA-256 over the key then the IV.
+std::string StartupKeyFingerprint(const StartupKey &key);
+// Whether data holds the key or the IV: raw, in hex (either case) or in base64.
+bool HoldsStartupKey(const StartupKey &key, std::string_view data);
 
 }  // namespace hslabs::unstable::crypto

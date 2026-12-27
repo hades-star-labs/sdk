@@ -256,6 +256,17 @@ int hslabs_create_account(const char *state, int (*stop)(void *context), void *c
  * -1 with why in `error`. */
 int hslabs_export_account(const char *state, char *login, int login_size, char *error, int error_size);
 
+/** The client's startup encryption is the AES key and IV every connection uses until the server's session key. The
+ * library never gives them out; these two calls check for them instead, to keep them out of what is published. Both
+ * start the runtime from HSLABS_GAME as hslabs_open_client does.
+ *
+ * Writes its fingerprint into `out` (13 bytes): the first 12 hex digits of SHA-256 over the key then the IV, to tell
+ * builds' keys apart. Returns 0, or -1 with why in `error`. */
+int hslabs_startup_key_fingerprint(char *out, int out_size, char *error, int error_size);
+/** Whether `data` holds the startup key or IV: raw, in hex (either case) or in base64. Returns 1 when it does, 0 when
+ * not, or -1 with why in `error`. */
+int hslabs_holds_startup_key(const void *data, size_t size, char *error, int error_size);
+
 /** Sends the library's log to `sink` in place of standard output: each line (UTF-8, its time in UTC first), whether it
  * came from the game's client library, and `context`. Lines come on whichever thread logged them, so `sink` must not
  * block. A null `sink` sends them to standard output again. */

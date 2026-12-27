@@ -384,4 +384,28 @@ int hslabs_export_account(const char *state, char *login, int login_size, char *
     }
 }
 
+int hslabs_startup_key_fingerprint(char *out, int out_size, char *error, int error_size) {
+    try {
+        std::string fingerprint = hslabs::Client::StartupKeyFingerprint();
+        if (!out || out_size <= 0 || fingerprint.size() >= size_t(out_size)) {
+            throw std::runtime_error("the buffer cannot hold the fingerprint whole");
+        }
+        CopyText(out, out_size, fingerprint);
+        return 0;
+    } catch (const std::exception &failure) {
+        CopyText(error, error_size, failure.what());
+        return -1;
+    }
+}
+
+int hslabs_holds_startup_key(const void *data, size_t size, char *error, int error_size) {
+    try {
+        if (!data && size) throw std::runtime_error("no data");
+        return hslabs::Client::HoldsStartupKey(data, size) ? 1 : 0;
+    } catch (const std::exception &failure) {
+        CopyText(error, error_size, failure.what());
+        return -1;
+    }
+}
+
 }  // extern "C"

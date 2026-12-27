@@ -126,6 +126,13 @@ returning non-zero. `hslabs_create_account` makes a new account in place of link
 `<account id>:<password>`, offline, refusing a buffer that cannot hold it whole. `hslabs_has_account` says whether an open client's state folder holds an account it can log in
 with.
 
+## The startup key
+
+The client's startup encryption is the AES key and IV every connection uses until the server's session key, and the
+library never gives them out. To keep them out of what you publish, `hslabs_holds_startup_key(data, size, error,
+error_size)` says whether data holds the key or IV (raw, in hex or in base64): 1, 0, or -1 on failure. 
+`hslabs_startup_key_fingerprint(out, 13, error, error_size)` gives a 12-hex-digit fingerprint to tell builds' keys apart.
+
 ## Asking the server
 
 As the game's screens ask: `hslabs_ask_star_status` (the White Star screen: the corporation's Quantum Star and White

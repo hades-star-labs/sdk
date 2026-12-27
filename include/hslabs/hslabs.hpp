@@ -194,6 +194,15 @@ public:
     /// account the client can read.
     static account::Login ExportAccount(const std::string &state);
 
+    /// The client's startup encryption is the AES key and IV every connection uses until the server's session key. The
+    /// library never gives them out; these two calls check for them instead, to keep them out of what is published.
+    /// Both start the runtime from HSLABS_GAME as Open does, and throw std::runtime_error when they cannot.
+    ///
+    /// Its fingerprint: the first 12 hex digits of SHA-256 over the key then the IV, to tell builds' keys apart.
+    static std::string StartupKeyFingerprint();
+    /// Whether `data` holds the startup key or IV: raw, in hex (either case) or in base64.
+    static bool HoldsStartupKey(const void *data, size_t size);
+
     /// Leaves, when connected, and hands the game's front end back as it was before Open.
     ~Client();
     Client(const Client &) = delete;

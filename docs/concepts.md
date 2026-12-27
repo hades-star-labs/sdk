@@ -100,6 +100,14 @@ online. `examples/export_account` prints it:
 
 The line is the account's password: keep it out of logs, and readable by its owner only.
 
+### Keeping the startup key out of what you publish
+
+The client's startup encryption is the AES key and IV every connection uses until the server's session key. The SDK
+never gives them out. Instead, `HoldsStartupKey` (`hslabs_holds_startup_key`) tells whether some data holds either one,
+raw, in hex or in base64, so a check can scan files before they are published. `StartupKeyFingerprint`
+(`hslabs_startup_key_fingerprint`) gives the first 12 hex digits of SHA-256 over the key then the IV, to tell
+whether two builds share a key.
+
 ## One thread, one frame at a time
 
 The game's client runs on a single thread, one frame at a time, and the SDK keeps it that way:
