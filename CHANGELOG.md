@@ -5,6 +5,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+- Signing in to the account bound to a Steam account with a Steam login ticket, as the game's Steam build logs in, and
+  saving its login in the state folder (`Client::SignInWithSteamTicket`, `hslabs_sign_in_with_steam_ticket`).
+
 ## [0.2.0] - 2026-12-27
 
 Checked against game build 66253 (6.625).

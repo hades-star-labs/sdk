@@ -103,3 +103,17 @@ TEST_CASE("The C API refuses to open a client without a state folder") {
     CHECK(client == nullptr);
     CHECK(std::string(outcome.reason) == "no state folder");
 }
+
+TEST_CASE("The C API refuses a Steam sign-in without a ticket the game could send") {
+    char error[128] = "";
+    const unsigned char ticket[1025] = {1};
+    CHECK(hslabs_sign_in_with_steam_ticket(nullptr, ticket, 8, nullptr, nullptr, error, sizeof error) == -1);
+    CHECK(std::string(error) == "the state folder and the ticket are both needed");
+    CHECK(hslabs_sign_in_with_steam_ticket("state", nullptr, 8, nullptr, nullptr, error, sizeof error) == -1);
+    CHECK(std::string(error) == "the state folder and the ticket are both needed");
+    CHECK(hslabs_sign_in_with_steam_ticket("state", ticket, 0, nullptr, nullptr, error, sizeof error) == -1);
+    CHECK(std::string(error) == "a Steam login ticket holds 1 to 1024 bytes");
+    CHECK(hslabs_sign_in_with_steam_ticket("state", ticket, sizeof ticket, nullptr, nullptr, error, sizeof error) ==
+          -1);
+    CHECK(std::string(error) == "a Steam login ticket holds 1 to 1024 bytes");
+}

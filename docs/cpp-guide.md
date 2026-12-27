@@ -52,7 +52,14 @@ hslabs::Client::CreateAccount("state");
 ```
 
 It writes `state/login.info` in the same way, refuses a folder that holds an account already, and takes a stop function
-too. A login can also be given in `HSLABS_ACCOUNT` or `HSLABS_ACCOUNT_FILE` in place of `login.info`
+too. For an account bound to a Steam account, sign in with a Steam login ticket's bytes
+([an account bound to Steam](concepts.md)):
+
+```cpp
+hslabs::Client::SignInWithSteamTicket("state", ticket);
+```
+
+It writes `state/login.info` in the same way and never makes an account. A login can also be given in `HSLABS_ACCOUNT` or `HSLABS_ACCOUNT_FILE` in place of `login.info`
 ([a login given in the environment](concepts.md)).
 
 ## Open and connect
@@ -304,7 +311,7 @@ The SDK and the game's client write log lines to standard output. To take them y
 
 | Call | On failure |
 |---|---|
-| `Start`, `Open`, `LinkDevice`, `CreateAccount` | throw `std::runtime_error` with the reason |
+| `Start`, `Open`, `LinkDevice`, `CreateAccount`, `SignInWithSteamTicket` | throw `std::runtime_error` with the reason |
 | `ReadStar`, `ReadPlayer` | return none when not in a star; throw on an error inside the library |
 | actions, `Connect`, `VisitStar` | never throw; the outcome says what happened |
 

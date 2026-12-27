@@ -364,6 +364,18 @@ void Client::CreateAccount(const std::string &state, std::function<bool()> stop)
                    });
 }
 
+void Client::SignInWithSteamTicket(const std::string &state, const std::vector<uint8_t> &ticket,
+                                   std::function<bool()> stop) {
+    if (ticket.empty() || ticket.size() > client::SteamTicketLimit) {
+        throw std::runtime_error("a Steam login ticket holds 1 to " + std::to_string(client::SteamTicketLimit) +
+                                 " bytes");
+    }
+    RunAccountWork(state, stop, "not signed in (the library's log says why)",
+                   [&](Callbacks &callbacks, const std::atomic<bool> &stopping) {
+                       return client::SignInWithSteamTicket(state, ticket, callbacks, stopping);
+                   });
+}
+
 account::Login Client::ExportAccount(const std::string &state) {
     std::optional<account::Login> login;
     RunAccountWork(state, {}, "the folder holds no account the client can read",

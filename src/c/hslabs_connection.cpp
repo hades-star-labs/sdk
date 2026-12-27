@@ -369,6 +369,21 @@ int hslabs_create_account(const char *state, int (*stop)(void *context), void *c
     }
 }
 
+int hslabs_sign_in_with_steam_ticket(const char *state, const void *ticket, size_t ticket_size,
+                                     int (*stop)(void *context), void *context, char *error, int error_size) {
+    try {
+        if (!state || !ticket) throw std::runtime_error("the state folder and the ticket are both needed");
+        std::function<bool()> asked;
+        if (stop) asked = [stop, context] { return stop(context) != 0; };
+        const auto *bytes = static_cast<const uint8_t *>(ticket);
+        hslabs::Client::SignInWithSteamTicket(state, std::vector<uint8_t>(bytes, bytes + ticket_size), asked);
+        return 0;
+    } catch (const std::exception &failure) {
+        CopyText(error, error_size, failure.what());
+        return -1;
+    }
+}
+
 int hslabs_export_account(const char *state, char *login, int login_size, char *error, int error_size) {
     try {
         if (!state) throw std::runtime_error("the state folder is needed");

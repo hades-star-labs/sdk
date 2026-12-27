@@ -15,10 +15,13 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace hslabs::unstable::client {
 
@@ -83,6 +86,15 @@ int Link(const std::string &state, const std::string &code, Callbacks &callbacks
 /// The server makes a new player, with a name from the game's list of default names. Refuses when <state>/login.info
 /// holds an account already. Gives up when `stop` is set. Returns 0 once made.
 int CreateAccount(const std::string &state, Callbacks &callbacks, const std::atomic<bool> &stop);
+/// The longest Steam login ticket the game takes: the buffer its Steam client asks Steam to fill
+/// (GameSteamClient.Initialize).
+inline constexpr size_t SteamTicketLimit = 1024;
+/// Signs in to the account bound to a Steam account, as the game's Steam build logs in once connected
+/// (LoginFlow_Steam.OnConnectionToServerSucceeded), with a login ticket Steam gave the game for that account, and
+/// writes its login to <state>/login.info. Never makes an account. Refuses when <state>/login.info holds an account
+/// already. Gives up when `stop` is set. Returns 0 once signed in and saved.
+int SignInWithSteamTicket(const std::string &state, const std::vector<uint8_t> &ticket, Callbacks &callbacks,
+                          const std::atomic<bool> &stop);
 /// The account in <state>/login.info, or nothing when it holds none the client can read or none this library can write
 /// as text.
 std::optional<account::Login> ReadAccount(const std::string &state);

@@ -188,6 +188,15 @@ public:
     /// Throws std::runtime_error with why when it makes none.
     static void CreateAccount(const std::string &state, std::function<bool()> stop = {});
 
+    /// Signs in to the account bound to a Steam account, as the game's Steam build logs in, and writes its login to
+    /// `<state>/login.info`. `ticket` is a login ticket Steam gave Hades Star for that account
+    /// (ISteamUser::GetAuthSessionTicket, as the game asks for one: up to 1024 bytes), taken while it is still valid.
+    /// Never makes an account. Refuses when `<state>/login.info` holds an account already. Blocks until signed in,
+    /// failed or stopped; `stop` as for LinkDevice. Not while a client is open. Throws std::runtime_error with why when
+    /// it does not sign in; keep the ticket out of logs.
+    static void SignInWithSteamTicket(const std::string &state, const std::vector<uint8_t> &ticket,
+                                      std::function<bool()> stop = {});
+
     /// The account in `<state>/login.info`, for a program to be given it in HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE in
     /// place of the folder: account::Format writes it as `<account id>:<password>`. Offline: it reads the folder only.
     /// Keep the login out of logs. Not while a client is open. Throws std::runtime_error when the folder holds no

@@ -250,6 +250,15 @@ int hslabs_link_device(const char *state, const char *code, int (*stop)(void *co
  * made, or non-zero with why in `error`. */
 int hslabs_create_account(const char *state, int (*stop)(void *context), void *context, char *error, int error_size);
 
+/** Signs in to the account bound to a Steam account, as the game's Steam build logs in, and writes its login to
+ * `<state>/login.info`. `ticket` (`ticket_size` bytes, 1 to 1024) is a login ticket Steam gave Hades Star for that
+ * account (ISteamUser::GetAuthSessionTicket, as the game asks for one), taken while it is still valid. Never makes an
+ * account. Refuses when `<state>/login.info` holds an account already. Blocks until signed in, failed or stopped;
+ * `stop` as for hslabs_link_device. Not while a client is open. Returns 0 once signed in, or non-zero with why in
+ * `error`. Keep the ticket out of logs. */
+int hslabs_sign_in_with_steam_ticket(const char *state, const void *ticket, size_t ticket_size,
+                                     int (*stop)(void *context), void *context, char *error, int error_size);
+
 /** Writes the account in `<state>/login.info` into `login` as `<account id>:<password>`, for a program to be given it in
  * HSLABS_ACCOUNT or HSLABS_ACCOUNT_FILE in place of the folder. Offline: it reads the folder only. Keep the login out of
  * logs. Not while a client is open. `login_size` must hold it whole (64 is enough); a login is never cut. Returns 0, or

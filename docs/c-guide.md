@@ -121,7 +121,9 @@ dropped: `AskForStarStatus` is `hslabs_ask_star_status`.
 
 `hslabs_link_device(state, code, stop, context, error, size)` links an account to a state folder from the code the
 game's Link Device screen shows, with no client open; `stop`, when given, is asked now and then and stops it by
-returning non-zero. `hslabs_create_account` makes a new account in place of linking one, and
+returning non-zero. `hslabs_create_account` makes a new account in place of linking one,
+`hslabs_sign_in_with_steam_ticket(state, ticket, size, stop, context, error, error_size)` signs in to the account bound
+to a Steam account from a Steam login ticket ([an account bound to Steam](concepts.md)), and
 `hslabs_export_account(state, login, size, error, error_size)` gives the account in a state folder as
 `<account id>:<password>`, offline, refusing a buffer that cannot hold it whole. `hslabs_has_account` says whether an open client's state folder holds an account it can log in
 with.

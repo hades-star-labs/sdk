@@ -61,6 +61,8 @@ const game::FieldName NewAccountName{messages::RequestNewAccount.Class(), "reque
 const game::FieldName NewAccountLocale{messages::RequestNewAccount.Class(), "locale"};
 const game::FieldName NewAccountPlatform{messages::RequestNewAccount.Class(), "Platform"};
 const game::FieldName LinkCode{messages::LinkToDeviceWithCode.Class(), "Code"};
+const game::FieldName SocialSteamTicket{messages::TryLoginWithSocialInfo.Class(), "SteamTicket"};
+const game::FieldName SocialLocale{messages::TryLoginWithSocialInfo.Class(), "locale"};
 const game::ClassName CsvHashes{"Logic", "Logic", "CsvHashes"};
 const game::MethodName OverallMd5{CsvHashes, "get_OverallMD5", 0};
 const game::ClassName DataTables{"Logic", "Logic", "LogicDataTables"};
@@ -449,6 +451,82 @@ int CreateAccount(const std::string &state, Callbacks &callbacks, const std::ato
             return 0;
         }
         if (made) failure = "logged in, but the client saved no login";
+        if (failure) {
+            log::Line(*failure);
+            return 1;
+        }
+        if (callbacks.ReloadRequested()) log::Line("trying again with the server's data tables");
+    }
+    return 1;
+}
+
+// The login message of the game's Steam build: the Steam login ticket and the locale, the only fields it sets
+// (LoginFlow_Steam.WaitForSteamAuthentication).
+game::Object *SteamLoginRequest(const std::vector<uint8_t> &ticket) {
+    game::Object *request = NewMessage(messages::TryLoginWithSocialInfo);
+    SocialSteamTicket.Write(request, game::NewBytes(ticket));
+    SocialLocale.Write(request, AppLocale.Read<game::String *>(nullptr));
+    return request;
+}
+
+int SignInWithSteamTicket(const std::string &state, const std::vector<uint8_t> &ticket, Callbacks &callbacks,
+                          const std::atomic<bool> &stop) {
+    std::string loginFile = state + "/login.info";
+    if (ticket.empty() || ticket.size() > SteamTicketLimit) {
+        log::Line("a Steam login ticket holds 1 to " + std::to_string(SteamTicketLimit) + " bytes");
+        return 1;
+    }
+    // A first attempt can end with the server sending newer data tables, after which the client starts again and
+    // sends the ticket again, as the game's Steam build does on each start.
+    for (int attempt = 1; attempt <= 3 && !stop; attempt++) {
+        callbacks.Reset();
+        game::Handle app(NewApp(state));
+        game::Handle accounts(NewAccounts(state));
+        // hasAccountInfo also reads login.info, which saveAccountInfo needs to have done before it can write it.
+        if (HasAccount(accounts.Get())) {
+            if (attempt > 1) {
+                log::Line("signed in: " + loginFile + " holds the account");
+                return 0;
+            }
+            log::Line(loginFile + " already holds an account; remove it to sign in to another");
+            return 1;
+        }
+        // ClientApplication.OnLoggedIn saves the account it logs in to with this provider.
+        CurrentAccountProvider.Write(nullptr, accounts.Get());
+        log::Line("signing in with the Steam login ticket");
+        game::Object *appObject = app.Get();
+        Connect(app.Get(), callbacks, [appObject, &ticket](int) { Send(appObject, SteamLoginRequest(ticket)); });
+        Ticker ticker(app.Get());
+        std::optional<std::string> failure;
+        bool signedIn = false;
+        std::optional<Seconds> loggedInAt;
+        while (!signedIn && !failure && !callbacks.ReloadRequested() && !stop) {
+            ticker.Step();
+            if (callbacks.LoggedIn() && !loggedInAt) loggedInAt = ticker.Elapsed();
+            // As the game does after a login, the client stays until the account's star has loaded.
+            if (loggedInAt && (callbacks.StarsLoaded() > 0 || ticker.Elapsed() - *loggedInAt > LinkStarWait)) {
+                signedIn = true;
+            } else if (auto refusal = callbacks.LinkRefusal()) {
+                failure = "the server refused: " + *refusal;
+            } else if (auto reason = callbacks.LostReason()) {
+                failure = reason == ResultCode().unknownAccount
+                              ? "the server knows no account bound to this Steam account"
+                              : "the connection ended: " + Describe(reason);
+            } else if (ticker.Elapsed() > LinkWait) {
+                failure = "no answer from the server within " + std::to_string((int)LinkWait.count()) + " s";
+            }
+            ::hslabs::unstable::game::Sleep(5ms);
+        }
+        if (!callbacks.LostReason()) {
+            Leave(app.Get());
+        } else {
+            ShutDown(app.Get());
+        }
+        if (signedIn && HasAccount(accounts.Get())) {
+            log::Line("signed in: " + loginFile + " holds the account");
+            return 0;
+        }
+        if (signedIn) failure = "logged in, but the client saved no login";
         if (failure) {
             log::Line(*failure);
             return 1;

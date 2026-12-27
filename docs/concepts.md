@@ -59,6 +59,16 @@ server; it plays no further part except in a later link. Linking also saves any 
 when you start a new game: the server makes the player, with one of the game's default names, and its login goes in
 `login.info`. It is a real player on the server. A folder that already holds an account refuses to make another.
 
+### An account bound to Steam
+
+`SignInWithSteamTicket` (`hslabs_sign_in_with_steam_ticket` in C) signs in to the account bound to a Steam account, as
+the game's Steam build does: it sends a login ticket Steam gave Hades Star for that account, and the client saves the
+account it logs in to in `login.info`. The ticket comes from Steam's own library on a computer signed in to that Steam
+account (`ISteamUser::GetAuthSessionTicket`, as the game asks for one, up to 1024 bytes); the SDK takes the ticket's
+bytes and never asks Steam itself. A ticket holds only while the program that asked for it keeps it open, so sign in
+before that program ends. It never makes an account: a Steam account with none is refused. A folder that already holds
+an account refuses to sign in to another.
+
 ### A login given in the environment
 
 A program can be given its account's login in place of `login.info`, as one line, `<account id>:<password>`:
