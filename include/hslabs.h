@@ -38,14 +38,14 @@ typedef enum hslabs_result {
 /** What became of an action, or why it failed. */
 typedef struct hslabs_outcome {
     hslabs_result result;   /**< the same result the function returns */
-    int hydrogen_fp3;       /**< what it costs, in thousandths of hydrogen */
+    int hydrogen_fp3;       /**< what it costs, in thousandths of hydrogen; a refusal too, once priced */
     int ships;              /**< a jump: how many ships jump */
     int visits_target;      /**< a jump with follow: the game goes on to the star jumped to; the program visits it */
     int64_t target_star;    /**< a jump: the star it jumps to */
     char reason[512];       /**< why it was refused, in the game's words when it has them */
     char reason_id[128];    /**< the game's text id for the refusal (TID_...), or empty */
-    int credits;            /**< what it costs in credits */
-    int crystals;           /**< what it costs in crystals */
+    int credits;            /**< what it costs in credits; a refusal too, once priced */
+    int crystals;           /**< what it costs in crystals; a refusal too, once priced */
     int seconds;            /**< a scan: how long it takes */
     int scanner;            /**< a scan: the scanner's object id */
     int shipments;          /**< a trade dialog order: the shipments it loads or unloads */

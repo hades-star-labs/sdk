@@ -19,7 +19,7 @@ inline PlannedOrder Refuse(std::string why, std::optional<std::string> tid = std
 }
 
 // The game's own checks of the order, as the client makes them before it sends one (on the client they spend
-// nothing), with the reason they give.
+// nothing), with the reason they give. A refusal keeps the order's costs, as the client still prices it.
 inline PlannedOrder Checked(PlannedOrder plan, game::Object *player, game::Object *system) {
     static const game::FieldName errorTID{names::LogicCommand, "ErrorTID"};
     static const game::FieldName errorParam{names::LogicCommand, "ErrorStringParam1"};
@@ -32,6 +32,9 @@ inline PlannedOrder Checked(PlannedOrder plan, game::Object *player, game::Objec
     game::String *tid = errorTID.Read<game::String *>(command);
     std::string id = tid ? game::Text(tid) : "";
     PlannedOrder refused = Refuse("", id.empty() ? "TID_CMD_FAILED_GENERIC" : id);
+    refused.HydrogenFP3 = plan.HydrogenFP3;
+    refused.Credits = plan.Credits;
+    refused.Crystals = plan.Crystals;
     if (game::String *param = errorParam.Read<game::String *>(command)) {
         std::string text = game::Text(param);
         if (!text.empty()) refused.Refusal += " [" + text + "]";

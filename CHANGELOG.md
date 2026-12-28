@@ -9,6 +9,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 - Signing in to the account bound to a Steam account with a Steam login ticket, as the game's Steam build logs in, and
   saving its login in the state folder (`Client::SignInWithSteamTicket`, `hslabs_sign_in_with_steam_ticket`).
 
+### Fixed
+- An order the game's own checks refuse, such as an upgrade that costs more than the credit storage holds, gives what
+  it costs in its outcome, as a refusal for too few credits does.
+
 ## [0.2.0] - 2026-12-27
 
 Checked against game build 66253 (6.625).

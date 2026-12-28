@@ -13,7 +13,7 @@ namespace hslabs::unstable::actions {
 
 /// The order the UI would send, or why it would send none.
 struct PlannedOrder {
-    game::Handle Command;                 ///< the game's command; empty when refused
+    game::Handle Command;                 ///< the game's command; empty when refused (the costs stay, once priced)
     int HydrogenFP3 = 0;                  ///< what it costs, in thousandths of hydrogen, when it costs any
     int Credits = 0;                      ///< what it costs in credits, when it costs any
     int Crystals = 0;                     ///< what it costs in crystals, when it costs any

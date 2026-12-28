@@ -40,12 +40,12 @@ enum class Result {
 /// An action's result, what it costs and, when refused, why.
 struct Outcome {
     Result Status = Result::Failed;       ///< what became of it
-    int HydrogenFP3 = 0;                  ///< what it costs, in thousandths of hydrogen
+    int HydrogenFP3 = 0;                  ///< what it costs, in thousandths of hydrogen; a refusal too, once priced
     int Ships = 0;                        ///< a jump: how many ships jump
     bool VisitsTarget = false;            ///< a jump with follow: the program then visits the star jumped to
     int64_t TargetStar = 0;               ///< a jump: the star it jumps to
-    int Credits = 0;                      ///< what it costs in credits
-    int Crystals = 0;                     ///< what it costs in crystals
+    int Credits = 0;                      ///< what it costs in credits; a refusal too, once priced
+    int Crystals = 0;                     ///< what it costs in crystals; a refusal too, once priced
     int Seconds = 0;                      ///< a scan: how long it takes
     int Scanner = 0;                      ///< a scan: the scanner's object id
     int Shipments = 0;                    ///< a trade dialog order: the shipments it loads or unloads
