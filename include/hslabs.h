@@ -641,6 +641,7 @@ typedef struct hslabs_ship {
     int has_drone_root;      /**< a Shipment Drone: drone_root_x and drone_root_y */
     int drone_root_x;        /**< where it was launched from */
     int drone_root_y;        /**< see drone_root_x */
+    int slot_count;          /**< its module slots, empty ones included: hslabs_star_ship_slot */
 } hslabs_ship;
 
 /** A point of a ship's route. */
@@ -663,6 +664,7 @@ typedef struct hslabs_module {
     int speeds_mining;      /**< a Mining slot's module that speeds mining, such as Mining Boost */
     int unlocked;           /**< the player's own ships: the player has unlocked the module */
     int launches_drone;     /**< it launches a Shipment Drone */
+    int needs_target;       /**< its button asks for a target first, an object picked on the map */
 } hslabs_module;
 
 /** A shipment or artifact, as the trade dialog and the artifact dialog list it. */
@@ -909,6 +911,8 @@ int hslabs_star_ship_miner(const hslabs_star_view *view, int ship, hslabs_miner 
 int hslabs_star_ship_program(const hslabs_star_view *view, int ship, int index, int *q, int *r);
 /** A saved design the ship wears, module for module, as its index in the player's design library. */
 int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, int *design);
+/** The type of the ship's module slot at index (a ModuleSlotType), empty or not, in slot order. */
+int hslabs_star_ship_slot(const hslabs_star_view *view, int ship, int index, int *slot_type);
 /** -1 also for an object that is not a research station. */
 int hslabs_star_object_research(const hslabs_star_view *view, int object, int index, hslabs_research_slot *out);
 /** A planet type of a revealed sector's row, as its data name, written into out (size bytes, ended by a 0). */

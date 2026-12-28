@@ -14,6 +14,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   the next level (`Client::ReadInfo`, `hslabs_read_info`).
 - A planet's or building's upgrade gives how long it takes, as the info screen's upgrade button shows it
   (`Outcome::Seconds`, `hslabs_outcome.seconds`).
+- A ship's module says whether its button asks for a target first (`ModuleView::NeedsTarget`,
+  `hslabs_module.needs_target`).
+- A ship gives the type of each of its module slots, empty ones included, as its modules screen shows them
+  (`ShipView::SlotTypes`, `hslabs_star_ship_slot`).
 
 ### Fixed
 - An order the game's own checks refuse, such as an upgrade that costs more than the credit storage holds, gives what

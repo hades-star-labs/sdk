@@ -63,6 +63,7 @@ const game::FieldName ModuleSlotType{LogicModuleData, "SlotType"};
 const game::ClassName ModuleSlotTypes{LogicModuleData, "ModuleSlotType"};
 const game::FieldName MiningSlot{ModuleSlotTypes, "Mining"};
 const game::MethodName HasMiningSpeedModifier{LogicModuleData, "HasMiningSpeedModifier", 0};
+const game::MethodName ModuleNeedsTarget{LogicModule, "NeedsTarget", 0};
 const game::MethodName GetTechManager{names::LogicHumanPlayer, "get_TechManager", 0};
 const game::ClassName LogicTechManager{"Logic", "Logic", "LogicTechManager"};
 const game::MethodName GetModuleBaseUnlockLevel{LogicTechManager, "GetModuleBaseUnlockLevel", 1};
@@ -323,6 +324,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
             Object *data = ModuleData(module);
             seen.SpeedsMining = data && ModuleSlotType.Read<int>(data) == MiningSlot.Constant<int>() &&
                                 game::Run<bool>(HasMiningSpeedModifier, data);
+            seen.NeedsTarget = game::Run<bool>(ModuleNeedsTarget, module);
             if (own) {
                 Object *tech = game::Run<Object *>(GetTechManager, player);
                 seen.Unlocked = data && tech && game::Run<int>(GetModuleBaseUnlockLevel, tech, DataIndex(data)) >= 0;
@@ -335,6 +337,7 @@ ShipView ReadShipObject(Object *ship, Object *player) {
         }
         slot++;
     }
+    view.SlotTypes = SlotTypesOf(ship);
     details::AddDroneBay(ShipSystem(ship), player, ship, view);
     if (own) {
         std::vector<Object *> designs = DesignObjects(player);

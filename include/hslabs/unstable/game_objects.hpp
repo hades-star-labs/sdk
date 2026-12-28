@@ -206,6 +206,8 @@ bool IsTravelling(Object *travel);
 bool IsPreparingToDepart(Object *travel);
 // The ship's modules, a null for each empty slot; none when it has no slots.
 game::Refs SlotModules(Object *ship);
+// The type of each of the ship's module slots, in the same order (LogicModuleSlot.SlotType, a ModuleSlotType).
+std::vector<int> SlotTypesOf(Object *ship);
 int ModuleLevel(Object *module);  // ZeroBasedUpgradeLevel
 // A new game List<int> holding the values.
 Object *NewIntList(const std::vector<int> &values);

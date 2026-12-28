@@ -810,6 +810,7 @@ int hslabs_star_ship(const hslabs_star_view *view, int ship, hslabs_ship *out) {
         out->drone_root_x = from.DroneRoot->X;
         out->drone_root_y = from.DroneRoot->Y;
     }
+    out->slot_count = int(from.SlotTypes.size());
     return 0;
 }
 
@@ -818,6 +819,14 @@ int hslabs_star_ship_wears(const hslabs_star_view *view, int ship, int index, in
         return -1;
     }
     *design = view->Star.Ships[ship].Wears[index];
+    return 0;
+}
+
+int hslabs_star_ship_slot(const hslabs_star_view *view, int ship, int index, int *slot_type) {
+    if (!view || !slot_type || !InRange(view->Star.Ships, ship) || !InRange(view->Star.Ships[ship].SlotTypes, index)) {
+        return -1;
+    }
+    *slot_type = view->Star.Ships[ship].SlotTypes[index];
     return 0;
 }
 
@@ -851,6 +860,7 @@ int hslabs_star_ship_module(const hslabs_star_view *view, int ship, int index, h
     out->speeds_mining = from.SpeedsMining ? 1 : 0;
     out->unlocked = from.Unlocked ? 1 : 0;
     out->launches_drone = from.LaunchesDrone ? 1 : 0;
+    out->needs_target = from.NeedsTarget ? 1 : 0;
     return 0;
 }
 

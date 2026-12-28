@@ -80,6 +80,8 @@ struct ModuleView {
     bool Unlocked = false;
     /// It launches a Shipment Drone: its data gives the drone a delivery bonus (DroneDeliveryBonus).
     bool LaunchesDrone = false;
+    /// Its button asks for a target first, an object picked on the map (LogicModule.NeedsTarget).
+    bool NeedsTarget = false;
 };
 
 /// A point of a ship's route.
@@ -242,6 +244,9 @@ struct ShipView {
     /// For the viewing player's own ships: the player's saved designs it wears, module for module
     /// (LogicShipDesign.MatchesShip), as design indexes.
     std::vector<int> Wears;
+    /// The type of each of its module slots, empty ones included, in slot order (LogicModuleSlot.SlotType: the
+    /// ModuleSlotType, as ModuleView.Slot counts the slots).
+    std::vector<int> SlotTypes;
     /// A saved design can be put on it here now, as the ship screen offers its replace loadout button
     /// (LogicCommandReplaceShipModulesFromDesign.IsValidCommandForShip): refits allowed, a Yellow Star, its owner's
     /// ship, no jump pending, not a corporation flagship.

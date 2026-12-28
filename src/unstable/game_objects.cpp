@@ -97,6 +97,7 @@ const game::MethodName IsPreparingToDepartMethod{LogicWaypointTravelComponent, "
 const game::FieldName ModuleSlotsField{LogicCapitalShip, "ModuleSlots"};
 const game::ClassName LogicModuleSlot{"Logic", "Logic", "LogicModuleSlot"};
 const game::FieldName SlotModuleField{LogicModuleSlot, "Module"};
+const game::FieldName SlotTypeField{LogicModuleSlot, "SlotType"};
 const game::FieldName ModuleLevelField{LogicModule, "ZeroBasedUpgradeLevel"};
 
 const game::MethodName GetEconomy{names::LogicHumanPlayer, "get_EconomyManager", 0};
@@ -251,6 +252,16 @@ game::Refs SlotModules(Object *ship) {
         modules.push_back(SlotModuleField.Read<Object *>(slot));
     }
     return modules;
+}
+std::vector<int> SlotTypesOf(Object *ship) {
+    std::vector<int> types;
+    auto *slots = ModuleSlotsField.Read<game::List<Object *> *>(ship);
+    for (int i = 0; slots && i < slots->size; i++) {
+        Object *slot = slots->items->m_Items[i];
+        if (!slot) throw std::invalid_argument("a ship has an empty entry in its module slots");
+        types.push_back(SlotTypeField.Read<int>(slot));
+    }
+    return types;
 }
 int ModuleLevel(Object *module) { return ModuleLevelField.Read<int>(module); }
 
