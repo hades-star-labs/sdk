@@ -91,6 +91,7 @@ hourly incomes and the seconds to the next payment, crystals, and the fleet slot
 game's buy command works it out: the player's buildings of the type there, the cost and the build time. The star view
 gives the level of the owner's Red Star scanner (`RedStarScannerLevel`), and a planet says whether it is being
 colonised or upgraded (`Upgrading`).
+The star view also gives the star's own name (`Name`), the name the HUD's star panel shows, empty for a star with none.
 
 ## Saved designs
 

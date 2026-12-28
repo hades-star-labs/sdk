@@ -22,6 +22,9 @@ const game::ClassName ReplaceShipModules{"Logic", "Logic", "LogicCommandReplaceS
 const game::MethodName RefitOffered{ReplaceShipModules, "IsValidCommandForShip", 1};
 const game::MethodName GetStarType{names::LogicSolarSystem, "GetStarType", 0};
 const game::FieldName SortedShips{names::LogicSolarSystem, "SortedShips"};
+const game::FieldName SystemStar{names::LogicSolarSystem, "m_star"};
+const game::ClassName LogicStaticObject{"Logic", "Logic", "LogicStaticObject"};
+const game::FieldName CustomName{LogicStaticObject, "m_customName"};
 const game::FieldName ShipUpgradeLevel{LogicCapitalShip, "ShipUpgradeLevel"};
 const game::MethodName CurrentHP{LogicCapitalShip, "get_CurrentHP", 0};
 const game::MethodName MaxHP{LogicCapitalShip, "get_MaxHP", 0};
@@ -386,6 +389,9 @@ StarView ReadStarAs(Object *system, Object *player, int64_t playerId) {
     star.Quantum = details::Quantum(system);
     star.Log = details::Log(system);
     star.RedStarScannerLevel = details::RedStarScannerLevel(system);
+    if (Object *sun = SystemStar.Read<Object *>(system)) {
+        if (auto *name = CustomName.Read<game::String *>(sun)) star.Name = game::Text(name);
+    }
     return star;
 }
 

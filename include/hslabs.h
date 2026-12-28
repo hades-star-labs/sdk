@@ -564,6 +564,7 @@ typedef struct hslabs_star {
     int quantum_show_ice_planet;             /**< on the next flare-up */
     int gate_count;                          /**< its gates: hslabs_star_quantum_gate */
     int red_star_scanner_level;              /**< the owner's Red Star scanner's level, from 1; 0 without one */
+    char name[64];                           /**< the star's own name, as the HUD shows it; empty when it has none */
 } hslabs_star;
 
 /** A sector of the star's hex grid, by the game's axial coordinates. */

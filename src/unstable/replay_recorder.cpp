@@ -33,6 +33,8 @@ const game::FieldName AllPlayers{names::LogicSolarSystem, "m_lstAllPlayersInThis
 const game::FieldName SolarSystemGenLevel{names::LogicSolarSystem, "SolarSystemGenLevel"};
 const game::FieldName PlatinumStarIndex{names::LogicSolarSystem, "PlatinumStarIndex"};
 const game::FieldName StarField{names::LogicSolarSystem, "m_star"};
+const game::ClassName LogicStaticObject{"Logic", "Logic", "LogicStaticObject"};
+const game::FieldName StarCustomName{LogicStaticObject, "m_customName"};
 const game::MethodName GetStarType{names::LogicSolarSystem, "GetStarType", 0};
 const game::MethodName GetIsDarkRedStar{names::LogicSolarSystem, "get_IsDarkRedStar", 0};
 const game::MethodName GetGameObjectById{names::LogicSolarSystem, "GetGameObjectById", 1};
@@ -93,6 +95,7 @@ const game::MethodName GetBaseDestroyer{LogicDataTables, "GetBaseDestroyer", 0};
 const game::MethodName GetDarkDestroyer{LogicDataTables, "GetDarkDestroyer", 0};
 const game::ClassName LogicStarData{"Logic", "Logic", "LogicStarData"};
 const game::FieldName StarAppearanceModels{LogicStarData, "AppearanceModels"};
+const game::FieldName StarIconName{LogicStarData, "Icon"};
 const game::ClassName LogicStar{"Logic", "Logic", "LogicStar"};
 const game::FieldName StarAppearance{LogicStar, "Appearance"};
 const game::FieldName ShipUpgradeLevel{LogicCapitalShip, "ShipUpgradeLevel"};
@@ -281,6 +284,25 @@ std::optional<int> PlanetLevel(Object *sector) {
     } catch (const std::exception &) {
         return std::nullopt;
     }
+}
+
+// The star's own name, as the HUD's star panel shows it (its LogicStar's m_customName), or none.
+std::optional<std::string> StarName(Object *system) {
+    Object *star = StarField.Read<Object *>(system);
+    auto *name = star ? StarCustomName.Read<game::String *>(star) : nullptr;
+    std::string text = name ? game::Text(name) : "";
+    if (text.empty()) return std::nullopt;
+    return text;
+}
+
+// The star's icon, a prefab under Stars/ the HUD's star panel draws (HUD.NotifyNewLevelReady: its star data's Icon).
+std::optional<std::string> StarIcon(Object *system) {
+    Object *star = StarField.Read<Object *>(system);
+    Object *data = star ? Data(star) : nullptr;
+    auto *icon = data && game::IsA(data, LogicStarData) ? StarIconName.Read<game::String *>(data) : nullptr;
+    std::string text = icon ? game::Text(icon) : "";
+    if (text.empty()) return std::nullopt;
+    return text;
 }
 
 // The star's prefab under Stars/, as ClientStar.CreateStar picks it: a Red Star's by its level, a player's own star's
@@ -926,6 +948,8 @@ Json Recorder::ToJson(int64_t starId) const {
             {"starType", std::to_string(game::Run<int>(GetStarType, system_))},
             {"level", SolarSystemGenLevel.Read<int>(system_)},
             {"starModel", Optional(StarModel(system_))},
+            {"starName", Optional(StarName(system_))},
+            {"starIcon", Optional(StarIcon(system_))},
             {"ticksPerSecond", ConstTicksPerSecond},
             {"damageFrameTicks", TicksPerDamageFrame.Read<int>(nullptr)},
             {"frameTicks", FrameTicks},

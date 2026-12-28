@@ -378,6 +378,8 @@ struct StarView {
     std::vector<LogEntryView> Log;           ///< the star's log (SystemLog), oldest first
     /// The level of the owner's Red Star scanner, from 1; 0 without one.
     int RedStarScannerLevel = 0;
+    /// The star's own name, as the HUD's star panel shows it (its LogicStar's m_customName); empty when it has none.
+    std::string Name;
 };
 
 /// The player logged in.

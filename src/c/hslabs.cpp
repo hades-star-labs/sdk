@@ -620,6 +620,7 @@ void hslabs_star_info(const hslabs_star_view *view, hslabs_star *star) {
         star->gate_count = int(q->Gates.size());
     }
     star->red_star_scanner_level = view->Star.RedStarScannerLevel;
+    Copy(star->name, view->Star.Name);
 }
 
 namespace {
