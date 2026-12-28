@@ -10,6 +10,10 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
   saving its login in the state folder (`Client::SignInWithSteamTicket`, `hslabs_sign_in_with_steam_ticket`).
 - The star view gives the star's own name, as the HUD's star panel shows it (`StarView::Name`, `hslabs_star.name`).
 - A recorded replay names its star and its icon (`starName`, `starIcon`), as the HUD's star panel shows them.
+- The rows of a planet's or building's info screen, as the game's info dialog lists them, with each value now and at
+  the next level (`Client::ReadInfo`, `hslabs_read_info`).
+- A planet's or building's upgrade gives how long it takes, as the info screen's upgrade button shows it
+  (`Outcome::Seconds`, `hslabs_outcome.seconds`).
 
 ### Fixed
 - An order the game's own checks refuse, such as an upgrade that costs more than the credit storage holds, gives what

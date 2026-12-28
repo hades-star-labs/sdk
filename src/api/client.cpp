@@ -161,12 +161,13 @@ Outcome Costing(int hydrogenFP3) {
 
 Object *ShipOf(const Here &here, int id) { return objects::Ship(here.System, id); }
 
-// What a planned order costs, in each currency it costs.
+// What a planned order costs, in each currency it costs, and the time an upgrade takes.
 Outcome Costs(const actions::PlannedOrder &plan) {
     Outcome outcome;
     outcome.HydrogenFP3 = plan.HydrogenFP3;
     outcome.Credits = plan.Credits;
     outcome.Crystals = plan.Crystals;
+    outcome.Seconds = plan.Seconds;
     return outcome;
 }
 Object *ObjectOf(const Here &here, int id) { return objects::StaticObject(here.System, id); }
@@ -1334,6 +1335,16 @@ std::optional<views::BuildingQuoteView> Client::QuoteBuilding(const std::string 
     std::optional<views::BuildingQuoteView> read;
     Outcome outcome = Act(*impl_, [&](const Here &here) {
         read = views::QuoteBuilding(here.System, names::PlayerId(here.Player), type);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    return read;
+}
+
+std::optional<std::vector<views::InfoRowView>> Client::ReadInfo(int object) const {
+    std::optional<std::vector<views::InfoRowView>> read;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        read = views::ReadInfo(here.System, here.Player, object);
         return Finish(Result::Ok);
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);

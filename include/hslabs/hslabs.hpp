@@ -46,7 +46,7 @@ struct Outcome {
     int64_t TargetStar = 0;               ///< a jump: the star it jumps to
     int Credits = 0;                      ///< what it costs in credits; a refusal too, once priced
     int Crystals = 0;                     ///< what it costs in crystals; a refusal too, once priced
-    int Seconds = 0;                      ///< a scan: how long it takes
+    int Seconds = 0;                      ///< a scan, or a planet or building upgrade: how long it takes
     int Scanner = 0;                      ///< a scan: the scanner's object id
     int Shipments = 0;                    ///< a trade dialog order: the shipments it loads or unloads
     std::string Reason;                   ///< why it was refused or failed, in the game's words when it has them
@@ -520,6 +520,10 @@ public:
     /// The game's tables a plan reads: the Yellow Star sectors a scan can reveal, planet types, building types and
     /// planet upgrades. They need no star; throws as ReadStar does.
     views::TablesView ReadTables() const;
+    /// The rows of an object's info screen, as the client's info dialog lists them for the player (each object's
+    /// FillInfoItems): so far a planet's and a building's; empty for an object whose rows the view does not give yet. None for no such
+    /// object or when the client is in no star. Throws as ReadStar does.
+    std::optional<std::vector<views::InfoRowView>> ReadInfo(int object) const;
     /// What buying a building of `type` (a building type's name, such as "Scanner") costs in the client's star now;
     /// none when the client is in no star or there is no such type. Throws as ReadStar does.
     std::optional<views::BuildingQuoteView> QuoteBuilding(const std::string &type) const;

@@ -22,6 +22,10 @@ struct hslabs_designs_view {
     std::vector<hslabs::views::DesignView> Designs;
 };
 
+struct hslabs_info_view {
+    std::vector<hslabs::views::InfoRowView> Rows;
+};
+
 struct hslabs_tables_view {
     hslabs::views::TablesView Tables;
 };
@@ -1020,6 +1024,41 @@ hslabs_result hslabs_read_designs(hslabs_client *handle, hslabs_designs_view **d
     } catch (const std::exception &) {
         return HSLABS_FAILED;
     }
+}
+
+hslabs_result hslabs_read_info(hslabs_client *handle, int object, hslabs_info_view **info) {
+    if (info) *info = nullptr;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        std::optional<std::vector<views::InfoRowView>> read = handle->Self->ReadInfo(object);
+        if (!read) return handle->Self->Counter() ? HSLABS_NOT_FOUND : HSLABS_NO_STAR;
+        if (info) *info = new hslabs_info_view{std::move(*read)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_info(hslabs_info_view *info) { delete info; }
+
+int hslabs_info_count(const hslabs_info_view *info) { return info ? int(info->Rows.size()) : 0; }
+
+int hslabs_info_row_at(const hslabs_info_view *info, int index, hslabs_info_row *out) {
+    if (!info || !out || !InRange(info->Rows, index)) return -1;
+    const views::InfoRowView &from = info->Rows[index];
+    *out = hslabs_info_row{};
+    Copy(out->label, from.Label);
+    Copy(out->description, from.Description);
+    Copy(out->unit, from.Unit);
+    out->kind = int(from.Value);
+    out->now = from.Now;
+    out->has_next = from.Next.has_value();
+    out->next = from.Next.value_or(0);
+    out->of = from.Of;
+    out->resource = from.Resource;
+    out->boosted = from.Boosted;
+    out->upgrade_only = from.UpgradeOnly;
+    return 0;
 }
 
 void hslabs_free_designs(hslabs_designs_view *designs) { delete designs; }

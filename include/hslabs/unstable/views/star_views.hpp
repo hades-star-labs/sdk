@@ -36,6 +36,9 @@ ShipView ReadShipObject(unstable::game::Object *ship, unstable::game::Object *pl
 std::optional<SectorDataView> ReadSectorData(unstable::game::Object *sector);
 /// The game's tables a plan reads.
 TablesView ReadTables();
+/// The rows of an object's info screen, as the client's info dialog lists them; none for no such object.
+std::optional<std::vector<InfoRowView>> ReadInfo(unstable::game::Object *system, unstable::game::Object *player,
+                                                 int object);
 /// What buying a building of `type` costs `player` in the star now; none for no such building type.
 std::optional<BuildingQuoteView> QuoteBuilding(unstable::game::Object *system, int64_t player, const std::string &type);
 

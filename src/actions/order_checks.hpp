@@ -35,6 +35,7 @@ inline PlannedOrder Checked(PlannedOrder plan, game::Object *player, game::Objec
     refused.HydrogenFP3 = plan.HydrogenFP3;
     refused.Credits = plan.Credits;
     refused.Crystals = plan.Crystals;
+    refused.Seconds = plan.Seconds;
     if (game::String *param = errorParam.Read<game::String *>(command)) {
         std::string text = game::Text(param);
         if (!text.empty()) refused.Refusal += " [" + text + "]";

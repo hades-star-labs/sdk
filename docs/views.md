@@ -8,6 +8,7 @@ to another thread, compare it with a later one. Reading a view sends nothing.
 | `ReadStar` / `hslabs_read_star` | `StarView` | the star's id, type, owner and tick, its ships, its other objects and its sectors |
 | `ReadPlayer` / `hslabs_read_player` | `PlayerView` | the player's id, own star, credits and hydrogen |
 | `ReadDesigns` / `hslabs_read_designs` | `DesignView`s | the player's saved designs, as the replace loadout list offers them |
+| `ReadInfo` / `hslabs_read_info` | `InfoRowView`s | the rows of a planet's or building's info screen, as the game's info dialog lists them |
 
 Each returns none (C: `HSLABS_NO_STAR`) when the client is not in a star.
 
@@ -72,6 +73,13 @@ of your idle scanners; and the ticks until an asteroid field next grows back in 
 
 **The player** (`ReadPlayer`) gives their name, level and experience, credits and hydrogen against their storage, the
 hourly incomes and the seconds to the next payment, crystals, and the fleet slots in use and in all.
+
+**An object's info** (`ReadInfo`) gives the rows the game's info screen lists for a planet or building of the star, in
+its order: each row's text ids (`Label`, `Description`, and `Unit`, a text that wraps the value), the value now and at the
+next level (`Now`, `Next`, none where the value does not change by level), the most it goes to (`Of`, for a level),
+how it shows (`Count`, `Seconds`, `Percent`, or `Countdown`, seconds left), its resource icon, whether a starter pack
+boosts it, and whether only the upgrade screen shows it (`UpgradeOnly`). It gives none (C: `HSLABS_NOT_FOUND`) for no
+such object, and no rows for an object with none yet: so far planets and buildings.
 
 ## The game's tables
 

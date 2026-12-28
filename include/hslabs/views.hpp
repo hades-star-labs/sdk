@@ -460,6 +460,27 @@ struct TablesView {
     int HydrogenUnit = 0;  ///< a unit of hydrogen in the game's fixed point (LogicEconomyManager.FuelFPUnit)
 };
 
+/// A row of an object's info screen, as the client's info dialog lists it (each object's FillInfoItems): the game's
+/// text ids for its label, the hint its info button gives and the unit its value is wrapped in, and its value now and
+/// at the next level, for the upgrade screen to show the change.
+struct InfoRowView {
+    /// How its value shows: a number, seconds as a time, a number as a percentage, or seconds to a reward as a time
+    /// and, once due, as available now (TID_INFO_REWARD_AVAILABLE_NOW).
+    enum class Kind { Count, Seconds, Percent, Countdown };
+    /// The resource icon a row shows beside its value (the item's resourceIconIndex).
+    enum Icon { None = -1, Credits = 0, Hydrogen = 1 };
+    std::string Label;            ///< its label's text id
+    std::string Description;      ///< the text id of its hint; empty for none
+    std::string Unit;             ///< the text id its value is wrapped in, such as TID_INFO_VALUE_PER_DAY; empty for none
+    Kind Value = Kind::Count;     ///< how its value shows
+    int64_t Now = 0;              ///< its value now
+    std::optional<int64_t> Next;  ///< its value at the next level, for a row the upgrade screen shows the change of
+    int Of = 0;                   ///< the most a level row's value goes to ("3 / 12"); 0 for none
+    int Resource = None;          ///< the icon beside its value
+    bool Boosted = false;         ///< raised by a starter pack's shipment boost, as the row's pack icon shows
+    bool UpgradeOnly = false;     ///< shown on the upgrade screen only, for what comes at the next level alone
+};
+
 /// What buying a building of a type costs in a star now, as the game's buy command works it out.
 struct BuildingQuoteView {
     int Similar = 0;  ///< the player's buildings of the type in the star (GetNumSimilarBuildingsInSolarSystem)

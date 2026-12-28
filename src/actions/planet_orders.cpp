@@ -13,6 +13,9 @@ const game::ClassName PlanetClass{"Logic", "Logic", "LogicPlanet"};
 const game::FieldName TicksLeft{PlanetClass, "m_ticksLeftToColonizeOrUpgrade"};
 const game::MethodName NextUpgradeCost{PlanetClass, "GetNextUpgradeCost", 0};
 const game::MethodName CanUpgrade{PlanetClass, "CanUpgrade", 0};
+const game::MethodName PlanetUpgradeLevel{PlanetClass, "get_UpgradeLevel", 0};
+const game::ClassName LogicGlobals{"Logic", "Logic", "LogicGlobals"};
+const game::MethodName PlanetUpgradeTime{LogicGlobals, "GetPlanetUpgradeTime", 1};
 const game::FieldName StarOwner{names::LogicSolarSystem, "OwnerPlayerId"};
 const game::ClassName CreditsCost{"Logic", "Logic", "LogicCreditsCostCommand"};
 const game::FieldName CreditCost{CreditsCost, "m_creditCost"};
@@ -31,10 +34,12 @@ bool IsPlanet(Object *item) { return item && game::IsA(item, PlanetClass); }
 // sending.
 PlannedOrder CheckedWithCredits(PlannedOrder plan, Object *player, Object *system) {
     int credits = plan.Credits;
+    int seconds = plan.Seconds;
     PlannedOrder checked = order_checks::Checked(std::move(plan), player, system);
     if (checked && objects::StoredCredits(player) < credits) {
         PlannedOrder refused = Refuse("not enough credits");
         refused.Credits = credits;
+        refused.Seconds = seconds;
         return refused;
     }
     return checked;
@@ -67,6 +72,9 @@ PlannedOrder PlanUpgradePlanet(Object *player, Object *system, Object *planet) {
     if (!game::Run<bool>(CanUpgrade, planet)) return Refuse("", "TID_CMD_CANT_UPGRADE_PLANET");
     PlannedOrder plan;
     plan.Credits = game::Run<int>(NextUpgradeCost, planet);
+    // The time the info screen's upgrade button shows (ClientObjectInfoDialog.ShowPlanetInfo).
+    plan.Seconds =
+        game::Run<int>(PlanetUpgradeTime, objects::Globals(), game::Run<int>(PlanetUpgradeLevel, planet) + 1);
     plan.Command = game::Handle(UpgradePlanet.Get().CreateNewInstance());
     game::Run<void>(NewUpgradePlanet, plan.Command.Get(), planet, plan.Credits);
     return CheckedWithCredits(std::move(plan), player, system);

@@ -46,7 +46,7 @@ typedef struct hslabs_outcome {
     char reason_id[128];    /**< the game's text id for the refusal (TID_...), or empty */
     int credits;            /**< what it costs in credits; a refusal too, once priced */
     int crystals;           /**< what it costs in crystals; a refusal too, once priced */
-    int seconds;            /**< a scan: how long it takes */
+    int seconds;            /**< a scan, or a planet or building upgrade: how long it takes */
     int scanner;            /**< a scan: the scanner's object id */
     int shipments;          /**< a trade dialog order: the shipments it loads or unloads */
     char command[64];       /**< a planned or sent order: its command, as the send gate names it, or empty */
@@ -957,6 +957,32 @@ int hslabs_designs_count(const hslabs_designs_view *designs);
 /** Each returns 0, or -1 for an index out of range. */
 int hslabs_designs_design(const hslabs_designs_view *designs, int design, hslabs_design *out);
 int hslabs_designs_module(const hslabs_designs_view *designs, int design, int index, hslabs_design_module *out);
+
+/** The rows of an object's info screen, as the client's info dialog lists them: so far a planet's and a building's. */
+typedef struct hslabs_info_view hslabs_info_view;
+
+/** A row of an info screen. */
+typedef struct hslabs_info_row {
+    char label[96];          /**< its label's text id */
+    char description[96];    /**< the text id of its hint; empty for none */
+    char unit[96];           /**< the text id its value is wrapped in, such as TID_INFO_VALUE_PER_DAY; empty for none */
+    int kind;                /**< how its value shows: 0 a number, 1 seconds as a time, 2 a percentage, 3 seconds to a
+                                  reward, shown once due as available now */
+    long long now;           /**< its value now */
+    int has_next;            /**< 1 when next is given */
+    long long next;          /**< its value at the next level, for the upgrade screen to show the change */
+    int of;                  /**< the most a level row's value goes to; 0 for none */
+    int resource;            /**< the icon beside its value: 0 credits, 1 hydrogen, -1 none */
+    int boosted;             /**< raised by a starter pack's shipment boost */
+    int upgrade_only;        /**< shown on the upgrade screen only */
+} hslabs_info_row;
+
+/** Reads an object's info rows. *info is null unless the result is HSLABS_OK; HSLABS_NOT_FOUND for no such object. */
+hslabs_result hslabs_read_info(hslabs_client *client, int object, hslabs_info_view **info);
+void hslabs_free_info(hslabs_info_view *info);
+int hslabs_info_count(const hslabs_info_view *info);
+/** Returns 0, or -1 for an index out of range. */
+int hslabs_info_row_at(const hslabs_info_view *info, int index, hslabs_info_row *out);
 
 /** The game's tables a plan reads: the Yellow Star sectors a scan can reveal, planet types, building types and planet
  * upgrades. */

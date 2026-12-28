@@ -10,6 +10,7 @@ using game::Object;
 using order_checks::Refuse;
 
 const game::MethodName UpgradeCost{objects::LogicSpaceBuilding, "GetUpgradeCost", 0};
+const game::MethodName UpgradeTime{objects::LogicSpaceBuilding, "GetUpgradeTime", 0};
 const game::MethodName RemainingSeconds{objects::LogicSpaceBuilding, "GetRemainingConstructionOrUpgradeTimeInSeconds",
                                         0};
 const game::ClassName UpgradeBuilding{"Logic", "Logic", "LogicUpgradeBuildingCommand"};
@@ -195,16 +196,20 @@ PlannedOrder PlanUpgradeBuilding(Object *player, Object *system, Object *buildin
     if (!IsBuilding(building)) return Refuse("not a building");
     PlannedOrder plan;
     plan.Credits = game::Run<int>(UpgradeCost, building);
+    // The time the info screen's upgrade button shows (ClientObjectInfoDialog.ShowSpaceBuildingInfo).
+    plan.Seconds = game::Run<int>(UpgradeTime, building);
     int redStarLevel = MaxStarLevel.Read<int>(game::Run<Object *>(RedStarManager, player));
     plan.Command = game::Handle(UpgradeBuilding.Get().CreateNewInstance());
     game::Run<void>(NewUpgradeBuilding, plan.Command.Get(), building, plan.Credits, redStarLevel);
     // SpendCRButton.OnButtonClicked: the game's check (HUD.CheckCommandValidity), then HUD.ConfirmBCSpend, which
     // offers credits for sale instead of sending.
     int credits = plan.Credits;
+    int seconds = plan.Seconds;
     PlannedOrder checked = order_checks::Checked(std::move(plan), player, system);
     if (checked && objects::StoredCredits(player) < credits) {
         PlannedOrder refused = Refuse("not enough credits");
         refused.Credits = credits;
+        refused.Seconds = seconds;
         return refused;
     }
     return checked;

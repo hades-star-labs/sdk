@@ -17,6 +17,7 @@ struct PlannedOrder {
     int HydrogenFP3 = 0;                  ///< what it costs, in thousandths of hydrogen, when it costs any
     int Credits = 0;                      ///< what it costs in credits, when it costs any
     int Crystals = 0;                     ///< what it costs in crystals, when it costs any
+    int Seconds = 0;                      ///< a planet or building upgrade: how long it takes
     std::string Refusal;                  ///< why there is no order, in the game's words when it has them
     std::optional<std::string> ReasonId;  ///< the game's text id for the refusal (TID_...), when it gives one
 
