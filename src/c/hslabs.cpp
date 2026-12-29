@@ -26,6 +26,10 @@ struct hslabs_info_view {
     std::vector<hslabs::views::InfoRowView> Rows;
 };
 
+struct hslabs_chat_view {
+    std::vector<hslabs::views::ChatLineView> Lines;
+};
+
 struct hslabs_tables_view {
     hslabs::views::TablesView Tables;
 };
@@ -1069,6 +1073,45 @@ int hslabs_info_row_at(const hslabs_info_view *info, int index, hslabs_info_row 
     out->boosted = from.Boosted;
     out->upgrade_only = from.UpgradeOnly;
     return 0;
+}
+
+hslabs_result hslabs_read_chat(hslabs_client *handle, hslabs_chat_page page, hslabs_chat_view **chat) {
+    if (chat) *chat = nullptr;
+    if (!handle) return HSLABS_NO_STAR;
+    try {
+        std::vector<views::ChatLineView> read = handle->Self->ReadChat(static_cast<hslabs::ChatPage>(page));
+        if (chat) *chat = new hslabs_chat_view{std::move(read)};
+        return HSLABS_OK;
+    } catch (const std::exception &) {
+        return HSLABS_FAILED;
+    }
+}
+
+void hslabs_free_chat(hslabs_chat_view *chat) { delete chat; }
+
+int hslabs_chat_count(const hslabs_chat_view *chat) { return chat ? int(chat->Lines.size()) : 0; }
+
+int hslabs_chat_line_at(const hslabs_chat_view *chat, int index, hslabs_chat_line *out) {
+    if (!chat || !out || !InRange(chat->Lines, index)) return -1;
+    const views::ChatLineView &from = chat->Lines[index];
+    *out = hslabs_chat_line{};
+    out->id = from.Id;
+    Copy(out->type, from.Type);
+    out->has_sender = CopyInfo(from.Sender, &out->sender);
+    out->sent_milliseconds = from.SentMilliseconds;
+    Copy(out->text, from.Text);
+    out->channel = from.Channel;
+    out->int_param = from.IntParam;
+    out->long_param = from.LongParam;
+    Copy(out->string_param, from.StringParam);
+    return 0;
+}
+
+hslabs_result hslabs_send_chat(hslabs_client *handle, hslabs_chat_page page, const char *text, int send,
+                               hslabs_outcome *outcome) {
+    return Act(handle, outcome, [&](hslabs::Client &c) {
+        return c.SendChat(static_cast<hslabs::ChatPage>(page), text ? text : "", send);
+    });
 }
 
 void hslabs_free_designs(hslabs_designs_view *designs) { delete designs; }

@@ -6,6 +6,8 @@ The SDK's releases, in the style of [Keep a Changelog](https://keepachangelog.co
 ## [Unreleased]
 
 ### Added
+- The star system's and the corporation's chat, as the chat window keeps each page's lines (`Client::ReadChat`,
+  `hslabs_read_chat`), and sending a line to either page as its send button does (`Client::SendChat`, `hslabs_send_chat`).
 - Signing in to the account bound to a Steam account with a Steam login ticket, as the game's Steam build logs in, and
   saving its login in the state folder (`Client::SignInWithSteamTicket`, `hslabs_sign_in_with_steam_ticket`).
 - The star view gives the star's own name, as the HUD's star panel shows it (`StarView::Name`, `hslabs_star.name`).

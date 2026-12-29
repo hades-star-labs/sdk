@@ -55,6 +55,20 @@ struct PlayerInfoView {
     int RedStarLevel = 0;  ///< 1 + their highest Red Star as the star knows it (RSLevel); 0 when it does not
 };
 
+/// A line of a chat page (LogicStreamEntry): a player's chat line, or a notice the page shows among them, such as a
+/// shared star view or a corporation member joining.
+struct ChatLineView {
+    int64_t Id = 0;                        ///< ID, the server's
+    std::string Type;                      ///< EntryType by the game's name, such as "ChatLine" or "AllianceJoin"
+    std::optional<PlayerInfoView> Sender;  ///< sender, when the entry has one
+    int64_t SentMilliseconds = 0;          ///< dateSent, as Unix milliseconds
+    std::string Text;                      ///< entryLine
+    int Channel = 0;                       ///< Channel
+    int IntParam = -1;                     ///< IntParam: what a notice is about, by its type
+    int64_t LongParam = -1;                ///< LongParam: a shared view's star, for one
+    std::string StringParam;               ///< StringParam
+};
+
 /// An artifact in a building's storage, at its position there.
 struct StoredArtifactView {
     int Position = 0;       ///< its place in the storage's list

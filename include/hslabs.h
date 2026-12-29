@@ -988,6 +988,43 @@ int hslabs_info_count(const hslabs_info_view *info);
 /** Returns 0, or -1 for an index out of range. */
 int hslabs_info_row_at(const hslabs_info_view *info, int index, hslabs_info_row *out);
 
+/** The chat window's pages. */
+typedef enum hslabs_chat_page {
+    HSLABS_CHAT_STAR_SYSTEM = 0, /**< the star system the client is in */
+    HSLABS_CHAT_CORPORATION = 1, /**< the player's corporation */
+} hslabs_chat_page;
+
+/** A chat page's lines, as the chat window keeps them. */
+typedef struct hslabs_chat_view hslabs_chat_view;
+
+/** A line of a chat page: a player's chat line, or a notice the page shows among them. */
+typedef struct hslabs_chat_line {
+    int64_t id;                /**< the server's id of the line */
+    char type[64];             /**< its type, by the game's name, such as "ChatLine" or "AllianceJoin" */
+    int has_sender;            /**< sender is set */
+    hslabs_player_info sender; /**< when has_sender: who sent it */
+    int64_t sent_milliseconds; /**< when it was sent, as Unix milliseconds */
+    char text[2048];           /**< its text, UTF-8 */
+    int channel;               /**< its channel */
+    int int_param;             /**< what a notice is about, by its type; -1 for none */
+    int64_t long_param;        /**< a shared view's star, for one; -1 for none */
+    char string_param[256];    /**< a notice's text parameter */
+} hslabs_chat_line;
+
+/** Reads a chat page's lines, oldest first, as the chat window keeps them from what the server sends: the star
+ * system page's for the star the client is in, else none. Needs no step. *chat is null unless the result is HSLABS_OK. */
+hslabs_result hslabs_read_chat(hslabs_client *client, hslabs_chat_page page, hslabs_chat_view **chat);
+void hslabs_free_chat(hslabs_chat_view *chat);
+int hslabs_chat_count(const hslabs_chat_view *chat);
+/** Returns 0, or -1 for an index out of range. */
+int hslabs_chat_line_at(const hslabs_chat_view *chat, int index, hslabs_chat_line *out);
+
+/** Sends a chat line (UTF-8) to a page, as the chat window's send button does: trimmed, and refused when empty, too
+ * long, to a star whose chat the window keeps closed to the player, or to the corporation page with no corporation.
+ * Free. */
+hslabs_result hslabs_send_chat(hslabs_client *client, hslabs_chat_page page, const char *text, int send,
+                               hslabs_outcome *outcome);
+
 /** The game's tables a plan reads: the Yellow Star sectors a scan can reveal, planet types, building types and planet
  * upgrades. */
 typedef struct hslabs_tables_view hslabs_tables_view;

@@ -65,6 +65,9 @@ enum class ModuleForm { Plain = 0, Dark = 1, Light = 2 };
 /// A diplomacy permission of your star: other players picking up artifacts in it, or dropping them off.
 enum class ArtifactPermission { PickUp = 0, DropOff = 1 };
 
+/// The chat window's pages: the star system the client is in, and the player's corporation.
+enum class ChatPage { StarSystem = 0, Corporation = 1 };
+
 enum class ShipmentSort { DistanceAscending = 0, DistanceDescending = 1, RewardAscending = 2, RewardDescending = 3 };
 
 /// The client's connection, as Client::State reads it.
@@ -443,6 +446,12 @@ public:
     /// player's id the player has relations with) does; free. Refused with no relations, a switch already as asked,
     /// and by the game's check.
     Outcome SetArtifactPermission(int64_t contact, ArtifactPermission permission, bool allow, bool send);
+    /// Sends a chat line to a page, as the chat window's send button does (ChatContainer.OnSendButtonClicked): to the
+    /// star system the client is in, or to the corporation. The line is trimmed as the window trims it. Refused for an
+    /// empty line, one of Globals.MaxChatLineLength or more, a star whose chat the window keeps closed to the player (a
+    /// Yellow Star neither theirs nor a friend's, a Blue Star, a White Star of other corporations, a star whose own rule
+    /// refuses), and with no corporation for the corporation page. Free.
+    Outcome SendChat(ChatPage page, const std::string &text, bool send);
     /// Whether the game takes a place for a new building of the data type (such as "WarpLaneHub"), as the placement
     /// checks each place tapped: Ok when it does, Refused with the game's reason when not. Only the place, apart from
     /// the build list's limits that BuyBuilding also checks. Sends nothing.
@@ -527,6 +536,9 @@ public:
     /// What buying a building of `type` (a building type's name, such as "Scanner") costs in the client's star now;
     /// none when the client is in no star or there is no such type. Throws as ReadStar does.
     std::optional<views::BuildingQuoteView> QuoteBuilding(const std::string &type) const;
+    /// A chat page's lines, oldest first, as the chat window keeps them from what the server sends (at most
+    /// Globals.MaxChatMessages): the star system page's for the star the client is in, else none. Needs no step.
+    std::vector<views::ChatLineView> ReadChat(ChatPage page) const;
     ///@}
 
     /// @name Replaying a recording

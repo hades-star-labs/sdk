@@ -26,6 +26,8 @@
 #include <hslabs/unstable/actions/ship_design.hpp>
 #include <hslabs/unstable/actions/ship_repair.hpp>
 #include <hslabs/unstable/actions/weapon_link.hpp>
+#include <hslabs/unstable/client/chat.hpp>
+#include <hslabs/unstable/client/client.hpp>
 #include <hslabs/unstable/client/held_orders.hpp>
 #include <hslabs/unstable/client/members.hpp>
 #include <hslabs/unstable/client/outcomes.hpp>
@@ -1339,6 +1341,28 @@ std::optional<views::BuildingQuoteView> Client::QuoteBuilding(const std::string 
     });
     if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
     return read;
+}
+
+std::vector<views::ChatLineView> Client::ReadChat(ChatPage page) const {
+    unstable::chat::PageLines kept = unstable::chat::Read(static_cast<unstable::chat::Page>(page));
+    if (page != ChatPage::StarSystem) return kept.Lines;
+    // The star system page's lines are those of the star the client is in.
+    Object *app = impl_->App.Get();
+    Object *system = app ? names::CurrentSolarSystem.Read<Object *>(app) : nullptr;
+    if (!system || names::SolarSystemId.Read<int64_t>(system) != kept.Star) return {};
+    return kept.Lines;
+}
+
+Outcome Client::SendChat(ChatPage page, const std::string &text, bool send) {
+    if (impl_->Copy) return Finish(Result::Refused, "a forecast sends no chat");
+    return Act(*impl_, [&](const Here &here) {
+        unstable::chat::PlannedLine plan =
+            unstable::chat::PlanLine(static_cast<unstable::chat::Page>(page), here.System, here.Player, text);
+        if (!plan.Message.Get()) return Finish(Result::Refused, plan.Refusal);
+        if (!send) return Finish(Result::Planned);
+        unstable::client::Send(here.App, plan.Message.Get());
+        return Finish(Result::Sent);
+    });
 }
 
 std::optional<std::vector<views::InfoRowView>> Client::ReadInfo(int object) const {

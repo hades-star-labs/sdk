@@ -12,6 +12,7 @@
 //   OnSolarSystemDataReceived  the client log's "Received solar system data" line, the handler's last step before it
 //   OnWhiteStarSearchStatusRetrieved, HandleFutureCommandsList, SaveCSVFile, OnSimpleInfoReceived  their message
 //                           handlers
+//   onSolarSystemChatMessageReceived, OnAllianceChatReceived  their message handlers, the entries kept in chat.hpp
 // Each hook does its part first, then jumps to the game's method (a tail call: no frame of this program stays between
 // the game's frames, which a game exception could not pass). Not reached on NativeAOT: OnCommandFailed,
 // OnShipJumpFailed, debug_logMessage and debug_error, which are only logged. The client library's log
@@ -19,6 +20,7 @@
 // else Unity's: the provider is one of those, its log hooked.
 #include <hslabs/unstable/callbacks_glue.hpp>
 
+#include <hslabs/unstable/client/chat.hpp>
 #include <hslabs/unstable/game_names.hpp>
 #include <hslabs/common/log.hpp>
 
@@ -66,6 +68,10 @@ const game::MethodName HandleStatus{StatusHandler, "HandleMessage", 1};
 const game::MethodName HandleCsv{CsvHandler, "HandleMessage", 1};
 const game::MethodName HandleFuture{FutureHandler, "HandleMessage", 1};
 const game::MethodName HandleInfo{InfoHandler, "HandleMessage", 1};
+const game::ClassName StarChatHandler{"client_lib", "client_lib", "LogicMessageSolarSystemChatEntriesHandler"};
+const game::ClassName CorporationChatHandler{"client_lib", "client_lib", "LogicMessageAllianceChatEntriesHandler"};
+const game::MethodName HandleStarChat{StarChatHandler, "HandleMessage", 1};
+const game::MethodName HandleCorporationChat{CorporationChatHandler, "HandleMessage", 1};
 
 const game::ClassName Disconnect{"Logic", "Logic", "LogicMessageDisconnectForReason"};
 const game::FieldName DisconnectReason{Disconnect, "reason"};
@@ -92,7 +98,7 @@ const game::MethodName GetString{Encoding, "GetString", {"System.Byte[]"}};
 // The game's methods, as hooked: where each hook jumps on.
 void *originalLog, *originalUpdateFromMainThread, *originalUpdate, *originalTryNext, *originalCsvDownloaded,
     *originalDisconnect, *originalRestart, *originalFullPlayer, *originalStatus, *originalCsv, *originalInfo,
-    *originalFuture;
+    *originalFuture, *originalStarChat, *originalCorporationChat;
 
 // The hooks' own parts: a C++ exception stops here.
 template <typename F>
@@ -214,6 +220,18 @@ void InfoHook(Object *handler, Object *message) {
     [[clang::musttail]] return reinterpret_cast<void (*)(Object *, Object *)>(originalInfo)(handler, message);
 }
 
+// The chat pages' entries (chat.hpp): kept before the handler passes them to the front end.
+void StarChatHook(Object *handler, Object *message) {
+    Part("the star system chat handler", [&] { chat::Received(chat::Page::StarSystem, message); });
+    [[clang::musttail]] return reinterpret_cast<void (*)(Object *, Object *)>(originalStarChat)(handler, message);
+}
+
+void CorporationChatHook(Object *handler, Object *message) {
+    Part("the corporation chat handler", [&] { chat::Received(chat::Page::Corporation, message); });
+    [[clang::musttail]] return reinterpret_cast<void (*)(Object *, Object *)>(originalCorporationChat)(handler,
+                                                                                                       message);
+}
+
 // The send gate (GateSending). TcpConnection.SendMessage is inlined into its callers (66253: no call to it
 // remains). Every message's bytes are made by GetSendStream (its one caller, StartSendingMessage, is itself called
 // from every send path); a null from it drops the message and the client goes on to the next. The plain bytes of an
@@ -263,6 +281,8 @@ game::Object *NewGameCallbacks() {
         game::HookAddress(HandleCsv, (void *)CsvHook, &originalCsv);
         game::HookAddress(HandleFuture, (void *)FutureHook, &originalFuture);
         game::HookAddress(HandleInfo, (void *)InfoHook, &originalInfo);
+        game::HookAddress(HandleStarChat, (void *)StarChatHook, &originalStarChat);
+        game::HookAddress(HandleCorporationChat, (void *)CorporationChatHook, &originalCorporationChat);
     }
     return LogicCallbacks.Get().CreateNewObjectParameters();
 }
