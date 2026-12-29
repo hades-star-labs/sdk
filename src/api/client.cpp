@@ -1346,10 +1346,14 @@ std::optional<views::BuildingQuoteView> Client::QuoteBuilding(const std::string 
 std::vector<views::ChatLineView> Client::ReadChat(ChatPage page) const {
     unstable::chat::PageLines kept = unstable::chat::Read(static_cast<unstable::chat::Page>(page));
     if (page != ChatPage::StarSystem) return kept.Lines;
-    // The star system page's lines are those of the star the client is in.
-    Object *app = impl_->App.Get();
-    Object *system = app ? names::CurrentSolarSystem.Read<Object *>(app) : nullptr;
-    if (!system || names::SolarSystemId.Read<int64_t>(system) != kept.Star) return {};
+    // The star system page's lines are those of the star the client is in, read on the game's thread.
+    int64_t star = 0;
+    Outcome outcome = Act(*impl_, [&](const Here &here) {
+        star = names::SolarSystemId.Read<int64_t>(here.System);
+        return Finish(Result::Ok);
+    });
+    if (outcome.Status == Result::Failed) throw std::runtime_error(outcome.Reason);
+    if (outcome.Status != Result::Ok || star != kept.Star) return {};
     return kept.Lines;
 }
 

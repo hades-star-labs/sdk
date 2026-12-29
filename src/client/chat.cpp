@@ -196,10 +196,12 @@ PlannedLine PlanLine(Page page, Object *system, Object *player, const std::strin
         return plan;
     }
     game::String *value = game::NewString(line);
-    // The messages' own checks (ValidateParameters), on the line's length in the game's characters.
+    // The messages' own checks (ValidateParameters), on the line's length in the game's characters: the star's
+    // takes fewer than MaxChatLineLength, the corporation's that many.
     const int limit = MaxLineLength();
-    if (limit > 0 && value->length >= limit) {
-        plan.Refusal = "the line is longer than the chat takes (" + std::to_string(limit - 1) + " characters)";
+    const int most = page == Page::Corporation ? limit : limit - 1;
+    if (limit > 0 && value->length > most) {
+        plan.Refusal = "the line is longer than the chat takes (" + std::to_string(most) + " characters)";
         return plan;
     }
     if (page == Page::Corporation) {
@@ -207,8 +209,10 @@ PlannedLine PlanLine(Page page, Object *system, Object *player, const std::strin
             plan.Refusal = "the player is in no corporation";
             return plan;
         }
+        // Each object is held before the next is made: making one may collect, which moves the others.
+        game::Handle held(game::NewString(line));
         plan.Message = game::Handle(client::NewMessage(SendCorporationLine));
-        CorporationLineText.Write(plan.Message.Get(), game::NewString(line));
+        CorporationLineText.Write(plan.Message.Get(), held.Get());
         return plan;
     }
     if (!StarChatOpen(system, player)) {
@@ -221,8 +225,9 @@ PlannedLine PlanLine(Page page, Object *system, Object *player, const std::strin
         plan.Refusal = "the star has no owner";
         return plan;
     }
+    game::Handle held(game::NewString(line));
     plan.Message = game::Handle(client::NewMessage(SendStarLine));
-    StarLineText.Write(plan.Message.Get(), game::NewString(line));
+    StarLineText.Write(plan.Message.Get(), held.Get());
     StarLineOwner.Write<int64_t>(plan.Message.Get(), owner);
     StarLineYellow.Write<bool>(plan.Message.Get(), yellow);
     return plan;
